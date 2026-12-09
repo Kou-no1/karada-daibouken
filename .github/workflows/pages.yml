@@ -1,0 +1,54 @@
+name: Publish karada-daibouken v0.6.5
+on:
+  push:
+    branches: [main]
+    paths: ['karada-daibouken-v0.6.5-runtime.zip']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: karada-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack the approved runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '2a8fd167183ae173b8fffe5b78ae7e724d4df1dd11222aa922df1b8fdfac7903  karada-daibouken-v0.6.5-runtime.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib, zipfile
+          root = 'karada-daibouken-v0.6.5/'
+          out = pathlib.Path('_site')
+          out.mkdir(exist_ok=False)
+          with zipfile.ZipFile('karada-daibouken-v0.6.5-runtime.zip') as z:
+              assert len(z.namelist()) == 120 and z.testzip() is None
+              for name in z.namelist():
+                  assert name.startswith(root)
+                  rel = pathlib.PurePosixPath(name[len(root):])
+                  assert rel.parts and not rel.is_absolute() and '..' not in rel.parts
+                  assert rel.parts[0] in ('assets','src') or str(rel) in ('.nojekyll','index.html','style.css','manifest.webmanifest','sw.js')
+                  p = out.joinpath(*rel.parts)
+                  p.parent.mkdir(parents=True, exist_ok=True)
+                  p.write_bytes(z.read(name))
+          assert (out/'index.html').is_file()
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
