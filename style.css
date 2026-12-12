@@ -649,3 +649,17 @@ body.kd-projection-mode .kd-teach-clock-copy small{display:none}
 body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem)}
 @media(max-width:600px){.kd-teach-clock-buttons{width:100%}.kd-teach-clock-buttons .btn{flex:1 1 auto}}
 @media print{.kd-teach-clock,.kd-teach-resources,.kd-teach-return{display:none!important}}
+
+/* RC39: readable catalogue groups and explicit record-scope information. */
+.kd-activity-catalog{margin:18px 0;min-width:0}.kd-activity-group{margin:18px 0;padding-top:12px;border-top:1px solid #b1c6d0;min-width:0}
+.kd-activity-group>h3{font-size:clamp(1.12rem,2vw,1.4rem);margin:0 0 6px}.kd-activity-group>p{margin:0 0 12px;line-height:1.6}
+.kd-activity-group .kd-card-copy{min-width:0;overflow-wrap:anywhere}
+.kd-activity-group .kd-extra-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kd-record-scope{margin:14px 0;min-width:0;overflow-wrap:anywhere}
+.kd-record-scope-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kd-record-scope-grid>div{border:1px solid #7998a6;background:#f1f8fa;color:#10283f;border-radius:10px;padding:12px;min-width:0}
+.kd-record-scope-grid h3{margin:0 0 8px;font-size:1.05rem}.kd-record-scope-grid p{margin:0;line-height:1.65}
+.contrast .kd-record-scope-grid>div{background:#fff;border:2px solid #10283f}
+@media(max-width:1050px){.kd-activity-group .kd-extra-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.kd-record-scope-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:360px){.kd-activity-group .kd-extra-grid{grid-template-columns:minmax(0,1fr)}}

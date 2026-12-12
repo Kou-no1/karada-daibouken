@@ -666,6 +666,28 @@ def main():
         expect(page.locator("a[href='#/teach/food/2']").filter(has_text="前回の発問から再開")).to_be_visible()
         assert storage_snapshot(page)==before_teach
         report["phases"].append({"name":"rc38-classroom-studio","passed":True,"lessons":3,"stages":15,"projectionPrivacy":True,"storageUnchanged":True})
+        # RC39: grouped catalogue keeps every old entrance, storage scope is explicit.
+        before_catalogue=storage_snapshot(page)
+        route_to(page,"home")
+        expected_groups={"observe":["museum","observe","micro","cinema"],"explore":["journeys","delivery","body-story","cross"],"think":["body-flow","motion","compare-lab","reasoning"],"support":["review","teach"]}
+        for group,ids in expected_groups.items():
+            cards=page.locator(f"[data-activity-group='{group}'] [data-cta]")
+            assert cards.evaluate_all("els=>els.map(e=>e.dataset.cta)")==ids
+        expect(page.locator(".kd-activity-catalog [data-cta]")).to_have_count(14)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"rc39-grouped-home",report,screenshot=(width==390))
+        for key in ["museum","body-story","body-flow","teach"]:
+            page.locator(f".kd-activity-catalog [data-cta='{key}']").click()
+            app_ready(page,key)
+            route_to(page,"home")
+        route_to(page,"collection")
+        expect(page.locator(".kd-record-scope")).to_contain_text("JSONには含まれません")
+        route_to(page,"settings")
+        expect(page.locator(".kd-record-scope")).to_contain_text("再読み込みすると初期化")
+        expect(page.locator(".offline-panel a[href='#/museum']")).to_be_visible()
+        assert storage_snapshot(page)==before_catalogue
+        report["phases"].append({"name":"rc39-grouped-catalogue-and-record-scope","passed":True,"groups":4,"entries":14,"storageUnchanged":True})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
