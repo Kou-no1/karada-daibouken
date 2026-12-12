@@ -393,6 +393,27 @@ def main():
             route_to(page,"atlas/"+discovery_id)
             expect(page.locator(".kd-discovery-count")).to_contain_text("発見 3 / 3")
         report["phases"].append({"name":"rc30-native-click-discovery","passed":True,"screenWidths":[390,768,1440],"discoveredPerTopic":3,"savedSchemaChange":False})
+        # RC32: link from the discovered theme to the gallery, separate counts, and native system navigation.
+        before_collection=storage_snapshot(page)
+        targets=page.evaluate("id=>KD.organs.find(o=>o.id===id).relatedIds.slice(0,3)",discovery_id)
+        click_to(page,".kd-atlas-discovery a[href='#/collection']","collection")
+        gallery=page.locator(".kd-collection-discovery")
+        expect(gallery.locator("[data-discovery-unique]")).to_have_text(str(len(set(targets))))
+        expect(gallery.locator("[data-discovery-links]")).to_contain_text("3 /")
+        expect(gallery.locator("[data-discovered-id]")).to_have_count(len(set(targets)))
+        for target in set(targets):
+            expect(gallery.locator(f"[data-discovered-id='{target}']")).to_be_visible()
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"discovery-collection",report,screenshot=(width==390))
+            expect(gallery.locator("[data-discovery-unique]")).to_have_text(str(len(set(targets))))
+        page.locator(".kd-collection-system-card[data-val='digest']").click()
+        expect(page.locator(".kd-collection-system-card[data-val='digest']")).to_have_attribute("aria-pressed","true")
+        assert page.evaluate("()=>document.activeElement.id==='kd-collection-results'")
+        expected=page.evaluate("()=>KD.organs.filter(o=>o.system==='digest').map(o=>o.id)")
+        assert page.locator(".collection-card").evaluate_all("els=>els.map(el=>el.dataset.collectionId)")==expected
+        assert storage_snapshot(page)==before_collection
+        report["phases"].append({"name":"rc32-discovery-gallery-and-system-filter","passed":True,"storageUnchanged":True,"screenWidths":[320,390,768,1440]})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.0.0-rc.31",
+  "version": "v1.0.0-rc.32",
   "runtimeCount": 136,
   "precacheCount": 134,
   "files": [
@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1722,
-      "sha256": "556d02ce2955edda70104318d95957e2aa39dd6d60be97787345715b3f46f026"
+      "sha256": "9141a20561ca87261f38f8fe21a5419ffc7b8a71a8bbdd153beadb42a5d57248"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,8 +657,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 599742,
-      "sha256": "10a2f423dd4d5df45fe23aeb31af8dc24689e6d35782d7bb024c029dbe3b6045"
+      "bytes": 603921,
+      "sha256": "356d995bfa17cf01663d25e79d092268a216a39321c9e7cf0e2d7c6976d83036"
     },
     {
       "path": "src/content.js",
@@ -677,13 +677,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 239354,
-      "sha256": "d116dc65b6c279a3e9fa7b84e763b57b2ac8489567a4bf47e253e96dcbc6ea27"
+      "bytes": 242251,
+      "sha256": "de4657666760319abfcad35d0a0a887d413af620987aa5249adde0f7d578a93a"
     },
     {
       "path": "sw.js",
       "bytes": 27096,
-      "sha256": "779577e4887bb45394ed0212a312963631afaefc64cd8787891ce15601cb69d7"
+      "sha256": "3318f88c2043bbfcc64e4da023e1f5df8110df431ed6409b7d0f04f4d588af94"
     }
   ]
 }
