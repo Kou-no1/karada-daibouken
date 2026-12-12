@@ -621,3 +621,17 @@ body.kd-projection-mode[data-projection-view="visual"] .kd-teach-picture{align-s
 .contrast .kd-story-track li,.contrast .kd-story-evidence-card.is-found{background:#fff;color:#10283f;border-color:#10283f}
 @media(max-width:850px){.kd-story-gallery{grid-template-columns:1fr}}
 @media(max-width:420px){.kd-story-gallery-card{grid-template-columns:minmax(76px,1fr) minmax(0,2fr);gap:8px}.kd-story-evidence{grid-template-columns:1fr}.kd-story-track li{font-size:.82rem}}
+
+/* RC37: curated exhibit gallery, clear separation of artwork, media and models. */
+.kd-museum-filters .btn,.kd-museum-return .btn,.kd-museum-hero .btn,.kd-museum-media .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.kd-museum-grid,.kd-museum-learning{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.kd-museum-card{display:grid;grid-template-columns:minmax(86px,1fr) minmax(0,2fr);align-items:center;gap:12px;min-width:0;color:inherit;text-decoration:none!important;overflow-wrap:anywhere}
+.kd-museum-card img{display:block;width:100%;height:clamp(100px,18vw,170px);object-fit:contain;border-radius:10px;background:#eef4f8}
+.kd-museum-card h2{font-size:1.15rem;margin:0 0 8px}.kd-museum-card p{font-size:.9rem}.kd-museum-card span{font-weight:700}
+.kd-museum-hero{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.kd-museum-hero figure{margin:0;min-width:0}.kd-museum-hero img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;background:#eef4f8;border-radius:12px}
+.kd-museum-hero figcaption{font-size:.85rem;margin-top:6px}.kd-museum-media{min-width:0;overflow-wrap:anywhere}
+.kd-museum-media img{display:block;width:100%;height:clamp(120px,24vw,260px);object-fit:contain;background:#eef4f8;border-radius:10px}
+.kd-museum-media a{margin-top:8px}.kd-museum-return{margin:12px 0}.kd-museum-count{font-weight:700}
+.kd-museum-card:focus-visible,.kd-museum-return a:focus-visible{outline:3px solid #b37800;outline-offset:3px}
+@media(max-width:760px){.kd-museum-grid,.kd-museum-learning,.kd-museum-hero{grid-template-columns:minmax(0,1fr)}}

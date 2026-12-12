@@ -573,6 +573,50 @@ def main():
         expect(page.locator(".kd-story-finish")).to_be_visible()
         assert storage_snapshot(page)==before_story
         report["phases"].append({"name":"rc36-body-story-evidence-missions","passed":True,"missions":3,"scenes":9,"cards":18,"questions":9,"storageUnchanged":True})
+        # RC37: all exhibit assets, media availability, route checks and exact return context.
+        before_museum=storage_snapshot(page)
+        route_to(page,"museum")
+        expect(page.locator(".kd-museum-card")).to_have_count(14)
+        for value,count in [("precision",12),("video",7),("model",9),("all",14)]:
+            page.locator(f"[data-act='museum-filter'][data-val='{value}']").click()
+            expect(page.locator(".kd-museum-card")).to_have_count(count)
+            expect(page.locator(".kd-museum-count")).to_have_text(f"{count} / 14 展示")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"museum-gallery",report,screenshot=(width==390))
+        keys=["heart","alveoli","villi","synapse","muscle","bone","cell","kidney","mito","liver","islet","blood-cells","breath","peristalsis"]
+        for key in keys:
+            route_to(page,"museum/"+key)
+            expect(page.locator(".kd-museum-hero")).to_be_visible()
+            expect(page.locator(".kd-museum-media")).to_have_count(2)
+            decoded_images(page)
+            links=page.locator("a[data-museum-destination]").evaluate_all("els=>els.map(e=>e.dataset.museumDestination)")
+            assert len(links)>=3,(key,links)
+            for link in links:
+                assert link and not link.startswith("http"),(key,link)
+        route_to(page,"museum/heart")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"museum-heart",report,screenshot=(width==390))
+        for destination in ["detail-scan/heart","cinema/heart","motion/heart"]:
+            page.locator(f"a[data-museum-destination='{destination}']").click()
+            app_ready(page,destination)
+            expect(page.locator(".kd-museum-return a[href='#/museum/heart']")).to_be_visible()
+            page.locator(".kd-museum-return a").click()
+            app_ready(page,"museum/heart")
+        route_to(page,"museum/alveoli")
+        expect(page.locator(".kd-museum-media").first).to_contain_text("関連する別の観察テーマ")
+        page.locator("a[data-museum-destination='cinema/breath']").click()
+        app_ready(page,"cinema/breath")
+        expect(page.locator(".kd-museum-return a[href='#/museum/alveoli']")).to_be_visible()
+        route_to(page,"home")
+        route_to(page,"cinema/breath")
+        expect(page.locator(".kd-museum-return")).to_have_count(0)
+        route_to(page,"museum/mito")
+        expect(page.locator(".kd-museum-media").first).to_contain_text("専用MP4は未収録")
+        expect(page.locator("a[data-museum-destination^='cinema/']")).to_have_count(0)
+        assert storage_snapshot(page)==before_museum
+        report["phases"].append({"name":"rc37-media-museum","passed":True,"exhibits":14,"precisionArt":12,"uniqueClips":6,"storageUnchanged":True})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
