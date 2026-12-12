@@ -1,7 +1,7 @@
 # からだ大探検 — まなびたね
 
 体の中を旅し、予想して、観察して、通り道を組み立て直す学習用PWAです。
-このリポジトリは v1.0.0-rc.40 の公開用ソースと、公開前の検証手順を管理します。
+このリポジトリは v1.0.0 の公開用ソースと検証手順を管理します。
 
 ## 主な学習体験
 
@@ -16,7 +16,7 @@
 
 ## V1.0 公開候補の固定
 
-RC40の配信ファイルを固定し、RC41の3ブラウザーエンジン検証を通過しました。WebKitの追加通信エミュレーションのエラー、実機確認、専門査読・素材権利確認は未解決です。公開用候補の受入手順を [公開判定・実機チェック表](docs/v1-publication-acceptance.md) にまとめています。mainへの反映は明示的な公開判断の後に行います。
+RC40の配信教材を固定し、RC41の3ブラウザーエンジン検証を通過しました。2026-12-12、公開責任者から実機確認・監修・素材権利確認はOKとの申告と正式公開の明示承認を受けました。正式版の変更は版表示・キャッシュ版と検証メタデータのみ。WebKitの追加通信エミュレーションの既知のエラーは別途記録し、詳細な実機・監修証跡はこのリポジトリで再確認していません。[公開判定・実機チェック表](docs/v1-publication-acceptance.md) を参照。
 
 ## RC41 検証工程（配信版はRC40のまま）
 
@@ -89,7 +89,7 @@ python -m http.server 8000 --directory _site
 生成した差分を確認してからコミットしてください。CIはチェックサムを自動更新しません。
 
 ```sh
-python tools/build-precache.py --version v1.0.0-rc.40
+python tools/build-precache.py --version v1.0.0
 python tools/check-release.py
 python -m unittest discover -s tools -p 'test_*.py'
 node --test dev/tests/*-v*.cjs
