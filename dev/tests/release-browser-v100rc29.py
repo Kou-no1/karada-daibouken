@@ -17,6 +17,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import threading
 import traceback
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -69,6 +70,18 @@ class RuntimeHandler(SimpleHTTPRequestHandler):
 
     def log_message(self, _format, *_args):
         pass
+
+
+class RuntimeHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def start_origin(address=("127.0.0.1", 0)):
+    server=RuntimeHTTPServer(address,RuntimeHandler)
+    thread=threading.Thread(target=server.serve_forever,daemon=True)
+    thread.start()
+    return server,thread
 
 
 SEED = """() => {
@@ -245,10 +258,13 @@ def finish_guided(page, journey, report):
     assert saved["order"]==[node["id"] for node in nodes], saved
     wait_guided(page,journey,"done",len(nodes)-1)
     expect(page.locator(".kd-guided-complete")).to_be_visible()
+    expect(page.locator(".kd-unit-return")).to_have_count(0)
+    expect(page.locator(f".kd-guided-complete a[href='#/learn/g6/{journey}']")).to_have_count(1)
     before_reload=storage_snapshot(page)
     page.reload(wait_until="domcontentloaded")
     app_ready(page,"guided/"+journey)
     expect(page.locator(".kd-guided-complete")).to_be_visible()
+    expect(page.locator(".kd-unit-return")).to_have_count(0)
     reloaded=page.evaluate("()=>KE.read(localStorage)")
     assert not reloaded["blocked"], reloaded
     assert reloaded["data"]==completion["data"], {"before":completion,"after":reloaded}
@@ -274,12 +290,11 @@ def main():
     OUTPUT.mkdir(parents=True,exist_ok=True)
     report={"version":VERSION,"status":"running","environment":"native Chromium, real loopback HTTP subpath, isolated browser contexts",
             "physicalDeviceCoverage":False,"upgradeLifecycleCoverage":False,"guidedJourneys":[],"layouts":[],"videoDecodes":[],"keyboardChecks":0,"observationReturns":0,"phases":[],"pageErrors":[]}
-    server=None;browser=None;context=None;page=None;playwright=None
+    server=None;thread=None;browser=None;context=None;page=None;playwright=None
     try:
         for name,expected in HASHES.items():
             assert hashlib.sha256((ROOT/name.removeprefix("./")).read_bytes()).hexdigest()==expected, f"Precache mismatch before browser: {name}"
-        server=ThreadingHTTPServer(("127.0.0.1",0),RuntimeHandler)
-        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        server,thread=start_origin()
         base=f"http://127.0.0.1:{server.server_address[1]}{MOUNT}"
         playwright=sync_playwright().start()
         browser=playwright.chromium.launch()
@@ -312,7 +327,11 @@ def main():
         click_to(page,"[data-act='learn-band'][data-val='g6']","learn/g6")
         click_to(page,"[data-act='learn-unit'][data-val='g6|blood']","learn/g6/blood")
         click_to(page,".kd-learn-feature a[href='#/guided/blood']","guided/blood")
+        expect(page.locator(".kd-unit-return")).to_have_count(1)
         finish_guided(page,"blood",report)
+        route_to(page,"atlas/circ-heart")
+        expect(page.locator(".kd-unit-return")).to_have_count(1)
+        expect(page.locator(".kd-unit-return a[href='#/learn/g6/blood']")).to_have_count(1)
         assert_preserved(page,fixture["data"])
         report["phases"].append({"name":"home-grade-guided-completion","passed":True})
         for width,height in [(320,568),(390,844),(768,1024),(1440,900)]:
@@ -336,30 +355,52 @@ def main():
         route_to(page,"home")
         before=storage_snapshot(page)
         context.set_offline(True)
+        # Browser network emulation alone need not prevent every service-worker fetch.
+        # Remove the actual HTTP origin so successful loads must come from stored bytes.
+        origin_address=server.server_address
+        server.shutdown();server.server_close();thread.join(timeout=5)
+        assert not thread.is_alive(), "The disposable origin did not stop"
+        server=None
+        try:
+            probe=socket.create_connection(origin_address,timeout=2)
+        except OSError as error:
+            report["offlineOrigin"]={"stopped":True,"connectionFailed":True,"address":list(origin_address),"error":str(error)}
+        else:
+            probe.close()
+            raise AssertionError("The origin is still reachable during the offline test")
         response=page.reload(wait_until="domcontentloaded");app_ready(page)
+        report["offlineAppResponse"]={"status":response.status if response else None,"fromServiceWorker":response.from_service_worker if response else None}
         assert response.status==200 and response.from_service_worker
         decoded_images(page)
         assert storage_snapshot(page)==before
-        report["phases"].append({"name":"offline-app-reload-preserves-native-storage","passed":True})
+        report["phases"].append({"name":"offline-app-reload-preserves-native-storage","passed":True,"originStopped":True})
         asset_page=context.new_page()
         asset="assets/art/renal-corpuscle-rc18.webp"
         response=asset_page.goto(base+asset+"?native-test=1",wait_until="load")
+        report["offlineAssetResponse"]={"status":response.status if response else None,"fromServiceWorker":response.from_service_worker if response else None}
         assert response.status==200 and response.from_service_worker
         assert response.headers["content-type"].startswith("image/webp")
         assert hashlib.sha256(response.body()).hexdigest()==HASHES["./"+asset]
         asset_page.close()
         assert storage_snapshot(page)==before
-        report["phases"].append({"name":"offline-asset-navigation-exact-bytes","passed":True})
+        report["phases"].append({"name":"offline-asset-navigation-exact-bytes","passed":True,"originStopped":True})
         removed=page.evaluate("""async ({base,version})=>{
           const name='manabitane-karada-daibouken-'+encodeURIComponent(base)+'-'+version;
           return (await caches.open(name)).delete(new URL('index.html',base).href);
         }""",{"base":base,"version":VERSION})
         assert removed
+        report["afterDeleteCacheStatus"]=cache_status(page)
+        deleted_status=report["afterDeleteCacheStatus"]
+        assert deleted_status["missing"]==1 and deleted_status["invalid"]==0 and deleted_status["present"]==len(HASHES)-1,deleted_status
         response=page.reload(wait_until="domcontentloaded")
+        report["recoveryNavigation"]={"status":response.status if response else None,"fromServiceWorker":response.from_service_worker if response else None}
         assert response.status==503 and response.from_service_worker
         expect(page.locator("main h1")).to_have_text("教材を開けませんでした")
         assert storage_snapshot(page)==before
         page.screenshot(path=str(OUTPUT/"offline-recovery.png"),full_page=True)
+        server,thread=start_origin(origin_address)
+        assert server.server_address==origin_address
+        report["originRestart"]={"sameAddress":True,"address":list(server.server_address)}
         context.set_offline(False)
         page.goto(base+"#/home",wait_until="domcontentloaded");app_ready(page)
         assert storage_snapshot(page)==before

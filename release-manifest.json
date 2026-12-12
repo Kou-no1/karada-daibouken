@@ -657,8 +657,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 591993,
-      "sha256": "b054b3dda82f4a6794b7956925bb92a2fcc6c8bdef3228aca0fe521a847ba0b3"
+      "bytes": 592135,
+      "sha256": "eaf5afb7bc88ec8984b9b7f3cad4721245fc3761c23600997efb172cfb73d046"
     },
     {
       "path": "src/content.js",
@@ -683,7 +683,7 @@
     {
       "path": "sw.js",
       "bytes": 27096,
-      "sha256": "7768617a18a4e6b2138fdac7f2dbeeb6681ab89346845bcb10ecbffcef95d9c6"
+      "sha256": "80488515b00ff314019c54dce2535e23ba2ed3fd5856abb5985c32d26ca03ca0"
     }
   ]
 }
