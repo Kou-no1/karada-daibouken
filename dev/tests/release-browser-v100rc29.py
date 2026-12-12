@@ -448,6 +448,51 @@ def main():
         expect(page.locator("[data-scan-collection-count]")).to_contain_text("22 / 22 か所")
         assert storage_snapshot(page)==before_scan
         report["phases"].append({"name":"rc33-illustration-hotspots-and-concept-checks","passed":True,"illustrations":11,"regions":22,"questions":22,"storageUnchanged":True})
+        # RC34: two independent traces, return-path gating and concept checks.
+        before_flow=storage_snapshot(page)
+        route_to(page,"delivery")
+        click_to(page,"a[href='#/body-flow']","body-flow")
+        expect(page.locator("[data-flow-lane='carbon']")).to_have_count(0)
+        expect(page.locator(".kd-flow-quiz")).to_have_count(0)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-flow-initial",report,screenshot=(width==390))
+        for id in ["oxygen","glucose"]:
+            lane=page.locator(f"[data-flow-lane='{id}']")
+            next_button=lane.locator(f"[data-val='{id}|1']")
+            expect(lane.locator(f"[data-val='{id}|-1']")).to_be_disabled()
+            for step in range(2,6):
+                next_button.click()
+                expect(lane.locator(".kd-flow-stage")).to_contain_text(f"地点 {step} / 5")
+            expect(next_button).to_be_disabled()
+            if id=="oxygen":
+                expect(page.locator("[data-flow-lane='glucose'] .kd-flow-stage")).to_contain_text("地点 1 / 5")
+                expect(page.locator(".kd-flow-quiz")).to_have_count(0)
+        expect(page.locator(".kd-flow-joined")).to_be_visible()
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-flow-joined",report,screenshot=(width==390))
+        carbon=page.locator("[data-flow-lane='carbon']")
+        for step in range(2,4):
+            carbon.locator("[data-val='carbon|1']").click()
+            expect(carbon.locator(".kd-flow-stage")).to_contain_text(f"地点 {step} / 3")
+        quiz=page.locator(".kd-flow-quiz")
+        for i,correct in enumerate([1,2,0]):
+            quiz.locator(f"[data-val='{i}|{(correct+1)%3}']").click()
+            expect(quiz.locator(f"[data-flow-question='{i}']")).to_contain_text("もう一度考えよう")
+            quiz.locator(f"[data-val='{i}|{correct}']").click()
+            expect(quiz.locator(f"[data-flow-question='{i}']")).to_contain_text("そのとおり")
+        expect(quiz.locator(".kd-flow-score")).to_have_text("正解 3 / 3")
+        page.locator("[data-val='oxygen|-1']").click()
+        expect(page.locator("[data-flow-lane='carbon']")).to_have_count(0)
+        page.locator("[data-val='oxygen|1']").click()
+        expect(page.locator("[data-flow-lane='carbon'] .kd-flow-stage")).to_contain_text("地点 1 / 3")
+        expect(page.locator(".kd-flow-score")).to_have_text("正解 0 / 3")
+        page.locator("[data-act='body-flow-reset']").click()
+        expect(page.locator("[data-flow-lane='oxygen'] .kd-flow-stage")).to_contain_text("地点 1 / 5")
+        expect(page.locator("[data-flow-lane='glucose'] .kd-flow-stage")).to_contain_text("地点 1 / 5")
+        assert storage_snapshot(page)==before_flow
+        report["phases"].append({"name":"rc34-independent-body-flow-model","passed":True,"inputRoutes":2,"returnRoutes":1,"stages":13,"questions":3,"storageUnchanged":True})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)

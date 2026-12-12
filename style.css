@@ -561,3 +561,24 @@ body.kd-projection-mode[data-projection-view="visual"] .kd-teach-picture{align-s
 .kd-scan-quiz .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
 .contrast .kd-scan-discovery-card,.contrast .kd-scan-discovery-card.is-found{background:#fff;color:#10283f;border-color:#10283f}
 @media(max-width:620px){.kd-scan-discovery-cards{grid-template-columns:1fr}}
+
+/* RC34: paired qualitative paths with independent controls and a shared destination. */
+.kd-flow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0;align-items:start}
+.kd-flow-lane,.kd-flow-join,.kd-flow-quiz{min-width:0;overflow-wrap:anywhere;margin-bottom:16px}
+.kd-flow-lane{border-top:5px solid #216e8d}.kd-flow-glucose{border-top-color:#9a5100}.kd-flow-carbon{border-top-color:#526477}
+.kd-flow-token{display:inline-grid;place-items:center;min-width:44px;height:44px;padding:4px;border:2px solid currentColor;border-radius:50%;font-size:1rem;vertical-align:middle}
+.kd-flow-stage{font-weight:800}
+.kd-flow-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0;margin:12px 0;list-style:none}
+.kd-flow-carbon .kd-flow-track{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kd-flow-track li{display:grid;justify-items:center;align-content:start;gap:5px;padding:6px 2px;min-width:0;border:1px solid #a4bdc9;border-radius:8px;text-align:center;background:#fff;color:#10283f;font-size:.76rem}
+.kd-flow-track li span{display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;width:25px;height:25px;font-weight:800}
+.kd-flow-track li.current{border:3px solid #147380;background:#e3f2f6}.kd-flow-track li.passed{border:2px solid #147380}
+.kd-flow-art{margin:10px 0;text-align:center}.kd-flow-art img{display:block;width:100%;height:clamp(140px,25vw,260px);object-fit:contain;background:#eff4f8;border-radius:10px}
+.kd-flow-art figcaption{font-size:.8rem;margin-top:4px}
+.kd-flow-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kd-flow-controls .btn,.kd-flow-quiz .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.kd-flow-join{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:center;border:2px solid #7998a6}
+.kd-flow-join.is-joined{border:3px solid #147380;background:#f1f8fa}
+.kd-flow-arrivals{display:flex;gap:8px;flex-wrap:wrap}.kd-flow-arrivals span{padding:8px;border:1px solid currentColor;border-radius:8px;font-weight:700}
+.kd-flow-joined,.kd-flow-score{font-weight:800;font-size:1.15rem}
+.contrast .kd-flow-track li,.contrast .kd-flow-join.is-joined{background:#fff;color:#10283f;border-color:#10283f}
+@media(max-width:760px){.kd-flow-grid,.kd-flow-join{grid-template-columns:minmax(0,1fr)}.kd-flow-track li{font-size:.72rem}.kd-flow-join .kd-flow-art img{max-height:160px}}
