@@ -1,0 +1,436 @@
+{
+  "schemaVersion": 1,
+  "release": "v1.0.0-rc.29",
+  "masterVersion": "v2.8.1",
+  "checkedAt": "2026-12-12",
+  "credit": {
+    "text": "🌱まなびたね/manabitane.jp",
+    "textOpacity": 0.6,
+    "position": "bottom-right",
+    "fullDuration": true,
+    "minimumRightBottomMarginRatio": 0.03
+  },
+  "verification": {
+    "sourceHashesMatchHistoricalAudit": true,
+    "outputHashesVerified": true,
+    "dimensionsFpsDurationFrameCountAudioPreserved": true,
+    "reviewedCreditRegions": 33,
+    "reviewedFullFrameExamples": 11,
+    "visualResult": "代表フレームで表記の欠け・切れ・位置移動なし。字幕や中心の学習対象を隠していない。"
+  },
+  "limitations": [
+    "先頭・中間・末尾の代表フレーム確認。全フレームの解剖学的目視レビューではない。",
+    "科学的精度・権利・専門家レビューの完了は示さない。既存素材監査の未完項目を引き継ぐ。",
+    "周辺組織や心臓プレビューの外縁には半透明文字が重なる。",
+    "再符号化に伴う微小な画素差が生じ得る。"
+  ],
+  "videos": [
+    {
+      "path": "assets/video/breath.mp4",
+      "before": {
+        "sha256": "61b7661b735690a21f21bd232596f33e12c2b10aa30ee1a8b8242ce0e00150c2",
+        "bytes": 334960,
+        "playback": {
+          "width": 768,
+          "height": 638,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "14cc093e90948c5f88c27b5e2a8d72f00281a72f775e384e9b637c276681b94c",
+        "bytes": 505174,
+        "playback": {
+          "width": 768,
+          "height": 638,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 24,
+        "bottom": 20,
+        "width": 246,
+        "height": 26,
+        "x": 498,
+        "y": 592
+      }
+    },
+    {
+      "path": "assets/video/elbow.mp4",
+      "before": {
+        "sha256": "8cb2f211dbe254ba7c9fcbcc1cdcd7d06671d817cf65e2530ee7d02304a36ab2",
+        "bytes": 162510,
+        "playback": {
+          "width": 960,
+          "height": 720,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "6cc04df56098a9895b77c67f93b53b0d3f05adcc8788d75905c6411e2afa022e",
+        "bytes": 200475,
+        "playback": {
+          "width": 960,
+          "height": 720,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 29,
+        "bottom": 22,
+        "width": 273,
+        "height": 29,
+        "x": 658,
+        "y": 669
+      }
+    },
+    {
+      "path": "assets/video/heart.mp4",
+      "before": {
+        "sha256": "42966cccc8cd71650ea72b80a70155e9ec7a30df221f45b78d69a1ffd6a229ec",
+        "bytes": 1186616,
+        "playback": {
+          "width": 960,
+          "height": 640,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "ff7203df22177af766e0d01020ce3540d25c4c7f721be6ac9b95621d36a4362c",
+        "bytes": 1481160,
+        "playback": {
+          "width": 960,
+          "height": 640,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 29,
+        "bottom": 20,
+        "width": 273,
+        "height": 29,
+        "x": 658,
+        "y": 591
+      }
+    },
+    {
+      "path": "assets/video/mitosis.mp4",
+      "before": {
+        "sha256": "8f19c3ba20118490729cdc86c83284350989d96482ec12828b6c4a8b64e59d4f",
+        "bytes": 218229,
+        "playback": {
+          "width": 960,
+          "height": 640,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "4160c77568d3f631ce38e096f0c5463287e3fa430c101703b40d5b07b42ba346",
+        "bytes": 253651,
+        "playback": {
+          "width": 960,
+          "height": 640,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 29,
+        "bottom": 20,
+        "width": 273,
+        "height": 29,
+        "x": 658,
+        "y": 591
+      }
+    },
+    {
+      "path": "assets/video/peristalsis.mp4",
+      "before": {
+        "sha256": "69b0490e6250d492d1912db67608b7d19d272d7d55c61554215a50f86d5a446f",
+        "bytes": 131040,
+        "playback": {
+          "width": 720,
+          "height": 720,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "5a747e04c7ece63d07b870b558c3142c6fc3e14618178b1e15721ccc3f70e9ea",
+        "bytes": 160458,
+        "playback": {
+          "width": 720,
+          "height": 720,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 22,
+        "bottom": 22,
+        "width": 246,
+        "height": 26,
+        "x": 452,
+        "y": 672
+      }
+    },
+    {
+      "path": "assets/video/preview-breath.mp4",
+      "before": {
+        "sha256": "6d5493580047e2372223531c2db0393af1ce38d32f6457ae743ae541fd53f20f",
+        "bytes": 38359,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "f64df0c1dcddbc874c6238f81e68f40f43f58d2a68466b0f2d7d24985ac143a5",
+        "bytes": 90287,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 15,
+        "bottom": 10,
+        "width": 165,
+        "height": 19,
+        "x": 300,
+        "y": 291
+      }
+    },
+    {
+      "path": "assets/video/preview-heart.mp4",
+      "before": {
+        "sha256": "21825793748220dac5fc5dbc2593283ed42af416e23ee49b6a8ccb11b6481cac",
+        "bytes": 57053,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "4860237e604bfb1326545681dfaca1ea4e92103acee51a2c1d1cf3923fa02908",
+        "bytes": 107938,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 15,
+        "bottom": 10,
+        "width": 165,
+        "height": 19,
+        "x": 300,
+        "y": 291
+      }
+    },
+    {
+      "path": "assets/video/preview-mitosis.mp4",
+      "before": {
+        "sha256": "e1fc8dcf76247f50e84f514fa9db727e593f85545846eab424f5437851acbf2e",
+        "bytes": 33719,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "06ca9203430bfbad9ec627ec1d5b8878dbc8b76964a335527e80974136abc020",
+        "bytes": 58864,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 15,
+        "bottom": 10,
+        "width": 165,
+        "height": 19,
+        "x": 300,
+        "y": 291
+      }
+    },
+    {
+      "path": "assets/video/preview-peristalsis.mp4",
+      "before": {
+        "sha256": "8f8bddf7a6c9ce132105d90f0412230d2dcb7ffd0a3b09bb4f33cfc8f43f844f",
+        "bytes": 21160,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "2cd93aed119f67706ea356187d1f7be3b2aab8dbce0c2818ca620b54d1415d8e",
+        "bytes": 41912,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 15,
+        "bottom": 10,
+        "width": 165,
+        "height": 19,
+        "x": 300,
+        "y": 291
+      }
+    },
+    {
+      "path": "assets/video/preview-synapse.mp4",
+      "before": {
+        "sha256": "e253d0e75c40d6335149bf518d2d54391413bb510b897cf0915539c073bde036",
+        "bytes": 48296,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "a3efc9cf9782e7163e08c771ddfc9da61649ddcc9e260ff4cf7db5f6de07d477",
+        "bytes": 68309,
+        "playback": {
+          "width": 480,
+          "height": 320,
+          "fps": "15/1",
+          "frames": 60,
+          "duration": 4.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 15,
+        "bottom": 10,
+        "width": 165,
+        "height": 19,
+        "x": 300,
+        "y": 291
+      }
+    },
+    {
+      "path": "assets/video/synapse.mp4",
+      "before": {
+        "sha256": "dc4873c18692f3386725036a7c673340fa7d0823468182251fc7def31d91d8ef",
+        "bytes": 244901,
+        "playback": {
+          "width": 960,
+          "height": 640,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "after": {
+        "sha256": "b7cd94090d0c70305b27cd64d283b9a5fa3a0b8f7202520118761c975ed85651",
+        "bytes": 284859,
+        "playback": {
+          "width": 960,
+          "height": 640,
+          "fps": "24/1",
+          "frames": 192,
+          "duration": 8.0,
+          "codec": "h264",
+          "audioStreams": 0
+        }
+      },
+      "placement": {
+        "right": 29,
+        "bottom": 20,
+        "width": 273,
+        "height": 29,
+        "x": 658,
+        "y": 591
+      }
+    }
+  ]
+}

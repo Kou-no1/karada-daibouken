@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+_site/
+qa-artifacts/
+artifacts/
+node_modules/
+.DS_Store

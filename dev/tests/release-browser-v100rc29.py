@@ -1,0 +1,395 @@
+"""Native-browser release gate, isolated from all user data and external sites.
+
+Run after generating precache hashes:
+  python -m pip install -r dev/tests/requirements-ci.txt
+  python -m playwright install --with-deps chromium
+  KARADA_QA_OUTPUT=artifacts/browser python dev/tests/release-browser-v100rc29.py
+
+KARADA_APP_ROOT may point at the staged public runtime. The real files are served
+under /karada-daibouken/ on a disposable loopback HTTP server (a secure context).
+No page scripts, localStorage APIs, responses or service workers are mocked.
+This is Chromium/CI coverage, not a claim about physical iOS/Android devices.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import threading
+import traceback
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote, urlsplit
+
+from playwright.sync_api import sync_playwright, expect
+
+
+ROOT = Path(os.environ.get("KARADA_APP_ROOT", Path(__file__).resolve().parents[2])).resolve()
+OUTPUT = Path(os.environ.get("KARADA_QA_OUTPUT", ROOT / "artifacts" / "browser")).resolve()
+MOUNT = "/karada-daibouken/"
+SW = (ROOT / "sw.js").read_text(encoding="utf-8")
+VERSION = re.search(r"const VERSION='([^']+)';", SW)[1]
+HASHES = json.loads(re.search(r"const FILE_HASHES=(\{[^\n]+\});", SW)[1])
+PUBLIC_FILES = {name.removeprefix("./") for name in HASHES} | {"sw.js", ".nojekyll"}
+KEYS = {
+    "main": "manabitane.karada-daibouken.save",
+    "protected": "manabitane.karada-daibouken.protected",
+    "staging": "manabitane.karada-daibouken.staging",
+}
+
+
+class RuntimeHandler(SimpleHTTPRequestHandler):
+    """Serve only the public runtime; development artifacts are never exposed."""
+
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
+                      ".webp": "image/webp", ".webmanifest": "application/manifest+json",
+                      ".js": "text/javascript", ".mp4": "video/mp4"}
+
+    def relative_file(self):
+        path = unquote(urlsplit(self.path).path)
+        if not path.startswith(MOUNT):
+            return None
+        relative = path[len(MOUNT):] or "index.html"
+        return relative if relative in PUBLIC_FILES else None
+
+    def translate_path(self, _path):
+        relative = self.relative_file()
+        return str(ROOT / relative) if relative is not None else str(ROOT / "__not_public__")
+
+    def send_head(self):
+        if self.relative_file() is None:
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def log_message(self, _format, *_args):
+        pass
+
+
+SEED = """() => {
+  const d=KE.defaults(),q=KD.legacyQuestions.find(x=>x.level===2),j=KD.journeys.find(x=>x.id==='nerve');
+  d.revision=17;d.updatedAt='2026-12-01T00:00:00.000Z';
+  d.settings.chosen=true;d.settings.reducedMotion=true;
+  d.viewedIds=['circ-heart','resp-lungs'];
+  d.journeys.nerve={index:1,visited:j.nodes.slice(0,2).map(x=>x.id),completed:false};
+  d.questionStats[q.id]=KE.recordQuestion({},q,true,false);
+  d.labs.breath={done:true,prediction:0,states:[0,1],modelVersion:1};
+  d.activeSession={kind:'quiz',level:q.level,ids:[q.id],index:0,correct:0,results:[],selection:null,
+    order:[],choices:[...q.choices],hinted:false,answered:false,contentVersion:1};
+  if(!KE.valid(d))throw Error('Test fixture is invalid');
+  const raw=JSON.stringify(d);
+  localStorage.setItem(KE.keys.main,raw);localStorage.setItem(KE.keys.protected,raw);
+  localStorage.removeItem(KE.keys.staging);
+  return {data:d,raw};
+}"""
+
+
+def storage_snapshot(page):
+    return page.evaluate("keys=>Object.fromEntries(Object.entries(keys).map(([k,v])=>[k,localStorage.getItem(v)]))", KEYS)
+
+
+def app_ready(page, route="home"):
+    expect(page.locator("#main")).to_have_attribute("data-route", route)
+    expect(page.locator(".kd-startup-notice")).to_have_count(0)
+
+
+def route_to(page, route):
+    page.evaluate("route=>{location.hash='/'+route}", route)
+    app_ready(page, route)
+
+
+def click_to(page, selector, route):
+    page.locator(selector).click()
+    app_ready(page, route)
+
+
+def guided_state(page, journey):
+    return page.evaluate("id=>KE.read(localStorage).data.guided?.[id]||null", journey)
+
+
+def wait_guided(page, journey, stage, index=None):
+    page.wait_for_function("""({id,stage,index})=>{
+      const s=KE.read(localStorage).data.guided?.[id];
+      return !!s&&s.stage===stage&&(index===null||s.index===index);
+    }""", arg={"id": journey, "stage": stage, "index": index})
+
+
+def decoded_images(page):
+    page.locator("#main img").evaluate_all("imgs=>imgs.forEach(i=>{i.loading='eager'})")
+    page.wait_for_function("""()=>[...document.querySelectorAll('#main img')]
+      .filter(i=>i.getClientRects().length&&getComputedStyle(i).visibility!=='hidden')
+      .every(i=>i.complete&&i.naturalWidth>0)""")
+    return page.locator("#main img").evaluate_all("""async imgs=>{
+      const visible=imgs.filter(i=>i.getClientRects().length&&getComputedStyle(i).visibility!=='hidden');
+      await Promise.all(visible.map(i=>i.decode()));return visible.length;
+    }""")
+
+
+def check_layout(page, label, report, screenshot=False):
+    images = decoded_images(page)
+    measures = page.evaluate("""()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,
+      overflow:[...document.querySelectorAll('#main *')].filter(e=>{
+        const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left < -1);
+      }).slice(0,10).map(e=>({tag:e.tagName,cls:typeof e.className==='string'?e.className:'',right:e.getBoundingClientRect().right}))})""")
+    assert measures["scroll"] <= measures["width"] + 1, (label, measures)
+    controls = page.locator(".kd-quick-card,.kd-unit-card,[data-act='guided-answer'],[data-act='guided-next'],[data-act='guided-order'],.kd-guided-next-card,.kd-journey-nav button").evaluate_all("""elements=>elements
+      .filter(e=>e.getClientRects().length&&!e.disabled).map(e=>{const r=e.getBoundingClientRect();return {act:e.dataset.act||e.className,width:r.width,height:r.height}})""")
+    assert all(c["width"] >= 43 and c["height"] >= 43 for c in controls), (label, controls)
+    report["layouts"].append({"route": label, "width": measures["width"], "decodedImages": images, "checkedControls": len(controls)})
+    if screenshot:
+        page.screenshot(path=str(OUTPUT / f"{label.replace('/', '-')}-{measures['width']}.png"), full_page=True)
+
+
+def cache_status(page):
+    return page.evaluate("""()=>new Promise((resolve,reject)=>{
+      const worker=navigator.serviceWorker.controller;if(!worker)return reject(Error('No SW controller'));
+      const channel=new MessageChannel(),timeout=setTimeout(()=>reject(Error('SW status timeout')),15000);
+      channel.port1.onmessage=e=>{clearTimeout(timeout);channel.port1.close();resolve(e.data)};
+      worker.postMessage({type:'KD_CACHE_STATUS'},[channel.port2]);
+    })""")
+
+
+def decode_runtime_videos(page, base, report):
+    """Native metadata and first-frame decode only; this is not a full-film review."""
+    files=sorted(name.removeprefix("./") for name in HASHES if name.endswith(".mp4"))
+    assert len(files)==11, f"Expected the reviewed 11-video runtime inventory, got {len(files)}"
+    before=storage_snapshot(page)
+    for file in files:
+        # A new query ensures the request is observed even if the menu loaded this URL earlier.
+        url=base+file+"?native-video-decode=1"
+        with page.expect_response(lambda response: response.url==url, timeout=20000) as received:
+            result=page.evaluate("""url=>new Promise((resolve,reject)=>{
+              const video=document.createElement('video');
+              video.muted=true;video.playsInline=true;video.preload='auto';
+              video.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;pointer-events:none';
+              const cleanup=()=>{clearTimeout(timeout);video.onloadeddata=null;video.onerror=null;
+                video.pause();video.removeAttribute('src');video.load();video.remove()};
+              const timeout=setTimeout(()=>{cleanup();reject(Error('First video frame timed out: '+url))},18000);
+              video.onerror=()=>{const code=video.error?.code;cleanup();reject(Error('Video decode error '+code+': '+url))};
+              video.onloadeddata=()=>{
+                try{
+                  if(video.readyState<2||video.videoWidth<=0||video.videoHeight<=0||!Number.isFinite(video.duration)||video.duration<=0)
+                    throw Error('Invalid video metadata/current frame: '+url);
+                  const canvas=document.createElement('canvas');canvas.width=1;canvas.height=1;
+                  const drawing=canvas.getContext('2d');drawing.drawImage(video,0,0,1,1);drawing.getImageData(0,0,1,1);
+                  const result={url,width:video.videoWidth,height:video.videoHeight,duration:video.duration,
+                    readyState:video.readyState,firstFrameDecoded:true};
+                  cleanup();resolve(result);
+                }catch(error){cleanup();reject(error)}
+              };
+              document.body.appendChild(video);video.src=url;video.load();
+            })""",url)
+        response=received.value
+        assert response.from_service_worker and response.status in (200,206), (file,response.status,response.from_service_worker)
+        assert response.headers.get("content-type", "").startswith("video/mp4"), file
+        result["fromServiceWorker"]=True;result["httpStatus"]=response.status
+        report["videoDecodes"].append(result)
+    assert storage_snapshot(page)==before
+    report["phases"].append({"name":"native-sw-video-metadata-first-frame-decode","videos":len(files),"fullFilmReview":False})
+
+
+def assert_preserved(page, original):
+    current=page.evaluate("()=>KE.read(localStorage).data")
+    for field in ("settings", "questionStats", "labs", "activeSession"):
+        assert current[field] == original[field], f"Unrelated saved field changed: {field}"
+    assert set(original["viewedIds"]).issubset(current["viewedIds"])
+    assert page.evaluate("()=>KE.valid(KE.read(localStorage).data)")
+
+
+def finish_guided(page, journey, report):
+    app_ready(page, "guided/" + journey)
+    nodes=page.evaluate("id=>KD.journeys.find(j=>j.id===id).nodes.map(n=>({id:n.id,organ:n.organId}))", journey)
+    for index,node in enumerate(nodes):
+        expect(page.locator("[data-act='guided-answer']")).to_have_count(3)
+        # The first food prediction is intentionally wrong: observation must still proceed.
+        choice=1 if journey=="food" and index==0 else 0
+        answer=page.locator(f"[data-act='guided-answer'][data-val='{journey}|{choice}']")
+        if journey=="food" and index==0:
+            answer.focus();page.keyboard.press("Enter")
+            assert page.evaluate("()=>document.activeElement.matches('.kd-guided h2')")
+            report["keyboardChecks"] += 1
+        else:
+            answer.click()
+        wait_guided(page,journey,"observe",index)
+        expect(page.locator(".kd-observe-layout")).to_be_visible()
+        if journey=="food" and index==0:
+            check_layout(page,"guided-food-observe",report,screenshot=True)
+            before=guided_state(page,journey)
+            click_to(page,f".kd-observe-layout a[href='#/atlas/{node['organ']}']","atlas/"+node["organ"])
+            click_to(page,f".kd-guided-return a[href='#/guided/{journey}']","guided/"+journey)
+            assert guided_state(page,journey)==before
+            report["observationReturns"] += 1
+        page.locator(f"[data-act='guided-next'][data-val='{journey}']").click()
+        wait_guided(page,journey,"order" if index==len(nodes)-1 else "predict",index if index==len(nodes)-1 else index+1)
+    if journey=="food":
+        for node in reversed(nodes):
+            page.locator(f"[data-act='guided-order'][data-val='{journey}|{node['id']}']").click()
+        page.locator(f"[data-act='guided-check'][data-val='{journey}']").click()
+        assert guided_state(page,journey)["stage"]=="order"
+        expect(page.locator(".kd-guided .notice[role='status']")).to_be_visible()
+        page.locator(f"[data-act='guided-clear'][data-val='{journey}']").click()
+        assert guided_state(page,journey)["order"]==[]
+    for node in nodes:
+        page.locator(f"[data-act='guided-order'][data-val='{journey}|{node['id']}']").click()
+    page.locator(f"[data-act='guided-check'][data-val='{journey}']").click()
+    wait_guided(page,journey,"done")
+    expect(page.locator(".kd-guided-complete")).to_be_visible()
+    page.locator(".kd-guided-recap summary").click()
+    expect(page.locator(".kd-guided-records > li")).to_have_count(len(nodes))
+    expect(page.locator(f".kd-guided-next-card[href='#/classroom/{journey}']")).to_be_visible()
+    if journey=="food":
+        expect(page.locator(".kd-guided-prediction")).to_have_count(1)
+    assert guided_state(page,journey)["order"]==[node["id"] for node in nodes]
+    report["guidedJourneys"].append({"id":journey,"observedStages":len(nodes),"reconstructedStages":len(nodes),"wrongPredictionRetained":journey=="food"})
+
+
+def go_journey_stage(page, journey, index):
+    route_to(page,"journey/"+journey)
+    page.locator(f"[data-act='jreset'][data-val='{journey}']").click()
+    for _ in range(index):
+        page.locator(f".kd-journey-nav [data-act='jnext'][data-val='{journey}']").click()
+
+
+def main():
+    OUTPUT.mkdir(parents=True,exist_ok=True)
+    report={"version":VERSION,"status":"running","environment":"native Chromium, real loopback HTTP subpath, isolated browser contexts",
+            "physicalDeviceCoverage":False,"upgradeLifecycleCoverage":False,"guidedJourneys":[],"layouts":[],"videoDecodes":[],"keyboardChecks":0,"observationReturns":0,"phases":[],"pageErrors":[]}
+    server=None;browser=None;context=None;page=None;playwright=None
+    try:
+        for name,expected in HASHES.items():
+            assert hashlib.sha256((ROOT/name.removeprefix("./")).read_bytes()).hexdigest()==expected, f"Precache mismatch before browser: {name}"
+        server=ThreadingHTTPServer(("127.0.0.1",0),RuntimeHandler)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        base=f"http://127.0.0.1:{server.server_address[1]}{MOUNT}"
+        playwright=sync_playwright().start()
+        browser=playwright.chromium.launch()
+        report["browserVersion"]=browser.version
+        context=browser.new_context(viewport={"width":390,"height":844},locale="ja-JP",reduced_motion="reduce",service_workers="allow")
+        context.set_default_timeout(15000);context.set_default_navigation_timeout(30000)
+        context.on("page",lambda p:p.on("pageerror",lambda error:report["pageErrors"].append(str(error))))
+        page=context.new_page();page.goto(base+"#/home",wait_until="domcontentloaded");app_ready(page)
+        fixture=page.evaluate(SEED)
+        before=storage_snapshot(page)
+        page.evaluate("""()=>new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(Error('SW install/activation timeout')),45000);
+          navigator.serviceWorker.ready.then(r=>{clearTimeout(timeout);resolve(r.scope)},reject);
+        })""")
+        page.reload(wait_until="domcontentloaded");app_ready(page)
+        page.wait_for_function("()=>navigator.serviceWorker.controller!==null")
+        assert storage_snapshot(page)==before
+        status=cache_status(page)
+        assert status["version"]==VERSION and status["present"]==len(HASHES) and status["invalid"]==0 and status["missing"]==0,status
+        report["phases"].append({"name":"native-sw-install-controller-cache","result":status})
+        decode_runtime_videos(page,base,report)
+        page.locator(".skip").focus();page.keyboard.press("Enter")
+        assert page.evaluate("()=>document.activeElement.id==='main'")
+        assert page.url.endswith("#/home")
+        report["keyboardChecks"] += 1
+        click_to(page,".kd-quick-card[href='#/guided/food']","guided/food")
+        check_layout(page,"guided-food-predict",report,screenshot=True)
+        finish_guided(page,"food",report)
+        route_to(page,"home")
+        click_to(page,"[data-act='learn-band'][data-val='g6']","learn/g6")
+        click_to(page,"[data-act='learn-unit'][data-val='g6|blood']","learn/g6/blood")
+        click_to(page,".kd-learn-feature a[href='#/guided/blood']","guided/blood")
+        finish_guided(page,"blood",report)
+        assert_preserved(page,fixture["data"])
+        report["phases"].append({"name":"home-grade-guided-completion","passed":True})
+        for width,height in [(320,568),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            for route in ["home","learn/g6","guided/food","guided/blood"]:
+                route_to(page,route)
+                check_layout(page,route,report,screenshot=(width in (390,1440) and route in ("home","guided/blood")))
+            for journey,index,label,selector in [
+                ("nerve",1,"nerve-sensory",".kd-nerve-role-figure img"),
+                ("nerve",4,"nerve-motor",".kd-nerve-role-figure img"),
+                ("life",3,"life-birth",".kd-life-scene-figure img"),
+                ("life",4,"life-childhood",".kd-life-scene-figure img"),
+                ("life",5,"life-adulthood",".kd-life-scene-figure img"),
+            ]:
+                go_journey_stage(page,journey,index)
+                expect(page.locator(selector)).to_have_count(1)
+                if label=="life-birth":
+                    expect(page.locator(".kd-life-transition a[href='#/atlas/resp-lungs']")).to_be_visible()
+                check_layout(page,label,report,screenshot=(width==390 and label in ("life-birth","nerve-motor")))
+        assert_preserved(page,fixture["data"])
+        route_to(page,"home")
+        before=storage_snapshot(page)
+        context.set_offline(True)
+        response=page.reload(wait_until="domcontentloaded");app_ready(page)
+        assert response.status==200 and response.from_service_worker
+        decoded_images(page)
+        assert storage_snapshot(page)==before
+        report["phases"].append({"name":"offline-app-reload-preserves-native-storage","passed":True})
+        asset_page=context.new_page()
+        asset="assets/art/renal-corpuscle-rc18.webp"
+        response=asset_page.goto(base+asset+"?native-test=1",wait_until="load")
+        assert response.status==200 and response.from_service_worker
+        assert response.headers["content-type"].startswith("image/webp")
+        assert hashlib.sha256(response.body()).hexdigest()==HASHES["./"+asset]
+        asset_page.close()
+        assert storage_snapshot(page)==before
+        report["phases"].append({"name":"offline-asset-navigation-exact-bytes","passed":True})
+        removed=page.evaluate("""async ({base,version})=>{
+          const name='manabitane-karada-daibouken-'+encodeURIComponent(base)+'-'+version;
+          return (await caches.open(name)).delete(new URL('index.html',base).href);
+        }""",{"base":base,"version":VERSION})
+        assert removed
+        response=page.reload(wait_until="domcontentloaded")
+        assert response.status==503 and response.from_service_worker
+        expect(page.locator("main h1")).to_have_text("教材を開けませんでした")
+        assert storage_snapshot(page)==before
+        page.screenshot(path=str(OUTPUT/"offline-recovery.png"),full_page=True)
+        context.set_offline(False)
+        page.goto(base+"#/home",wait_until="domcontentloaded");app_ready(page)
+        assert storage_snapshot(page)==before
+        status=cache_status(page)
+        assert status["present"]==len(HASHES) and status["missing"]==0 and status["invalid"]==0,status
+        report["phases"].append({"name":"native-cache-recovery-without-save-reset","passed":True})
+        recovery_context=browser.new_context(locale="ja-JP",reduced_motion="reduce",service_workers="allow")
+        recovery_context.set_default_timeout(15000)
+        recovery_page=recovery_context.new_page()
+        recovery_page.on("pageerror",lambda error:report["pageErrors"].append(str(error)))
+        recovery_page.goto(base+"#/home",wait_until="domcontentloaded");app_ready(recovery_page)
+        records={"main":"{deliberately invalid synthetic fixture", "protected":fixture["raw"],"staging":fixture["raw"]}
+        recovery_page.evaluate("({keys,records})=>{for(const [k,value]of Object.entries(records))localStorage.setItem(keys[k],value)}",{"keys":KEYS,"records":records})
+        recovery_page.reload(wait_until="domcontentloaded");app_ready(recovery_page)
+        expect(recovery_page.locator("#main > .notice.warning")).to_be_visible()
+        assert recovery_page.evaluate("()=>KE.read(localStorage).blocked")
+        assert storage_snapshot(recovery_page)==records
+        recovery_context.close()
+        report["phases"].append({"name":"corrupt-synthetic-save-keeps-raw-protected-staging","passed":True})
+        assert not report["pageErrors"],report["pageErrors"]
+        report["status"]="passed"
+        context.close();context=None
+        browser.close();browser=None
+    except Exception as error:
+        report["status"]="failed";report["error"]=str(error);report["traceback"]=traceback.format_exc()
+        if page is not None:
+            try:
+                page.screenshot(path=str(OUTPUT/"failure.png"),full_page=True)
+                report["failureUrl"]=page.url
+            except Exception:
+                pass
+        raise
+    finally:
+        for resource in (context,browser):
+            if resource is not None:
+                try:resource.close()
+                except Exception:pass
+        if playwright is not None:
+            try:playwright.stop()
+            except Exception:pass
+        if server is not None:
+            server.shutdown();server.server_close()
+        (OUTPUT/"release-browser-results.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        print(json.dumps({"status":report["status"],"version":VERSION,"layouts":len(report["layouts"]),"guidedJourneys":len(report["guidedJourneys"]),"report":str(OUTPUT/"release-browser-results.json")},ensure_ascii=False),flush=True)
+
+
+if __name__=="__main__":
+    main()
