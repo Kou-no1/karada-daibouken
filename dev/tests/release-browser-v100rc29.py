@@ -402,9 +402,20 @@ def main():
         assert server.server_address==origin_address
         report["originRestart"]={"sameAddress":True,"address":list(server.server_address)}
         context.set_offline(False)
-        page.goto(base+"#/home",wait_until="domcontentloaded");app_ready(page)
+        recovery_link=page.get_by_role("link",name="教材を開き直す",exact=True)
+        recovery_href=recovery_link.get_attribute("href")
+        assert recovery_href==base, {"expected":base,"actual":recovery_href}
+        report["recoveryAction"]={"method":"click actual recovery link","fromUrl":page.url,"href":recovery_href}
+        with page.expect_navigation(wait_until="domcontentloaded",timeout=30000) as recovered:
+            recovery_link.click()
+        recovered_response=recovered.value
+        report["recoveredNavigation"]={"status":recovered_response.status if recovered_response else None,
+                                       "fromServiceWorker":recovered_response.from_service_worker if recovered_response else None,"url":page.url}
+        assert recovered_response is not None and recovered_response.status==200 and recovered_response.from_service_worker,report["recoveredNavigation"]
+        app_ready(page)
         assert storage_snapshot(page)==before
         status=cache_status(page)
+        report["recoveredCacheStatus"]=status
         assert status["present"]==len(HASHES) and status["missing"]==0 and status["invalid"]==0,status
         report["phases"].append({"name":"native-cache-recovery-without-save-reset","passed":True})
         recovery_context=browser.new_context(locale="ja-JP",reduced_motion="reduce",service_workers="allow")
