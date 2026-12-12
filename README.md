@@ -1,7 +1,7 @@
 # からだ大探検 — まなびたね
 
 体の中を旅し、予想して、観察して、通り道を組み立て直す学習用PWAです。
-このリポジトリは v1.0.0-rc.37 の公開用ソースと、公開前の検証手順を管理します。
+このリポジトリは v1.0.0-rc.38 の公開用ソースと、公開前の検証手順を管理します。
 
 ## 主な学習体験
 
@@ -13,6 +13,10 @@
 - 学習記録の端末内保存と、初回の取得・検証を終えた後のオフライン利用。
 
 モデルや画像は学習のための模式表現です。大きさや速度を測るための資料や、診断のための資料ではありません。
+
+## RC38の変更
+
+既存の小6理科3授業・15場面に、手動タイマー、場面別教材、元の発問に戻るリンク、タブ内の前回発問からの再開を追加しました。投影時に教師専用の教材欄は非表示。タイマーは画面離脱時・タブ非表示時に一時停止します。児童名や成績を収集しません。
 
 ## RC37の変更
 
@@ -69,7 +73,7 @@ python -m http.server 8000 --directory _site
 生成した差分を確認してからコミットしてください。CIはチェックサムを自動更新しません。
 
 ```sh
-python tools/build-precache.py --version v1.0.0-rc.37
+python tools/build-precache.py --version v1.0.0-rc.38
 python tools/check-release.py
 python -m unittest discover -s tools -p 'test_*.py'
 node --test dev/tests/*-v*.cjs
@@ -99,6 +103,7 @@ GitHubの Settings → Pages で Source を **GitHub Actions** に設定しま�
 
 ## 資料
 
+- [RC38の変更と検証条件](docs/release-rc38.md)
 - [RC37の変更と検証条件](docs/release-rc37.md)
 - [RC36の変更と検証条件](docs/release-rc36.md)
 - [RC35の変更と検証条件](docs/release-rc35.md)

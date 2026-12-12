@@ -635,3 +635,17 @@ body.kd-projection-mode[data-projection-view="visual"] .kd-teach-picture{align-s
 .kd-museum-media a{margin-top:8px}.kd-museum-return{margin:12px 0}.kd-museum-count{font-weight:700}
 .kd-museum-card:focus-visible,.kd-museum-return a:focus-visible{outline:3px solid #b37800;outline-offset:3px}
 @media(max-width:760px){.kd-museum-grid,.kd-museum-learning,.kd-museum-hero{grid-template-columns:minmax(0,1fr)}}
+
+/* RC38: manual stage timer and teacher-only resource links. */
+.kd-teach-clock{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px;margin:10px 0;border:1px solid #7797a7;border-radius:12px;background:#fff;color:#10283f;min-width:0}
+.kd-teach-clock-copy{display:grid;gap:3px;flex:1 1 130px}.kd-teach-clock-copy small{font-size:.78rem}
+.kd-teach-clock-time{font-weight:800;font-size:clamp(1.55rem,3vw,2.3rem);font-variant-numeric:tabular-nums;line-height:1.2}
+.kd-teach-clock-state{font-size:.85rem;font-weight:700;min-width:5em}
+.kd-teach-clock-buttons{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.kd-teach-clock-buttons .btn,.kd-teach-resources .btn,.kd-teach-return .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.kd-teach-resources{margin:12px 0;min-width:0}.kd-teach-return{margin:10px 0}
+body.kd-projection-mode .kd-teach-resources{display:none!important}
+body.kd-projection-mode .kd-teach-clock{padding:6px 10px;gap:8px;margin:6px 0}
+body.kd-projection-mode .kd-teach-clock-copy small{display:none}
+body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem)}
+@media(max-width:600px){.kd-teach-clock-buttons{width:100%}.kd-teach-clock-buttons .btn{flex:1 1 auto}}
+@media print{.kd-teach-clock,.kd-teach-resources,.kd-teach-return{display:none!important}}
