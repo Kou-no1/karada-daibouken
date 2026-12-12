@@ -1,7 +1,11 @@
 # からだ大探検 — まなびたね
 
 体の中を旅し、予想して、観察して、通り道を組み立て直す学習用PWAです。
-このリポジトリは v1.0.0 の公開用ソースと検証手順を管理します。
+このブランチは v1.0.1-rc.1 の追加教材案内候補。V1.0.0は2026-12-12に本番配信136ファイルの照合成功済みです。
+
+## v1.0.1-rc.1 候補：保護者・先生向け追加印刷教材
+
+5商品の案内を `#/materials` に追加。既存無料機能は変更しません。販売URL・価格は未確定のため購入ボタンなし。購入者用PDF・ZIPは公開リポジトリへ含めません。公開済み記事と確認価格の両方を個別に設定してから公開検証を行います。[販売導線の公開条件](docs/materials-launch.md)
 
 ## 主な学習体験
 
@@ -89,7 +93,7 @@ python -m http.server 8000 --directory _site
 生成した差分を確認してからコミットしてください。CIはチェックサムを自動更新しません。
 
 ```sh
-python tools/build-precache.py --version v1.0.0
+python tools/build-precache.py --version v1.0.1-rc.1
 python tools/check-release.py
 python -m unittest discover -s tools -p 'test_*.py'
 node --test dev/tests/*-v*.cjs

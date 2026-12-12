@@ -670,3 +670,16 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .kd-record-warning .actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .kd-record-warning .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){.kd-record-warning .actions{display:grid;grid-template-columns:minmax(0,1fr)}}
+
+/* V1.0.1 adult-facing optional print catalogue. No paid gate in learning routes. */
+.kd-paper-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.kd-paper-product{padding:0;overflow:hidden;min-width:0;display:grid;grid-template-rows:auto 1fr}
+.kd-paper-product>img{display:block;width:100%;height:auto;aspect-ratio:16/8;object-fit:cover;object-position:center}
+.kd-paper-product-copy{display:flex;flex-direction:column;gap:9px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.kd-paper-product-copy h2{font-size:clamp(1.15rem,2.3vw,1.55rem);line-height:1.5;margin:0}.kd-paper-product-copy p{margin:0;line-height:1.7}
+.kd-paper-product-copy .actions{margin-top:auto;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.kd-paper-product-copy .btn,.kd-product-notice .btn,.kd-paper-product-entry .btn{min-height:48px;white-space:normal}
+.kd-product-status{font-weight:bold;color:#31566a}.contrast .kd-product-status{color:inherit}
+.kd-product-notice{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){.kd-paper-product-grid{grid-template-columns:minmax(0,1fr)}.kd-paper-product-copy{padding:12px}}
+@media print{.kd-paper-product-entry{display:none!important}}

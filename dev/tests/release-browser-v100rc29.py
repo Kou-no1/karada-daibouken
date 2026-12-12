@@ -688,6 +688,22 @@ def main():
         expect(page.locator(".offline-panel a[href='#/museum']")).to_be_visible()
         assert storage_snapshot(page)==before_catalogue
         report["phases"].append({"name":"rc39-grouped-catalogue-and-record-scope","passed":True,"groups":4,"entries":14,"storageUnchanged":True})
+        # V1.0.1: adult-facing optional paper catalogue; no live purchase links.
+        before_materials=storage_snapshot(page)
+        route_to(page,"home")
+        expect(page.locator(".kd-adults a[href='#/materials']")).to_have_count(1)
+        click_to(page,".kd-adults a[href='#/materials']","materials")
+        expect(page.locator("[data-paper-product]")).to_have_count(5)
+        expect(page.locator(".kd-paper-product a[target='_blank']")).to_have_count(0)
+        assert page.locator(".kd-product-status").all_text_contents()==["販売準備中"]*5
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"optional-paper-materials",report,screenshot=(width==390))
+        click_to(page,".kd-product-notice a[href='#/pack']","pack")
+        route_to(page,"guide")
+        click_to(page,".kd-paper-product-entry a[href='#/materials']","materials")
+        assert storage_snapshot(page)==before_materials
+        report["phases"].append({"name":"v101-adult-paper-product-catalogue","passed":True,"products":5,"paidLinks":0,"storageUnchanged":True})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
