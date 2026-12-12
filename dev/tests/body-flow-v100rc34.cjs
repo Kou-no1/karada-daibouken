@@ -7,7 +7,7 @@ function harness(){
  vm.runInContext(code,h);return h;
 }
 test('RC34 has three traceable paths, correct bounded steps, existing organ IDs and assets',()=>{
- const h=harness(),routes=vm.runInContext('bodyFlowRoutes',h),s=h.bodyFlowFresh();
+ const h=harness(),routes=vm.runInContext('bodyFlowRoutes',h),s=vm.runInContext('bodyFlowFresh()',h);
  assert.equal(routes.oxygen.steps.length,5);assert.equal(routes.glucose.steps.length,5);assert.equal(routes.carbon.steps.length,3);
  for(const r of Object.values(routes))for(const st of r.steps){assert.ok(D.organs.some(o=>o.id===st[1]),st[1]);assert.ok(fs.existsSync(path.join(root,st[2])),st[2]);}
  assert.equal(h.bodyFlowStep(s,'oxygen',-1),false);assert.equal(h.bodyFlowStep(s,'oxygen',2),false);assert.equal(h.bodyFlowStep(s,'unknown',1),false);
