@@ -213,3 +213,33 @@ test('replay requires the existing confirmation and only resets the current miss
   h.ctx.main.dataset.route='atlas/digest-mouth';h.ctx.guidedAction('guided-reset','food');h.ctx.guidedAction('guided-answer','food|0');
   assert.equal(JSON.stringify(h.data),stable);assert.equal(h.snapshot(),stableStore);assert.equal(h.saves,stableSaves);assert.equal(h.confirmations,2);
 });
+
+
+test('RC31 connection questions render six real organ/image links and permit correction without storage mutation',()=>{
+ for(const id of ['food','blood']){
+  const h=harness(id),other=id==='food'?'blood':'food';
+  assert.equal(h.ctx.guidedConnectionPanel(journey(id),{stage:'predict'}),'');
+  h.data.guided[id]=completeState(id,{});
+  const before=JSON.stringify(h.data),stored=h.snapshot();
+  const getCards=()=>vm.runInContext('guidedConnectionCards',h.ctx)[id];
+  assert.equal(getCards().length,3);
+  for(const [i,q] of getCards().entries()){
+   assert.ok(D.organs.some(o=>o.id===q.organ));
+   assert.ok(fs.existsSync(path.join(root,q.art)));
+   assert.ok([0,1].includes(q.correct));
+   h.ctx.guidedConnectionAction(id+'|'+i+'|'+(1-q.correct));
+   assert.ok(plain(h.ctx.guidedPage(id)).includes(q.hint));
+   h.ctx.guidedConnectionAction(id+'|'+i+'|'+q.correct);
+   assert.ok(plain(h.ctx.guidedPage(id)).includes(q.answer));
+  }
+  assert.ok(plain(h.ctx.guidedPage(id)).includes('正解 3 / 3'));
+  for(const v of ['food|00|0','blood|3|0',other+'|0|0',null,{}])h.ctx.guidedConnectionAction(v);
+  assert.ok(plain(h.ctx.guidedPage(id)).includes('正解 3 / 3'));
+  assert.equal(JSON.stringify(h.data),before);assert.equal(h.snapshot(),stored);assert.equal(h.saves,0);
+  assert.equal(h.ctx.guidedConnectionPanel(journey(other),{stage:'predict'}),'');
+  h.accept=false;h.ctx.guidedAction('guided-reset',id);assert.ok(plain(h.ctx.guidedPage(id)).includes('正解 3 / 3'));
+  h.accept=true;h.ctx.guidedAction('guided-reset',id);
+  h.data.guided[id]=completeState(id,{});
+  assert.ok(plain(h.ctx.guidedPage(id)).includes('正解 0 / 3'));
+ }
+});

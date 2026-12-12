@@ -261,6 +261,23 @@ def finish_guided(page, journey, report):
     expect(page.locator(".kd-unit-return")).to_have_count(0)
     expect(page.locator(f".kd-guided-complete a[href='#/learn/g6/{journey}']")).to_have_count(1)
     before_reload=storage_snapshot(page)
+    panel=page.locator(".kd-connection-check")
+    expect(panel.locator("li")).to_have_count(3)
+    expect(panel.locator("[data-act='connection-answer']")).to_have_count(6)
+    answers={"food":[1,0,1],"blood":[0,1,0]}[journey]
+    for i,correct in enumerate(answers):
+        wrong=panel.locator(f"[data-val='{journey}|{i}|{1-correct}']")
+        wrong.click()
+        feedback=panel.locator(f"[data-key='{journey}-{i}']")
+        expect(feedback).to_contain_text("もう一度考えよう")
+        right=panel.locator(f"[data-val='{journey}|{i}|{correct}']")
+        right.click()
+        expect(feedback).to_contain_text("正解！")
+        expect(right).to_have_attribute("aria-pressed","true")
+        expect(feedback.locator("a[href^='#/atlas/']")).to_be_visible()
+    expect(panel).to_contain_text("正解 3 / 3")
+    assert storage_snapshot(page)==before_reload
+    report.setdefault("connectionChecks",[]).append({"id":journey,"questions":3,"storageUnchanged":True})
     page.reload(wait_until="domcontentloaded")
     app_ready(page,"guided/"+journey)
     expect(page.locator(".kd-guided-complete")).to_be_visible()
@@ -269,6 +286,7 @@ def finish_guided(page, journey, report):
     assert not reloaded["blocked"], reloaded
     assert reloaded["data"]==completion["data"], {"before":completion,"after":reloaded}
     assert storage_snapshot(page)==before_reload
+    expect(page.locator(".kd-connection-check")).to_contain_text("正解 0 / 3")
     wait_guided(page,journey,"done",len(nodes)-1)
     page.locator(".kd-guided-recap summary").click()
     expect(page.locator(".kd-guided-records > li")).to_have_count(len(nodes))

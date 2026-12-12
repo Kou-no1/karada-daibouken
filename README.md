@@ -1,7 +1,7 @@
 # からだ大探検 — まなびたね
 
 体の中を旅し、予想して、観察して、通り道を組み立て直す学習用PWAです。
-このリポジトリは v1.0.0-rc.29 の公開用ソースと、公開前の検証手順を管理します。
+このリポジトリは v1.0.0-rc.31 の公開用ソースと、公開前の検証手順を管理します。
 
 ## 主な学習体験
 
@@ -13,6 +13,10 @@
 - 学習記録の端末内保存と、初回の取得・検証を終えた後のオフライン利用。
 
 モデルや画像は学習のための模式表現です。大きさや速度を測るための資料や、診断のための資料ではありません。
+
+## RC30・RC31の変更
+
+RC30は図鑑で関連器官を発見するカードを追加。RC31は食べ物と赤血球の旅の完了画面に各3問のつながりクイズを追加します。答えはセッション内だけに保持し、既存の学習記録を変更しません。関連する図鑑へ戻れます。
 
 ## RC29の変更
 
@@ -41,7 +45,7 @@ python -m http.server 8000 --directory _site
 生成した差分を確認してからコミットしてください。CIはチェックサムを自動更新しません。
 
 ```sh
-python tools/build-precache.py --version v1.0.0-rc.29
+python tools/build-precache.py --version v1.0.0-rc.31
 python tools/check-release.py
 python -m unittest discover -s tools -p 'test_*.py'
 node --test dev/tests/*-v*.cjs
@@ -71,6 +75,7 @@ GitHubの Settings → Pages で Source を **GitHub Actions** に設定しま�
 
 ## 資料
 
+- [RC31の変更と検証条件](docs/release-rc31.md)
 - [開発設計と検証範囲](docs/release-rc29.md)
 - [公開ファイルのチェックサム](release-manifest.json)
 - [動画クレジットの変更台帳](tools/video-credit-ledger.json)
