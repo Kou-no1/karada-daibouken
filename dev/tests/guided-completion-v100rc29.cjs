@@ -116,7 +116,7 @@ test('completion recap is read-only, retains wrong predictions, distinguishes le
       const before=JSON.stringify(h.data),stored=h.snapshot();
       const html=h.ctx.guidedPage(id),text=plain(html);
       assert.match(html,/class="panel kd-guided kd-guided-complete"/);
-      assert.equal((html.match(/class="kd-guided-record-head"/g)||[]).length,j.nodes.length);
+      assert.equal((h.ctx.guidedRecap(j,h.data.guided[id]).match(/class="kd-guided-record-head"/g)||[]).length,j.nodes.length);
       assert.equal((html.match(/data-act="guided-reset"/g)||[]).length,1);
       assert.ok(j.nodes.every(n=>text.includes(n.levels[level-1])));
       assert.equal((text.match(/選んだ予想：/g)||[]).length,j.nodes.filter((n,i)=>i%3!==0).length);

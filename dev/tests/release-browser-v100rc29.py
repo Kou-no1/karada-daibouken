@@ -289,7 +289,7 @@ def finish_guided(page, journey, report):
     expect(page.locator(".kd-connection-check")).to_contain_text("正解 0 / 3")
     wait_guided(page,journey,"done",len(nodes)-1)
     page.locator(".kd-guided-recap summary").click()
-    expect(page.locator(".kd-guided-records > li")).to_have_count(len(nodes))
+    expect(page.locator(".kd-guided-recap .kd-guided-records > li")).to_have_count(len(nodes))
     expect(page.locator(f".kd-guided-next-card[href='#/classroom/{journey}']")).to_be_visible()
     if journey=="food":
         expect(page.locator(".kd-guided-prediction")).to_have_count(1)
