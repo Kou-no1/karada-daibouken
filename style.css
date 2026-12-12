@@ -663,3 +663,10 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 @media(max-width:1050px){.kd-activity-group .kd-extra-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.kd-record-scope-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:360px){.kd-activity-group .kd-extra-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* RC40: visible, readable record conflict actions on all screen sizes. */
+.kd-record-warning{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere;margin-bottom:12px}
+.kd-record-warning>strong{display:block;line-height:1.5}.kd-record-warning p{margin:0}
+.kd-record-warning .actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.kd-record-warning .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){.kd-record-warning .actions{display:grid;grid-template-columns:minmax(0,1fr)}}

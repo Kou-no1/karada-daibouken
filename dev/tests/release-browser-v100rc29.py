@@ -768,6 +768,50 @@ def main():
         assert storage_snapshot(recovery_page)==records
         recovery_context.close()
         report["phases"].append({"name":"corrupt-synthetic-save-keeps-raw-protected-staging","passed":True})
+        # RC40: a stale tab cannot overwrite a newer valid main record.
+        conflict_context=browser.new_context(viewport={"width":390,"height":844},locale="ja-JP",reduced_motion="reduce",service_workers="allow",accept_downloads=True)
+        conflict_context.set_default_timeout(15000)
+        conflict_context.on("page",lambda p:p.on("pageerror",lambda error:report["pageErrors"].append(str(error))))
+        writer=conflict_context.new_page()
+        writer.goto(base+"#/home",wait_until="domcontentloaded");app_ready(writer)
+        writer.evaluate(SEED);writer.reload(wait_until="domcontentloaded");app_ready(writer)
+        route_to(writer,"settings")
+        stale=conflict_context.new_page()
+        stale.goto(base+"#/settings",wait_until="domcontentloaded");app_ready(stale,"settings")
+        original=storage_snapshot(writer)
+        writer.locator("[data-act='toggle'][data-val='colorMode']").click()
+        writer.wait_for_function("()=>KE.read(localStorage).data.settings.colorMode===true")
+        latest=storage_snapshot(writer)
+        assert latest!=original
+        expect(stale.locator(".kd-record-warning")).to_contain_text("別のタブで記録が更新")
+        for selector in ["[data-act='restore']","[data-act='restorestage']","[data-act='reset']","#import"]:
+            expect(stale.locator(selector)).to_be_disabled()
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            stale.set_viewport_size({"width":width,"height":height})
+            check_layout(stale,"stale-record-warning",report,screenshot=(width==390))
+        with stale.expect_download() as result:
+            stale.locator("[data-act='record-export-tab']").click()
+        exported=json.loads(Path(result.value.path()).read_text(encoding="utf-8"))
+        assert exported==json.loads(original["main"])
+        with stale.expect_download() as result:
+            stale.locator(".kd-record-warning [data-act='exportraw']").click()
+        assert Path(result.value.path()).read_text(encoding="utf-8")==latest["main"]
+        # A stale action already queued before the warning must not bypass the guard.
+        stale.evaluate("()=>{const b=document.querySelector('[data-act=reset]');b.disabled=false;}")
+        stale.once("dialog",lambda d:d.accept())
+        stale.locator("[data-act='reset']").click()
+        assert storage_snapshot(stale)==latest==storage_snapshot(writer)
+        stale.once("dialog",lambda d:d.dismiss())
+        stale.locator("[data-act='record-reload']").click()
+        expect(stale.locator(".kd-record-warning")).to_be_visible()
+        stale.once("dialog",lambda d:d.accept())
+        stale.locator("[data-act='record-reload']").click()
+        app_ready(stale,"settings")
+        expect(stale.locator(".kd-record-warning")).to_have_count(0)
+        expect(stale.locator("[data-act='reset']")).to_be_enabled()
+        assert storage_snapshot(stale)==latest==storage_snapshot(writer)
+        conflict_context.close()
+        report["phases"].append({"name":"rc40-stale-tab-save-restore-protection","passed":True,"separateExports":2,"saveKeysUnchanged":True})
         assert not report["pageErrors"],report["pageErrors"]
         report["status"]="passed"
         context.close();context=None
