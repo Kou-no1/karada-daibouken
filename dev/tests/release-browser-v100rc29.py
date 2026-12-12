@@ -352,6 +352,26 @@ def main():
                     expect(page.locator(".kd-life-transition a[href='#/atlas/resp-lungs']")).to_be_visible()
                 check_layout(page,label,report,screenshot=(width==390 and label in ("life-birth","nerve-motor")))
         assert_preserved(page,fixture["data"])
+        # RC30: real click checks, not just a source-string assertion.
+        discovery_id=page.evaluate("()=>KD.organs.find(o=>o.relatedIds.length>=3).id")
+        assert discovery_id
+        for width,height in [(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            route_to(page,"atlas/"+discovery_id)
+            panel=page.locator(".kd-atlas-discovery")
+            expect(panel).to_be_visible()
+            for count in range(1,4):
+                panel.locator("[data-act='atlas-discover']").first.click()
+                expect(page.locator(".kd-discovery-count")).to_contain_text(f"発見 {count} / 3")
+                expect(page.locator(".kd-discovery-tile.is-found")).to_have_count(count)
+            check_layout(page,"atlas-discovery",report,screenshot=(width==390))
+            first_link=page.locator(".kd-discovery-tile.is-found").first.get_attribute("href")
+            assert first_link and first_link.startswith("#/atlas/")
+            click_to(page,f".kd-discovery-tile.is-found[href='{first_link}']",first_link[2:])
+            route_to(page,"atlas/"+discovery_id)
+            expect(page.locator(".kd-discovery-count")).to_contain_text("発見 3 / 3")
+        report["phases"].append({"name":"rc30-native-click-discovery","passed":True,"screenWidths":[390,768,1440],"discoveredPerTopic":3,"savedSchemaChange":False})
+        assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
         context.set_offline(True)
