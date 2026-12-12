@@ -582,3 +582,22 @@ body.kd-projection-mode[data-projection-view="visual"] .kd-teach-picture{align-s
 .kd-flow-joined,.kd-flow-score{font-weight:800;font-size:1.15rem}
 .contrast .kd-flow-track li,.contrast .kd-flow-join.is-joined{background:#fff;color:#10283f;border-color:#10283f}
 @media(max-width:760px){.kd-flow-grid,.kd-flow-join{grid-template-columns:minmax(0,1fr)}.kd-flow-track li{font-size:.72rem}.kd-flow-join .kd-flow-art img{max-height:160px}}
+
+/* RC35: visual expedition passport, explicit discovery, and viewpoint comparison. */
+.kd-expedition-progress,.kd-expedition-overview,.kd-expedition-discover,.kd-expedition-compare,.kd-expedition-recap{min-width:0;overflow-wrap:anywhere;margin:12px 0}
+.kd-expedition-progress{display:grid;gap:6px;padding:12px 16px;border:1px solid #7998a6;border-radius:12px;background:#f1f8fa;color:#10283f}
+.kd-expedition-progress strong,.kd-expedition-overview [data-expedition-total]{font-size:1.15rem;font-weight:800}
+.kd-expedition-progress progress,.kd-expedition-overview progress{width:100%}
+.kd-expedition-overview .btn,.kd-expedition-discover .btn,.kd-expedition-quiz .btn,.kd-expedition-recap .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.kd-expedition-discover{border:2px dashed #7998a6;border-radius:12px;padding:12px;background:#fff;color:#10283f}
+.kd-expedition-discover.is-found{border-style:solid;border-color:#147380;background:#edf8f7}
+.kd-expedition-compare-grid,.kd-expedition-recap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.kd-expedition-compare-grid figure{margin:0;padding:8px;border:1px solid #7998a6;border-radius:10px;min-width:0;text-align:center}
+.kd-expedition-compare-grid img,.kd-expedition-recap-card img{width:100%;height:clamp(100px,23vw,220px);object-fit:contain;background:#eff4f8;border-radius:8px;display:block}
+.kd-expedition-recap-card{display:grid;gap:6px;padding:10px;border:2px solid #7998a6;border-radius:10px;text-decoration:none!important;color:inherit;min-width:0;background:#fff}
+.kd-expedition-recap-card:focus-visible,.kd-expedition-discover h3:focus-visible,.kd-expedition-feedback:focus-visible{outline:3px solid #a56700;outline-offset:3px}
+.kd-expedition-quiz{border-top:1px solid #7998a6;padding-top:12px;margin-top:12px}
+.kd-expedition-quiz .actions{display:grid;grid-template-columns:1fr;gap:8px}
+.kd-expedition-feedback{margin-top:8px}.kd-expedition-feedback strong{font-size:1.08rem}
+.contrast .kd-expedition-progress,.contrast .kd-expedition-discover.is-found{color:#10283f;background:#fff;border-color:#10283f}
+@media(max-width:420px){.kd-expedition-compare-grid{gap:6px}.kd-expedition-compare-grid figure{padding:4px}.kd-expedition-compare-grid figcaption{font-size:.78rem}.kd-expedition-recap-grid{grid-template-columns:1fr}}

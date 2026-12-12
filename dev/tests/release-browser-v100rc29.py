@@ -493,6 +493,51 @@ def main():
         expect(page.locator("[data-flow-lane='glucose'] .kd-flow-stage")).to_contain_text("地点 1 / 5")
         assert storage_snapshot(page)==before_flow
         report["phases"].append({"name":"rc34-independent-body-flow-model","passed":True,"inputRoutes":2,"returnRoutes":1,"stages":13,"questions":3,"storageUnchanged":True})
+        # RC35: free-view passport, no writes to existing guided records, resume and retry.
+        before_expedition=storage_snapshot(page)
+        keys=["kidney","blood","nerve","bone","digestion","cell","liver","pancreas","blood-elements"]
+        sizes=[3,4,3,3,4,3,3,3,3]
+        answers=[1,0,0,1,0,1,0,1,0]
+        page.set_viewport_size({"width":390,"height":844})
+        route_to(page,"micro-view/cell/1")
+        expect(page.locator("[data-expedition-count]")).to_have_text("発見 0 / 3 地点")
+        expect(page.locator(".kd-expedition-compare-grid figure")).to_have_count(2)
+        page.locator("[data-act='expedition-discover']").click()
+        expect(page.locator("[data-expedition-count]")).to_have_text("発見 1 / 3 地点")
+        expect(page.locator("[data-act='expedition-discover']")).to_be_disabled()
+        route_to(page,"micro")
+        expect(page.locator("[data-expedition-total]")).to_contain_text("1 / 29")
+        cell_card=page.locator(".kd-scale-card[href='#/micro-view/cell/0']")
+        expect(cell_card).to_have_count(1)
+        for key,size,correct in zip(keys,sizes,answers):
+            route_to(page,"micro-view/"+key+"/finish")
+            expect(page.locator(".kd-expedition-quiz")).to_have_count(0)
+            for i in range(size):
+                route_to(page,f"micro-view/{key}/{i}")
+                button=page.locator("[data-act='expedition-discover']")
+                if not button.is_disabled():
+                    button.click()
+                expect(button).to_be_disabled()
+                if i>0:
+                    expect(page.locator(".kd-expedition-compare-grid figure")).to_have_count(2)
+            expect(page.locator("[data-expedition-count]")).to_have_text(f"発見 {size} / {size} 地点")
+            route_to(page,"micro-view/"+key+"/finish")
+            quiz=page.locator(".kd-expedition-quiz")
+            quiz.locator(f"[data-val='{key}|{1-correct}']").click()
+            expect(quiz.locator(".kd-expedition-feedback")).to_contain_text("もう一度考えよう")
+            quiz.locator(f"[data-val='{key}|{correct}']").click()
+            expect(quiz.locator(".kd-expedition-feedback")).to_contain_text("そのとおり")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            route_to(page,"micro-view/cell/2")
+            check_layout(page,"micro-expedition-view",report,screenshot=(width==390))
+            route_to(page,"micro-view/cell/finish")
+            check_layout(page,"micro-expedition-recap",report,screenshot=(width==390))
+        route_to(page,"collection")
+        expect(page.locator("[data-expedition-total]")).to_contain_text("29 / 29 地点")
+        expect(page.locator("[data-expedition-total]")).to_contain_text("9 / 9 コース達成")
+        assert storage_snapshot(page)==before_expedition
+        report["phases"].append({"name":"rc35-micro-expedition-passport","passed":True,"tracks":9,"locations":29,"questions":9,"storageUnchanged":True})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)

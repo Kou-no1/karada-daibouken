@@ -1,7 +1,7 @@
 # からだ大探検 — まなびたね
 
 体の中を旅し、予想して、観察して、通り道を組み立て直す学習用PWAです。
-このリポジトリは v1.0.0-rc.34 の公開用ソースと、公開前の検証手順を管理します。
+このリポジトリは v1.0.0-rc.35 の公開用ソースと、公開前の検証手順を管理します。
 
 ## 主な学習体験
 
@@ -13,6 +13,10 @@
 - 学習記録の端末内保存と、初回の取得・検証を終えた後のオフライン利用。
 
 モデルや画像は学習のための模式表現です。大きさや速度を測るための資料や、診断のための資料ではありません。
+
+## RC35の変更
+
+9つのミクロ自由観察コース・29地点に発見パスポート、前後のイラスト比較、発見の振り返り、確認クイズを追加しました。従来の3つの記録付きコースとは別のタブ内の練習です。
 
 ## RC34の変更
 
@@ -57,7 +61,7 @@ python -m http.server 8000 --directory _site
 生成した差分を確認してからコミットしてください。CIはチェックサムを自動更新しません。
 
 ```sh
-python tools/build-precache.py --version v1.0.0-rc.34
+python tools/build-precache.py --version v1.0.0-rc.35
 python tools/check-release.py
 python -m unittest discover -s tools -p 'test_*.py'
 node --test dev/tests/*-v*.cjs
@@ -87,6 +91,7 @@ GitHubの Settings → Pages で Source を **GitHub Actions** に設定しま�
 
 ## 資料
 
+- [RC35の変更と検証条件](docs/release-rc35.md)
 - [RC34の変更と検証条件](docs/release-rc34.md)
 - [RC33の変更と検証条件](docs/release-rc33.md)
 - [RC32の変更と検証条件](docs/release-rc32.md)
