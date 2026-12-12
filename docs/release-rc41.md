@@ -27,3 +27,11 @@ Playwright WebKitはiPhone/iPad実機のSafariまたはホーム画面PWAその�
 再検証では、全エンジン共通で実HTTP配信元を停止し、TCP接続できないこと、制御済みページからのオフライン取得とSHA-256照合、新規タブのオフライン起動、その後の再読込を別々に確認する。これらはすべて必須。Playwrightの追加オフライン設定を重ねる検証は別途成功・失敗を記録し、実配信元停止の試験と混同しない。実機の機内モード確認は未実施。
 
 実行結果はJSONとログで確認するまで未判定。RC40の配信ファイルは変更しない。
+
+## 再検証結果（2026-12-12）
+
+[Actions #48967695087](https://github.com/Kou-no1/karada-daibouken/actions/runs/48967695087) は必須検証全体が成功した。Node 672件、Python 5件、Chromium 89画面、Firefox 32画面、WebKit 32画面。配信元停止後の新規タブと再読込、全キャッシュ134件、合成学習記録の維持をFirefox/WebKitでも確認した。
+
+WebKitの追加Playwright通信エミュレーションでは、再読込時の内部エラーが再現した。Firefoxの追加エミュレーションは成功。実HTTP配信元停止の試験とエミュレーション試験を区別して記録する。実機の機内モード確認とMP4再生、科学的専門査読、権利確認は引き続き必要。
+
+検証成果物: [artifact 16614435508](https://github.com/Kou-no1/karada-daibouken/actions/runs/48967695087/artifacts/16614435508)（Actionsの保持期限あり）。

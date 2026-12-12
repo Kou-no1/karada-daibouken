@@ -105,6 +105,15 @@ jobs:
           path: qa-artifacts/
           if-no-files-found: warn
           retention-days: 30
+      - name: Keep verified release candidate runtime for acceptance testing
+        if: success() && github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: karada-acceptance-runtime-${{ github.sha }}
+          path: _site/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
       - name: Configure GitHub Pages
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
