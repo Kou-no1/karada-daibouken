@@ -26,7 +26,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
       pages: read
@@ -52,6 +52,14 @@ jobs:
             dev/tests/offline-v093.cjs \
             dev/tests/atlas-search-v100rc13.cjs \
             dev/tests/atlas-related-v100rc23.cjs \
+            dev/tests/atlas-discovery-v100rc30.cjs \
+            dev/tests/body-flow-v100rc34.cjs \
+            dev/tests/micro-expedition-v100rc35.cjs \
+            dev/tests/body-story-v100rc36.cjs \
+            dev/tests/media-museum-v100rc37.cjs \
+            dev/tests/classroom-studio-v100rc38.cjs \
+            dev/tests/release-hardening-v100rc39.cjs \
+            dev/tests/save-conflict-v100rc40.cjs \
             dev/tests/atlas-activities-v100rc24.cjs \
             dev/tests/journey-map-v100rc25.cjs \
             dev/tests/journey-answers-v100rc26.cjs \
@@ -68,6 +76,27 @@ jobs:
           KARADA_APP_ROOT: ${{ github.workspace }}/_site
           KARADA_QA_OUTPUT: ${{ github.workspace }}/qa-artifacts/browser
         run: python dev/tests/release-browser-v100rc29.py
+      - name: Check out pinned RC29 runtime for upgrade regression
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ae6f30d512bb8fea67b15b914da35c06aa8718ea
+          path: _baseline_rc29
+          persist-credentials: false
+      - name: Test real RC29 to candidate service worker upgrade
+        env:
+          KARADA_APP_ROOT: ${{ github.workspace }}/_site
+          KARADA_BASELINE_ROOT: ${{ runner.temp }}/karada-rc29
+          KARADA_QA_OUTPUT: ${{ github.workspace }}/qa-artifacts/browser
+        run: |
+          python _baseline_rc29/tools/check-release.py --output "$KARADA_BASELINE_ROOT"
+          python dev/tests/upgrade-browser-v100rc39.py
+      - name: Install additional browser engines
+        run: python -m playwright install --with-deps firefox webkit
+      - name: Verify Firefox and WebKit compatibility and offline use
+        env:
+          KARADA_APP_ROOT: ${{ github.workspace }}/_site
+          KARADA_QA_OUTPUT: ${{ github.workspace }}/qa-artifacts/browser
+        run: python dev/tests/cross-browser-v100rc41.py
       - name: Keep verification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -75,6 +104,15 @@ jobs:
           name: karada-verification-${{ github.sha }}
           path: qa-artifacts/
           if-no-files-found: warn
+          retention-days: 30
+      - name: Keep verified release candidate runtime for acceptance testing
+        if: success() && github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: karada-acceptance-runtime-${{ github.sha }}
+          path: _site/
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 30
       - name: Configure GitHub Pages
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))

@@ -9,7 +9,34 @@ Object.assign(readings,{'貪食':'どんしょく','凝固':'ぎょうこ','付�
 Object.assign(readings,{'胸骨':'きょうこつ','肋軟骨':'ろくなんこつ','胸椎':'きょうつい','真肋':'しんろく','仮肋':'かろく','浮遊肋':'ふゆうろく','前端':'ぜんたん','直接':'ちょくせつ','間接的':'かんせつてき'});
 const rubyRE=new RegExp('('+Object.keys(readings).sort((a,b)=>b.length-a.length).join('|')+')','g');function rubyText(t){if(!data.settings.ruby)return esc(t);return String(t??'').split(rubyRE).map(x=>Object.prototype.hasOwnProperty.call(readings,x)?`<ruby>${esc(x)}<rt>${esc(readings[x])}</rt></ruby>`:esc(x)).join('');}
 function say(s){announce.textContent='';announce.textContent=s;}
-function persist(){if(blocked){say('保存を停止中です。設定からJSONを書き出せます。');return;}const r=E.save(storage,data,revision);if(r.ok){data=r.data;revision=data.revision;}else{blocked=true;warning=r.error;say(warning);}}
+// RC40: distinguish a stale tab from a recoverable damaged record. Never reload or overwrite silently.
+function recordMainSnapshot(){try{return {ok:true,raw:storage.getItem(E.keys.main)};}catch{return {ok:false,raw:null};}}
+let recordBaseline=recordMainSnapshot(),recordConflict=false;
+function recordMarkConflict(message){recordConflict=true;blocked=true;warning=message||'別のタブで記録が更新されました。このタブの保存・復元・初期化を停止しています。';}
+function recordVerifyBaseline(){
+ if(recordConflict)return false;
+ const current=recordMainSnapshot();
+ if(!current.ok||!recordBaseline.ok){recordMarkConflict('保存先の状態を確認できません。記録の上書きを停止しています。');return false;}
+ if(current.raw!==recordBaseline.raw){recordMarkConflict();return false;}
+ return true;
+}
+function recordSyncBaseline(){recordBaseline=recordMainSnapshot();}
+function recordStorageEvent(e){
+ if(e.storageArea!==storage||(e.key!==E.keys.main&&e.key!==null))return false;
+ const was=recordConflict;
+ if(!recordVerifyBaseline()&&!was)return true;
+ return false;
+}
+function recordWarningPanel(){
+ if(!blocked)return '';
+ return `<div class="notice warning kd-record-warning" role="alert"><strong>${esc(warning||'保存停止中')}</strong>${recordConflict?`<p>このタブの内容は端末の最新記録とは異なる可能性があります。必要な記録を別々に書き出してから、最新の記録を読み込み直してください。自動では統合しません。</p><div class="actions">${B('このタブのJSONを書き出す','record-export-tab')}${B('端末の本体JSONを書き出す','exportraw')}${B('最新の記録を読み込み直す','record-reload','','primary')}</div>`:''}${A('記録管理','settings')}</div>`;
+}
+function recordConflictAction(action){
+ if(!recordConflict)return;
+ if(action==='record-export-tab')download(JSON.stringify(data,null,2),'karada-daibouken-tab-unsaved.json');
+ if(action==='record-reload'&&confirm('最新の端末記録を読み込み直しますか？ このタブだけの発見・未保存の変更は失われます。必要なら先にJSONを書き出してください。'))location.reload();
+}
+function persist(){if(blocked){say('保存を停止中です。設定からJSONを書き出せます。');return;}if(!recordVerifyBaseline()){say(warning);return;}const r=E.save(storage,data,revision);if(r.ok){data=r.data;revision=data.revision;recordSyncBaseline();}else{blocked=true;warning=r.error;if(!recordVerifyBaseline())recordMarkConflict();say(warning);}}
 function visit(id){if(!data.viewedIds.includes(id)){data.viewedIds.push(id);persist();}}
 function stop(){if(timer){clearInterval(timer);timer=null;}}function speak(t){if(!data.settings.audio){say('音声を設定でオンにできます。');return;}if(!('speechSynthesis' in window)){say('この端末では読み上げを利用できません。');return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ja'));if(v)u.voice=v;speechSynthesis.speak(u);}catch{say('読み上げを利用できません。');}}
 const modes=[['map','01','からだマップ','人体を透視して、器官の位置を調べる。','map'],['journeys','02','体内アドベンチャー','消化・血液・酸素・神経・免疫・成長・細胞分裂の7つの旅。','blood'],['atlas','03','人体大図鑑','63の項目を自分のペースで調べる。','atlas'],['lab','04','からだの実験室','予想して、動かして、確かめる。','lab'],['review','05','探検ノート・クイズ','発見を記録し、理解を深める。','review']];
@@ -300,7 +327,11 @@ const homeEntrances=[
  {id:'study',route:'study',title:'学年別に学ぶ',description:'小4・小6・中学・高校の4コース。',art:'assets/art/micro-alveoli.webp',action:'コースを選ぶ'}
 ];
 function homeActionCard(c,lead=false){const p=data.guided?.[c.id],action=p?.stage==='done'?'結果をみる':p?'つづきから':c.action;return `<a class="kd-action-card ${lead?'kd-lead theme-'+c.id:'kd-secondary'}" href="#/${c.route}" data-cta="${c.id}"><div class="kd-card-media ${lead?'featured-illustration':''}"><img src="${c.art}" alt="" loading="${lead?'eager':'lazy'}" decoding="async">${lead?menuPreviewMarkup(c.id):''}${c.id==='study'?'<span class="kd-preview-caption">小4　小6　中学　高校</span>':c.id==='review'?'<span class="kd-preview-caption">クイズ：この骨の名前は？</span>':''}</div><div class="kd-card-copy"><h${lead?'2':'3'}>${rubyText(c.title)}</h${lead?'2':'3'}><p>${rubyText(c.description)}</p><span class="kd-card-go"><span>${rubyText(action)}</span><span aria-hidden="true">→</span></span></div></a>`;}
-const moreEntrances=[{id:'reasoning',title:'データから理由を考える',description:'13の資料問題と3つの実験計画で、根拠から考える。',art:'assets/art/zoom-heart.webp',route:'reasoning',action:'考察ラボへ'},{id:'delivery',title:'器官をつないで届ける',description:'酸素・養分・信号を届け、二酸化炭素や尿の道も追おう。',art:'assets/art/exercise-muscle-capillaries.webp',route:'delivery',action:'連携ミッションに挑戦'},{id:'compare-lab',title:'2つの器官をくらべて考える',description:'形の共通点と違う働きを見つけ、モデルで確かめよう。',art:'assets/art/zoom-alveoli.webp',route:'compare-lab',action:'比較テーマを選ぶ'},{id:'observe',title:'精細な絵で細部を見つける',description:'11枚の精細イラストを観察し、気づきを説明しよう。',art:'assets/art/zoom-cell.webp',route:'observe',action:'観察カードを選ぶ'},{id:'journeys',title:'ほかの旅を選ぶ',description:'酸素・神経・免疫・成長・細胞分裂など7つの旅。',art:'assets/art/atlas-nerve-neuron.webp',route:'journeys',action:'旅を選ぶ'},{id:'cross',title:'器官のつながりを解き明かす',description:'運動・養分・体温の3つのなぞ。予想と観察で理由を考えよう。',art:'assets/art/exercise-muscle-capillaries.webp',route:'cross',action:'なぞを選ぶ'},{id:'micro',title:'ミクロの世界を探検する',description:'全体から細部へ。11の観察コース。',art:'assets/art/zoom-villi.webp',route:'micro',action:'ミクロ探検へ'},{id:'motion',title:'仕組みを動かして見る',description:'7種類の模式アニメーション。',art:'assets/art/zoom-alveoli.webp',route:'motion',action:'動く教材を選ぶ'},{id:'cinema',title:'映像で観察する',description:'6本の短い映像教材。',art:'assets/video/heart-poster.webp',route:'cinema',action:'映像を選ぶ'},{id:'review',title:'発見を振り返る',description:'クイズ・復習・学習記録。',art:'assets/art/atlas-bone-skull.webp',route:'review',action:'ノートを開く'}];
+const moreEntrances=[{id:'teach',title:'先生の授業スタジオ',description:'小6理科3授業の45分指導案・投影・場面タイマー・ワーク。',art:'assets/art/zoom-villi.webp',route:'teach',action:'授業を選ぶ'},{id:'museum',title:'デジタル人体博物館',description:'精細原画・映像・モデルをテーマごとに見くらべる。',art:'assets/art/zoom-heart.webp',route:'museum',action:'展示を選ぶ'},{id:'body-story',title:'人体総合ミッション',description:'給食と体育・ボール・すり傷の3つの場面から、器官の協力を解き明かす。',art:'assets/art/zoom-blood-cells.webp',route:'body-story',action:'総合ミッションに出発'},{id:'body-flow',title:'酸素と養分を細胞へ届ける',description:'2つの道を進め、消化・呼吸・循環のつながりを確かめる。',art:'assets/art/exercise-muscle-capillaries.webp',route:'body-flow',action:'連動モデルを動かす'},{id:'reasoning',title:'データから理由を考える',description:'13の資料問題と3つの実験計画で、根拠から考える。',art:'assets/art/zoom-heart.webp',route:'reasoning',action:'考察ラボへ'},{id:'delivery',title:'器官をつないで届ける',description:'酸素・養分・信号を届け、二酸化炭素や尿の道も追おう。',art:'assets/art/exercise-muscle-capillaries.webp',route:'delivery',action:'連携ミッションに挑戦'},{id:'compare-lab',title:'2つの器官をくらべて考える',description:'形の共通点と違う働きを見つけ、モデルで確かめよう。',art:'assets/art/zoom-alveoli.webp',route:'compare-lab',action:'比較テーマを選ぶ'},{id:'observe',title:'精細な絵で細部を見つける',description:'12点の精細原画を観察し、気づきを説明しよう。',art:'assets/art/zoom-cell.webp',route:'observe',action:'観察カードを選ぶ'},{id:'journeys',title:'ほかの旅を選ぶ',description:'酸素・神経・免疫・成長・細胞分裂など7つの旅。',art:'assets/art/atlas-nerve-neuron.webp',route:'journeys',action:'旅を選ぶ'},{id:'cross',title:'器官のつながりを解き明かす',description:'運動・養分・体温の3つのなぞ。予想と観察で理由を考えよう。',art:'assets/art/exercise-muscle-capillaries.webp',route:'cross',action:'なぞを選ぶ'},{id:'micro',title:'ミクロの世界を探検する',description:'全体から細部へ。3つの記録付きコースと9つの自由観察コース。',art:'assets/art/zoom-villi.webp',route:'micro',action:'ミクロ探検へ'},{id:'motion',title:'仕組みを動かして見る',description:'9種類の模式アニメーション。',art:'assets/art/zoom-alveoli.webp',route:'motion',action:'動く教材を選ぶ'},{id:'cinema',title:'映像で観察する',description:'6本の短い映像教材。',art:'assets/video/heart-poster.webp',route:'cinema',action:'映像を選ぶ'},{id:'review',title:'発見を振り返る',description:'クイズ・復習・学習記録。',art:'assets/art/atlas-bone-skull.webp',route:'review',action:'ノートを開く'}];
+// RC39: group the growing activity catalogue without hiding or removing existing entries.
+const homeActivityGroups=[["observe","見る・見つける","図や映像から、体の形と細かな構造を発見しよう。",["museum","observe","micro","cinema"]],["explore","旅する・解決する","体の中の道をたどり、身近な場面のなぞを解こう。",["journeys","delivery","body-story","cross"]],["think","動かす・考える","動くモデルや資料で、仕組みとその理由を確かめよう。",["body-flow","motion","compare-lab","reasoning"]],["support","復習する・授業で使う","学習の振り返りや、先生の授業準備に使えるよ。",["review","teach"]]];
+function homeGroupedActivities(){return `<section class="kd-activity-catalog" aria-labelledby="kd-extra-title"><h2 class="kd-heading" id="kd-extra-title">さらに探検する</h2><p>やってみたい学び方から選ぼう。</p>${homeActivityGroups.map(([id,title,desc,ids])=>`<section class="kd-activity-group" aria-labelledby="kd-activity-${id}"><h3 id="kd-activity-${id}">${rubyText(title)}</h3><p>${rubyText(desc)}</p><div class="kd-extra-grid" data-activity-group="${id}">${ids.map(k=>moreEntrances.find(c=>c.id===k)).filter(Boolean).map(c=>homeActionCard(c)).join('')}</div></section>`).join('')}</section>`;}
+function learnerRecordScopePanel(){return `<section class="panel kd-record-scope" aria-label="記録の種類"><h2>何が記録に残る？</h2><div class="kd-record-scope-grid"><div><h3>この端末の学習記録</h3><p>図鑑の観察・記録付きの旅・クイズ・実験など。JSONで書き出したり読み込んだりできます。</p></div><div><h3>このタブだけの発見・練習</h3><p>関連カード、画像タップ、自由観察パスポート、総合ミッション、授業タイマーなど。再読み込みすると初期化され、JSONには含まれません。</p></div></div><p class="fine">端末を変える場合や授業前には、必要な学習記録をJSONで書き出してください。ブラウザーのサイトデータを削除しないでください。</p></section>`;}
 // v0.4.6: grade choice is optional; it never changes difficulty or clears records.
 const navBand=id=>D.learningBands.find(b=>b.id===id);
 const navUnit=(b,id)=>b?.units.find(u=>u.id===id);
@@ -432,9 +463,30 @@ function scanBridgeContext(type,id,tag){const m=/^scan-([a-z]+)-([01])$/.exec(ta
 function scanBridgeTag(key,n){return 'scan-'+key+'-'+n;}
 function scanBridgePanel(key,n){const r=scanBridgeRows.find(x=>x.key===key);if(!r)return '';const tag=scanBridgeTag(key,n),stage=r.stages[n],direct=stage!==null;return `<section class="panel kd-scan-bridge"><span class="eyebrow">SHAPE → FUNCTION</span><h2>4. ${direct?'動きで確かめる':'関連学習で確かめる'}</h2><p>${rubyText(r.prompts[n])}</p>${direct?`<div class="kd-bridge-choices"><div><strong>仕組みを示す模式モデル</strong><p>「${rubyText(motionLessons[r.motion].stages[stage].title)}」の場面から観察する。</p>${A('この場面を開く →','motion/'+r.motion+'/'+tag,'btn primary')}</div>${r.clip?`<div><strong>${rubyText(cinemaClips[r.clip].title)}</strong><p>${rubyText(r.clipNote)}</p>${A('関連映像を見る →','cinema/'+r.clip+'/'+tag)}</div>`:`<p class="fine">${rubyText(r.note)}</p>`}</div><p class="fine">モデル・映像から、選んだA/Bの観察部分へ戻れます。実際の人体の映像・計測ではありません。</p>`:`<p>${rubyText(r.note)}</p>${A(rubyText(r.alternate[1]),r.alternate[0],'btn primary')}<p class="fine">別の関連教材です。専用の部分動画ではありません。</p>`}</section>`;}
 function scanBridgeReturn(c,type){if(!c)return '';const label=detailScanRegion(c.key,c.n)[0];return `<section class="panel kd-scan-return"><span class="eyebrow">OBSERVE &amp; EXPLAIN</span><h2>形と働きをつなげよう</h2><p>${rubyText(c.row.prompts[c.n])}</p><div class="actions">${A('← '+(c.n===0?'A':'B')+' '+rubyText(label)+' の部分観察へ戻る','detail-scan/'+c.key+'/'+c.n,'btn primary')}${type==='cinema'?A('同じ部分の模式モデル','motion/'+c.row.motion+'/'+scanBridgeTag(c.key,c.n)):c.row.clip?A('関連映像へ','cinema/'+c.row.clip+'/'+scanBridgeTag(c.key,c.n)):''}</div></section>`;}
-function detailScanPage(key){const row=detailScanRows.find(r=>r[0]===key);if(!row)return section('DETAIL SCAN','部分を見くらべる','全体の絵と、2か所の細部を行き来して観察しよう。')+`<div class="kd-exhibit-grid">${detailScanRows.map(([k,title])=>`<a class="panel kd-exhibit-card kd-scan-entry" href="#/detail-scan/${k}"><img src="${hiResArt[k].path}" alt="" loading="lazy"><div><h2>${rubyText(title)}</h2><p>2か所の形を比べる</p><strong>部分観察を始める →</strong></div></a>`).join('')}</div>${A(detailScanRows.length+'題の部分比較','detail-compare','btn primary')}${A('精細観察室へ','precision')}${A('観察課題へ','observe')}`;
+// RC33: use existing annotated illustration ranges and concept questions, tab-local only.
+const scanDiscoveries=new Map(),scanDiscoveryAnswers=new Map();
+function scanFound(key){const row=detailScanRows.find(r=>r[0]===key);return row?row[2].map((_,i)=>i).filter(i=>scanDiscoveries.get(key)?.has(i)):[];}
+function scanFoundCount(){return detailScanRows.reduce((n,r)=>n+scanFound(r[0]).length,0);}
+function scanDiscover(key,n){if(!detailScanRegion(key,n))return false;let found=scanDiscoveries.get(key);if(!found){found=new Set();scanDiscoveries.set(key,found);}found.add(n);return true;}
+function scanDiscoveryMarkers(key,row){const found=scanFound(key);return row[2].map((z,i)=>{const done=found.includes(i),x=z[1]+z[3]/2,y=z[2]+z[3]/2;return `<button class="kd-scan-hotspot ${done?'is-found':''}" type="button" data-act="scan-discover" data-val="${key}|${i}" aria-label="${esc((i===0?'A':'B')+' '+(done?'発見済み・再観察':'発見する'))}" style="left:clamp(26px,${x}%,calc(100% - 26px));top:clamp(26px,${y}%,calc(100% - 26px))"><span aria-hidden="true">${done?'✓':i===0?'A':'B'}</span></button>`;}).join('');}
+function scanDiscoveryPanel(key){
+ const row=detailScanRows.find(r=>r[0]===key);if(!row)return '';
+ const found=scanFound(key),qs=detailConceptData(key)[2],ans=scanDiscoveryAnswers.get(key)||[],ready=found.length===row[2].length,correct=qs.filter((_,i)=>detailConceptGrade(key,i,ans[i])===true).length;
+ return `<section class="panel kd-scan-discovery" aria-label="画像の発見とクイズ"><h2>発見ノート</h2><p class="kd-scan-discovery-count" role="status">発見 ${found.length} / ${row[2].length} か所</p><progress value="${found.length}" max="${row[2].length}" aria-label="この画像の発見数"></progress><div class="kd-scan-discovery-cards">${row[2].map((z,i)=>`<article class="kd-scan-discovery-card ${found.includes(i)?'is-found':''}"><h3>${i===0?'A':'B'}　${found.includes(i)?rubyText(z[0]):'まだ発見していない場所'}</h3>${found.includes(i)?`<p><strong>見つけた形：</strong>${rubyText(z[4])}</p><p><strong>働き：</strong>${rubyText(z[5])}</p>`:`<p>画像のマーカーか下の観察ボタンを押してみよう。</p>`}</article>`).join('')}</div><section class="kd-scan-quiz"><h3>発見したことをクイズで確かめる</h3>${ready?`<p>2か所発見！ 形と働きについて考えよう。</p><p class="kd-scan-quiz-score" role="status">正解 ${correct} / ${qs.length}</p>${qs.map((q,i)=>{const selected=ans[i],result=detailConceptGrade(key,i,selected);return `<article class="kd-pair-question"><h4>${i+1}. ${rubyText(q[0])}</h4><div class="kd-pair-options kd-concept-options" role="group" aria-label="確認問題${i+1}">${q[1].map((choice,j)=>B(rubyText(choice),'scan-quiz',key+'|'+i+'|'+j,selected===j?'primary':'',`aria-pressed="${selected===j}"`)).join('')}</div><div role="status" class="kd-scan-quiz-feedback" data-scan-question="${i}">${result===true?`<strong>そのとおり！</strong><p>${rubyText(q[3])}</p>`:result===false?`<strong>もう一度考えよう。</strong><p>${rubyText(q[4])}</p>`:''}</div></article>`;}).join('')}${correct===qs.length?`<p class="kd-pair-done" role="status">2問クリア！</p>`:''}`:'<p class="notice">2か所を発見すると、確認クイズ2問に挑戦できます。</p>'}</section><div class="actions">${A('ほかの画像を探検する','detail-scan','btn primary')}${A('発見コレクションへ','collection')}</div><p class="fine">発見とクイズはこのタブ内だけの練習です。再読み込みすると初期化され、学習記録は変更しません。</p></section>`;
+}
+function scanDiscoveryAction(a,v){
+ if(typeof v!=='string')return false;
+ const parts=v.split('|'),[key,raw,choice]=parts,n=/^[01]$/.test(raw)?Number(raw):-1;
+ if(main.dataset.route.split('/').slice(0,2).join('/')!=='detail-scan/'+key||!detailScanRegion(key,n))return false;
+ if((a==='scan-discover'||a==='detail-scan-select')&&parts.length===2){scanDiscover(key,n);detailScanSelection={key,n};return true;}
+ if(a==='scan-quiz'&&parts.length===3&&scanFound(key).length===2&&/^[012]$/.test(choice)&&detailConceptGrade(key,n,Number(choice))!==null){const ans=[...(scanDiscoveryAnswers.get(key)||[null,null])];ans[n]=Number(choice);scanDiscoveryAnswers.set(key,ans);return true;}
+ return false;
+}
+function scanAtlasLink(o){const row=detailScanRows.find(([key])=>hiResArt[key]?.organId===o.id);return row?A('画像をタップして発見・クイズ','detail-scan/'+row[0],'btn primary'):'';}
+function scanCollectionPanel(){const found=scanFoundCount(),total=detailScanRows.reduce((n,r)=>n+r[2].length,0),done=detailScanRows.filter(([key])=>scanFound(key).length===2).length;return `<section class="panel kd-scan-collection"><h2>精細イラスト探検</h2><p data-scan-collection-count>画像の発見 ${found} / ${total} か所 · ${done} / ${detailScanRows.length} 図版完了</p><progress value="${found}" max="${total}" aria-label="精細イラストの発見数"></progress><p class="fine">このタブで開いた画像上の観察範囲です。関連器官カードの数とは別に集計します。</p>${A('画像を探検する','detail-scan','btn primary')}</section>`;}
+function detailScanPage(key){const row=detailScanRows.find(r=>r[0]===key);if(!row)return section('DETAIL SCAN','部分を見くらべる','11の精細イラストを探検！ 画像の2か所を発見して、クイズに挑戦しよう。')+`<div class="kd-exhibit-grid">${detailScanRows.map(([k,title])=>`<a class="panel kd-exhibit-card kd-scan-entry" href="#/detail-scan/${k}"><img src="${hiResArt[k].path}" alt="" loading="lazy"><div><h2>${rubyText(title)}</h2><p>${scanFound(k).length} / 2 か所発見</p><strong>画像探検を始める →</strong></div></a>`).join('')}</div>${A(detailScanRows.length+'題の部分比較','detail-compare','btn primary')}${A('精細観察室へ','precision')}${A('観察課題へ','observe')}`;
  const m=hiResArt[key],n=detailScanSelection?.key===key?detailScanSelection.n:0,r=detailScanRegion(key,n),[label,x,y,size,seen,meaning]=r;const other=row[2][1-n];
- return section('DETAIL SCAN',rubyText(row[1]),'全体の中の場所を確かめ、2か所の形と働きを比べよう。')+`<section class="panel kd-scan-panel"><div><h2>1. 全体のどこ？</h2><figure class="kd-scan-figure"><div class="kd-scan-overview"><img class="kd-scan-art" src="${m.path}" alt="${esc(m.alt)}" width="1536" height="1024">${row[2].map((z,i)=>`<span aria-hidden="true" class="kd-scan-box ${i===n?'active':''}" style="left:${z[1]}%;top:${z[2]}%;width:${z[3]}%;height:${z[3]}%"><b>${i===0?'A':'B'}</b></span>`).join('')}</div><p class="kd-scan-fallback" hidden>${esc(m.alt)}</p><figcaption>枠は画像内の観察範囲。正確な解剖学的位置の測定ではありません。</figcaption></figure><div class="kd-scan-buttons" role="group" aria-label="観察する範囲を選ぶ">${row[2].map((z,i)=>`<button type="button" class="btn ${i===n?'primary':''}" data-act="detail-scan-select" data-val="${key}|${i}" aria-pressed="${i===n}">${i===0?'A':'B'}　${rubyText(z[0])}</button>`).join('')}</div></div><div><h2>2. 選んだ場所を拡大</h2><figure class="kd-scan-figure"><div class="kd-scan-crop"><img class="kd-scan-art" src="${m.path}" alt="${esc(label+'：'+seen)}" style="width:${10000/size}%;left:${-100*x/size}%;top:${-100*y/size}%"></div><p class="kd-scan-fallback" hidden>${esc(seen)}</p><figcaption>${n===0?'A':'B'}　${rubyText(label)}｜元の画像の一部（実測倍率ではない）</figcaption></figure><h3>観察のポイント</h3><p>${rubyText(detailConceptData(key)[0])}</p><details class="kd-reveal"><summary>3. 見え方と働きを確かめる</summary><p><strong>絵で観察すること：</strong>${rubyText(seen)}</p><p><strong>体のしくみ：</strong>${rubyText(meaning)}</p></details></div></section><section class="panel kd-pair-invite"><h2>2か所を同時に見たい？</h2><p>AとBを横に並べて、形と働きを考えよう。</p>${A('2か所を並べてくらべる','detail-compare/'+key,'btn primary')}</section>${scanBridgePanel(key,n)}<section class="panel"><h2>5. 説明してみよう</h2><p>${rubyText(m.question)}</p><details class="kd-reveal"><summary>説明の例を見る</summary><p>${rubyText(observationTasks[key][1])}</p></details><div class="actions">${A('元の観察課題へ','observe/'+key,'btn primary')}${A('別の図版を選ぶ','detail-scan')}${A('関連学習で確かめる',observationTasks[key][2])}</div><p class="fine">${esc(m.note)} この部分観察は学習記録を保存しません。</p>${precisionRefs(m)}</section>`;
+ return section('DETAIL SCAN',rubyText(row[1]),'全体の中の場所を確かめ、2か所の形と働きを比べよう。')+`<section class="panel kd-scan-panel"><div><h2>1. 全体のどこ？</h2><figure class="kd-scan-figure"><div class="kd-scan-overview"><img class="kd-scan-art" src="${m.path}" alt="${esc(m.alt)}" width="1536" height="1024">${row[2].map((z,i)=>`<span aria-hidden="true" class="kd-scan-box ${i===n?'active':''}" style="left:${z[1]}%;top:${z[2]}%;width:${z[3]}%;height:${z[3]}%"><b>${i===0?'A':'B'}</b></span>`).join('')}${scanDiscoveryMarkers(key,row)}</div><p class="kd-scan-fallback" hidden>${esc(m.alt)}</p><figcaption>A・Bのマーカーを押して発見しよう。枠は画像内の観察範囲で、正確な解剖学的位置の測定ではありません。</figcaption></figure><div class="kd-scan-buttons" role="group" aria-label="観察する範囲を選ぶ">${row[2].map((z,i)=>`<button type="button" class="btn ${i===n?'primary':''}" data-act="detail-scan-select" data-val="${key}|${i}" aria-pressed="${i===n}">${i===0?'A':'B'}　${rubyText(z[0])}</button>`).join('')}</div></div><div><h2>2. 選んだ場所を拡大</h2><figure class="kd-scan-figure"><div class="kd-scan-crop"><img class="kd-scan-art" src="${m.path}" alt="${esc(label+'：'+seen)}" style="width:${10000/size}%;left:${-100*x/size}%;top:${-100*y/size}%"></div><p class="kd-scan-fallback" hidden>${esc(seen)}</p><figcaption>${n===0?'A':'B'}　${rubyText(label)}｜元の画像の一部（実測倍率ではない）</figcaption></figure><h3>観察のポイント</h3><p>${rubyText(detailConceptData(key)[0])}</p><details class="kd-reveal"><summary>3. 見え方と働きを確かめる</summary><p><strong>絵で観察すること：</strong>${rubyText(seen)}</p><p><strong>体のしくみ：</strong>${rubyText(meaning)}</p></details></div></section>${scanDiscoveryPanel(key)}<section class="panel kd-pair-invite"><h2>2か所を同時に見たい？</h2><p>AとBを横に並べて、形と働きを考えよう。</p>${A('2か所を並べてくらべる','detail-compare/'+key,'btn primary')}</section>${scanBridgePanel(key,n)}<section class="panel"><h2>5. 説明してみよう</h2><p>${rubyText(m.question)}</p><details class="kd-reveal"><summary>説明の例を見る</summary><p>${rubyText(observationTasks[key][1])}</p></details><div class="actions">${A('元の観察課題へ','observe/'+key,'btn primary')}${A('別の図版を選ぶ','detail-scan')}${A('関連学習で確かめる',observationTasks[key][2])}</div><p class="fine">${esc(m.note)} この部分観察は学習記録を保存しません。</p>${precisionRefs(m)}</section>`;
 }
 // v0.6.6: side-by-side evidence comparison, temporary state only.
 const detailCompareRows=[["villi",[["吸収した物質を運ぶ管が描かれた柔毛の断面はどこ？",1],["小腸の内側に柔毛が並ぶ場所はどこ？",0]]],["heart",[["血液を押し出す筋肉の壁はどこ？",1],["心臓の部屋の内側が描かれた場所はどこ？",0]]],["alveoli",[["空気が入る肺胞の袋の集まりはどこ？",0],["肺胞のまわりの血管が描かれた場所はどこ？",1]]],["synapse",[["神経伝達物質を含む小胞が描かれた神経終末はどこ？",0],["神経伝達物質が移動する細胞間のすき間はどこ？",1]]],["muscle",[["筋束が集まる太い断面はどこ？",0],["内部の細長い構造が描かれた場所はどこ？",1]]],["bone",[["海綿骨の網目状の部分はどこ？",1],["緻密骨として描かれた外側の密な部分はどこ？",0]]],["cell",[["ATPの産生に関わるミトコンドリアはどこ？",1],["主な遺伝情報を保つ核はどこ？",0]]],["kidney",[["血液の一部がろ過される糸球体はどこ？",0],["ろ過液を受け取るボーマン嚢とその出口はどこ？",1]]],["mito",[["ミトコンドリアの外側の膜が見える場所はどこ？",0],["内膜がひだ状に折れ込むクリステはどこ？",1]]],["liver",[["血液が集まる中心静脈はどこ？",0],["周辺の血管と胆管のまとまりはどこ？",1]]],["islet",[["ホルモンを分泌するランゲルハンス島はどこ？",0],["消化酵素をつくる腺房が描かれた場所はどこ？",1]]]];
@@ -537,7 +589,132 @@ async function teachFullscreen(){if(!teachProjection||!teachingSlideRoute()||tea
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement!==document.documentElement)teachFullscreenOwned=false;syncTeachProjection();});
 main.addEventListener('toggle',e=>{const detail=e.target;if(!detail.matches?.('.kd-teach-slide .kd-reveal:not(.kd-teacher-note)')||!main.contains(detail))return;const summary=detail.querySelector('summary');if(summary)summary.textContent=detail.open?'解説を隠す':'考えを聞いたら解説を表示';if(!detail.open&&'speechSynthesis'in window)speechSynthesis.cancel();},true);
 document.addEventListener('keydown',e=>{if(!teachProjection||!teachingSlideRoute()||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('#art-viewer[open]')||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;const slide=teachingSlideRoute();if(e.key==='Escape'){e.preventDefault();toggleTeachProjection();return;}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const n=slide.n+(e.key==='ArrowRight'?1:-1);if(n>=0&&n<5){e.preventDefault();location.hash='/teach/'+slide.id+'/'+n;}}});
-function teachPage(id,step){const l=teachingLessons.find(x=>x.id===id),top=section('TEACHING STUDIO','授業で見せる','小6理科向け・45分の授業案。投影用画面は学習記録を更新しません。');if(!l)return top+`<div class="kd-exhibit-grid">${teachingLessons.map(x=>`<a class="panel kd-exhibit-card" href="#/teach/${x.id}"><img src="${hiResArt[x.cover].path}" alt="" loading="lazy"><div><span class="eyebrow">小6 / 45分の授業案</span><h2>${esc(x.title)}</h2><p>${esc(x.goal)}</p><strong>授業の流れを見る →</strong></div></a>`).join('')}</div>${A('学年別コース','study')}${A('ホームへ','home')}`;const n=step!==undefined&&/^[0-4]$/.test(step)?Number(step):-1;if(n<0)return section('TEACHING PLAN',esc(l.title),esc(l.goal))+`<section class="panel kd-observation"><figure><img src="${hiResArt[l.cover].path}" alt="${esc(hiResArt[l.cover].alt)}"><figcaption>生成イラスト・専門査読前</figcaption></figure><div class="kd-obs-copy"><h2>45分の進め方</h2><p>準備：投影端末、紙、筆記用具。紙のワークは任意。</p>${A('1枚目の発問を見せる','teach/'+id+'/0','btn primary')}${A('児童用ワーク・解答を印刷する','classroom/'+id)}<p>紙のワーク対応：${esc(l.pages)}<br>テーマID：${esc(l.work)}</p></div></section><ol class="kd-teach-timeline">${l.steps.map((x,i)=>`<li><a href="#/teach/${id}/${i}"><span>${x[0]}分</span><div><strong>${esc(x[1])}</strong><p>${esc(x[2])}</p></div><span>→</span></a></li>`).join('')}</ol><p class="fine">時間は指導案の目安です。児童の反応に合わせて調整してください。授業案・図は専門査読前です。</p><div class="actions">${A('← 授業一覧','teach')}${A('紙のワークを開く（通常の学習画面）','worksheet/'+l.work)}</div>`;const [minutes,stage,q,answer,art,note]=l.steps[n],m=hiResArt[art],elapsed=l.steps.slice(0,n).reduce((sum,x)=>sum+x[0],0);return `<div class="kd-teach-top">${A('授業の流れ','teach/'+id)}<span class="kd-projection-lesson">${esc(l.title)}</span><span>${esc(stage)}・${elapsed}〜${elapsed+minutes}分（目安）</span><span>${n+1} / 5</span></div><div class="actions kd-projection-toolbar">${B('大画面で投影する','teach-project','','primary','aria-pressed="false"')}${B('ブラウザを全画面にする','teach-fullscreen','','','hidden')}<div class="kd-projection-views" role="group" aria-label="投影する内容" hidden>${Object.entries(teachProjectionViews).map(([key,label])=>B(label,'teach-view',key,'',`aria-pressed="${key==='both'}"`)).join('')}</div><span class="kd-projection-keyhelp">← → で前後・Esc で投影終了</span><p class="kd-projection-status" role="status" hidden></p></div>${section('TEACHING SLIDE',esc(l.title),'まずは子どもの予想を聞こう。')}<div class="kd-teach-slide panel"><h2 class="kd-big-question">${rubyText(q)}</h2><div class="actions kd-teach-audio">${B('発問を読み上げる','teach-read-question',id+'|'+n)}${B('読み上げを止める','teach-stop-read')}</div><button class="kd-teach-picture" type="button" data-act="inspect-teaching" data-val="${art}"><img src="${m.path}" width="1536" height="1024" alt="${esc(m.alt)}"><span>絵を拡大する ↗</span></button><p class="fine">生成イラスト・実測画像ではありません。正確な経路は学習モデルで確認。</p><details class="kd-reveal"><summary>考えを聞いたら解説を表示</summary><p class="kd-big-question">${rubyText(answer)}</p><div class="actions kd-teach-audio">${B('解説を読み上げる','teach-read-answer',id+'|'+n)}</div></details><details class="kd-reveal kd-teacher-note"><summary>先生用の進め方（任意）</summary><p>${esc(note)}</p></details></div><nav class="actions kd-exhibit-nav" aria-label="授業スライドの操作">${n>0?A('← 前の発問','teach/'+id+'/'+(n-1)):A('授業の流れ','teach/'+id)}${n<4?A('次の発問 →','teach/'+id+'/'+(n+1),'btn primary'):A('授業の流れに戻る','teach/'+id,'btn primary')}</nav><p class="fine">この投影画面では、記録・児童名・成績を保存しません。</p>`;}
+// RC38: teacher-operated stage clock, resource handoff and last slide; no learner storage.
+const teachStageResources={
+ "food": [
+  [
+   "食べ物の通り道の参考図",
+   "museum/peristalsis"
+  ],
+  [
+   "消化と吸収の原画",
+   "museum/villi"
+  ],
+  [
+   "柔毛の形をタップして観察",
+   "detail-scan/villi"
+  ],
+  [
+   "食べ物を運ぶ模式モデル",
+   "motion/peristalsis"
+  ],
+  [
+   "酸素と養分の連動モデル",
+   "body-flow"
+  ]
+ ],
+ "breathing": [
+  [
+   "肺の呼吸の展示",
+   "museum/breath"
+  ],
+  [
+   "吸気・呼気の模式モデル",
+   "motion/breath"
+  ],
+  [
+   "肺胞の部分観察",
+   "detail-scan/alveoli"
+  ],
+  [
+   "酸素と二酸化炭素の交換",
+   "motion/alveoli"
+  ],
+  [
+   "酸素と養分の連動モデル",
+   "body-flow"
+  ]
+ ],
+ "blood": [
+  [
+   "心臓の展示",
+   "museum/heart"
+  ],
+  [
+   "心臓の拍動モデル",
+   "motion/heart"
+  ],
+  [
+   "心臓の部分観察",
+   "detail-scan/heart"
+  ],
+  [
+   "血液の成分の展示",
+   "museum/blood-cells"
+  ],
+  [
+   "酸素と養分の連動モデル",
+   "body-flow"
+  ]
+ ]
+};
+const teachClocks=new Map(),teachLastSlides=new Map();
+let teachClockActive=null,teachClockInterval=null,teachResourceOrigin=null;
+function teachStageKey(id,n){const l=teachingLessons.find(x=>x.id===id);return l&&Number.isInteger(n)&&n>=0&&n<l.steps.length?'teach/'+id+'/'+n:null;}
+function teachClockFresh(minutes){return {duration:minutes*60000,remaining:minutes*60000,startedAt:null};}
+function teachClockRemaining(s,now){return Math.max(0,s.remaining-(s.startedAt===null?0:Math.max(0,now-s.startedAt)));}
+function teachClockTransition(s,action,now){
+ const remaining=teachClockRemaining(s,now);
+ if(action==='start'&&s.startedAt===null&&remaining>0)return {...s,remaining,startedAt:now};
+ if(action==='pause'&&s.startedAt!==null)return {...s,remaining,startedAt:null};
+ if(action==='reset')return {...s,remaining:s.duration,startedAt:null};
+ return s;
+}
+function teachClockText(ms){const sec=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+function teachClockState(id,n){const key=teachStageKey(id,n);if(!key)return null;const l=teachingLessons.find(x=>x.id===id);return teachClocks.get(key)||teachClockFresh(l.steps[n][0]);}
+function teachClockPanel(l,n){
+ const s=teachClockState(l.id,n),remaining=teachClockRemaining(s,performance.now()),running=s.startedAt!==null;
+ return `<section class="kd-teach-clock" aria-label="場面の時間管理"><div class="kd-teach-clock-copy"><strong>この場面のタイマー</strong><small>目安 ${l.steps[n][0]}分 · 自動で次に進みません</small></div><span class="kd-teach-clock-time" role="timer" aria-live="off" data-teach-clock-time>${teachClockText(remaining)}</span><span class="kd-teach-clock-state" data-teach-clock-state>${remaining===0?'時間になりました':running?'計測中':'停止中'}</span><div class="kd-teach-clock-buttons" role="group" aria-label="タイマー操作">${B('開始','teach-clock','start','primary',running||remaining===0?'disabled':'')}${B('一時停止','teach-clock','pause','',running?'':'disabled')}${B('この場面をリセット','teach-clock','reset')}</div></section>`;
+}
+function teachClockStopInterval(){if(teachClockInterval!==null){clearInterval(teachClockInterval);teachClockInterval=null;}}
+function teachClockPauseActive(){
+ if(teachClockActive){const s=teachClocks.get(teachClockActive);if(s)teachClocks.set(teachClockActive,teachClockTransition(s,'pause',performance.now()));}
+ teachClockActive=null;teachClockStopInterval();
+}
+function teachClockTick(){
+ const slide=teachingSlideRoute();
+ if(!slide){teachClockPauseActive();return;}
+ const key=teachStageKey(slide.id,slide.n);
+ if(teachClockActive&&teachClockActive!==key)teachClockPauseActive();
+ const s=teachClockState(slide.id,slide.n),now=performance.now(),remaining=teachClockRemaining(s,now);
+ const finished=s.startedAt!==null&&remaining===0;
+ if(finished){teachClocks.set(key,teachClockTransition(s,'pause',now));teachClockActive=null;teachClockStopInterval();say('場面の時間になりました。次の発問へは先生が進めてください。');}
+ const running=s.startedAt!==null&&!finished;
+ const time=main.querySelector('[data-teach-clock-time]'),label=main.querySelector('[data-teach-clock-state]'),start=main.querySelector('[data-act="teach-clock"][data-val="start"]'),pause=main.querySelector('[data-act="teach-clock"][data-val="pause"]');
+ if(time)time.textContent=teachClockText(remaining);if(label)label.textContent=remaining===0?'時間になりました':running?'計測中':'停止中';
+ if(start)start.disabled=running||remaining===0;if(pause)pause.disabled=!running;
+}
+function syncTeachClock(){
+ const slide=teachingSlideRoute(),key=slide?teachStageKey(slide.id,slide.n):null;
+ if(teachClockActive&&teachClockActive!==key)teachClockPauseActive();
+ if(slide){teachLastSlides.set(slide.id,slide.n);teachClockTick();}
+}
+function teachClockAction(action){
+ const slide=teachingSlideRoute();if(!slide||!['start','pause','reset'].includes(action))return false;
+ const key=teachStageKey(slide.id,slide.n),s=teachClockState(slide.id,slide.n),next=teachClockTransition(s,action,performance.now());
+ if(next===s)return false;teachClocks.set(key,next);teachClockStopInterval();teachClockActive=next.startedAt===null?null:key;
+ if(teachClockActive)teachClockInterval=setInterval(teachClockTick,250);teachClockTick();return true;
+}
+function teachResourceRoutes(id,n){const key=teachStageKey(id,n);return key?[teachStageResources[id][n],['児童用ワーク','classroom/'+id]]:[];}
+function teachResourcePanel(l,n){return `<section class="panel kd-teach-resources" aria-label="教師用教材"><span class="eyebrow">TEACHER ONLY · 通常画面</span><h2>この場面で使う教材</h2><p>投影を終了してから教材へ移動できます。元の発問に戻れます。</p><div class="actions">${teachResourceRoutes(l.id,n).map(([title,route])=>`<a class="btn" href="#/${esc(route)}" data-teach-origin="${esc(teachStageKey(l.id,n))}" data-teach-destination="${esc(route)}">${esc(title)}</a>`).join('')}</div><p class="fine">教材によっては通常の学習記録が更新されます。教師用の解答は授業案から別に開けます。</p></section>`;}
+function teachAcceptResource(origin,route,from,projection){
+ if(projection||origin!==from||typeof origin!=='string')return false;
+ const [kind,id,n,...extra]=origin.split('/');if(kind!=='teach'||extra.length||!/^[0-4]$/.test(n||''))return false;
+ if(!teachResourceRoutes(id,Number(n)).some(x=>x[1]===route))return false;
+ teachResourceOrigin={origin,route};return true;
+}
+function teachResourceReturn(route){if(!teachResourceOrigin)return '';if(teachResourceOrigin.route!==route){teachResourceOrigin=null;return '';}return `<nav class="kd-teach-return" aria-label="授業の発問に戻る">${A('← 元の授業の発問に戻る',teachResourceOrigin.origin,'btn primary')}</nav>`;}
+function teachPage(id,step){const l=teachingLessons.find(x=>x.id===id),top=section('TEACHING STUDIO','授業で見せる','小6理科向け・45分の授業案。投影用画面は学習記録を更新しません。');if(!l)return top+`<div class="kd-exhibit-grid">${teachingLessons.map(x=>`<a class="panel kd-exhibit-card" href="#/teach/${x.id}"><img src="${hiResArt[x.cover].path}" alt="" loading="lazy"><div><span class="eyebrow">小6 / 45分の授業案</span><h2>${esc(x.title)}</h2><p>${esc(x.goal)}</p><strong>授業の流れを見る →</strong></div></a>`).join('')}</div>${A('学年別コース','study')}${A('ホームへ','home')}`;const n=step!==undefined&&/^[0-4]$/.test(step)?Number(step):-1;if(n<0)return section('TEACHING PLAN',esc(l.title),esc(l.goal))+`<section class="panel kd-observation"><figure><img src="${hiResArt[l.cover].path}" alt="${esc(hiResArt[l.cover].alt)}"><figcaption>生成イラスト・専門査読前</figcaption></figure><div class="kd-obs-copy"><h2>45分の進め方</h2><p>準備：投影端末、紙、筆記用具。紙のワークは任意。</p>${A('1枚目の発問を見せる','teach/'+id+'/0','btn primary')}${teachLastSlides.has(id)?A('前回の発問から再開（このタブ）','teach/'+id+'/'+teachLastSlides.get(id),'btn primary'):''}${A('児童用ワークを印刷する','classroom/'+id)}${A('教師用解答を開く','classroom/'+id+'/answers')}<p>紙のワーク対応：${esc(l.pages)}<br>テーマID：${esc(l.work)}</p></div></section><ol class="kd-teach-timeline">${l.steps.map((x,i)=>`<li><a href="#/teach/${id}/${i}"><span>${x[0]}分</span><div><strong>${esc(x[1])}</strong><p>${esc(x[2])}</p></div><span>→</span></a></li>`).join('')}</ol><p class="fine">時間は指導案の目安です。児童の反応に合わせて調整してください。授業案・図は専門査読前です。</p><div class="actions">${A('← 授業一覧','teach')}${A('紙のワークを開く（通常の学習画面）','worksheet/'+l.work)}</div>`;const [minutes,stage,q,answer,art,note]=l.steps[n],m=hiResArt[art],elapsed=l.steps.slice(0,n).reduce((sum,x)=>sum+x[0],0);return `<div class="kd-teach-top">${A('授業の流れ','teach/'+id)}<span class="kd-projection-lesson">${esc(l.title)}</span><span>${esc(stage)}・${elapsed}〜${elapsed+minutes}分（目安）</span><span>${n+1} / 5</span></div><div class="actions kd-projection-toolbar">${B('大画面で投影する','teach-project','','primary','aria-pressed="false"')}${B('ブラウザを全画面にする','teach-fullscreen','','','hidden')}<div class="kd-projection-views" role="group" aria-label="投影する内容" hidden>${Object.entries(teachProjectionViews).map(([key,label])=>B(label,'teach-view',key,'',`aria-pressed="${key==='both'}"`)).join('')}</div><span class="kd-projection-keyhelp">← → で前後・Esc で投影終了</span><p class="kd-projection-status" role="status" hidden></p></div>${teachClockPanel(l,n)}${section('TEACHING SLIDE',esc(l.title),'まずは子どもの予想を聞こう。')}<div class="kd-teach-slide panel"><h2 class="kd-big-question">${rubyText(q)}</h2><div class="actions kd-teach-audio">${B('発問を読み上げる','teach-read-question',id+'|'+n)}${B('読み上げを止める','teach-stop-read')}</div><button class="kd-teach-picture" type="button" data-act="inspect-teaching" data-val="${art}"><img src="${m.path}" width="1536" height="1024" alt="${esc(m.alt)}"><span>絵を拡大する ↗</span></button><p class="fine">生成イラスト・実測画像ではありません。正確な経路は学習モデルで確認。</p><details class="kd-reveal"><summary>考えを聞いたら解説を表示</summary><p class="kd-big-question">${rubyText(answer)}</p><div class="actions kd-teach-audio">${B('解説を読み上げる','teach-read-answer',id+'|'+n)}</div></details><details class="kd-reveal kd-teacher-note"><summary>先生用の進め方（任意）</summary><p>${esc(note)}</p></details></div>${teachResourcePanel(l,n)}<nav class="actions kd-exhibit-nav" aria-label="授業スライドの操作">${n>0?A('← 前の発問','teach/'+id+'/'+(n-1)):A('授業の流れ','teach/'+id)}${n<4?A('次の発問 →','teach/'+id+'/'+(n+1),'btn primary'):A('授業の流れに戻る','teach/'+id,'btn primary')}</nav><p class="fine">この投影画面では、記録・児童名・成績を保存しません。</p>`;}
 // v0.6.0: adult-facing, free usage guide; no sales links or storage writes.
 const usageGuideSections=[
  {title:'家庭で一緒に学ぶ',art:'assets/art/digest.webp',alt:'消化器の学習用イラスト',description:'学年・単元を選び、まずは親子で予想。探検の後は、子どもが自分の言葉で説明できるかを確かめます。',steps:[['学年に合う学びを選ぶ','learn'],['食べ物の旅をする','guided/food'],['赤血球の旅をする','guided/blood'],['紙のワークから復習する','worksheet']]},
@@ -569,7 +746,7 @@ function homeQuickStart(){const entries=[
  {route:'learn/start',art:'assets/art/micro-alveoli.webp',label:'学年・単元から',hint:'学校の理科に合わせる'}];
  return `<section class="kd-quick-start" aria-labelledby="kd-quick-title"><h2 id="kd-quick-title">どこから始める？</h2><p>気になる絵を押すだけ。学年を決めなくても始められるよ。</p><div class="kd-quick-grid">${entries.map(e=>`<a class="kd-quick-card" href="#/${e.route}"><img src="${e.art}" alt="" width="96" height="96" decoding="async"><span><strong>${rubyText(e.label)}</strong><small>${rubyText(e.hint)}</small></span><span class="kd-quick-arrow" aria-hidden="true">→</span></a>`).join('')}</div></section>`;
 }
-function home(){const seen=data.viewedIds.filter(id=>org(id)).length;return `<section class="kd-mast"><div><div class="eyebrow">まなびたね 科学ラボ</div><h1>からだ<span>大</span>探検</h1><p>体の中へ出発！見て、予想して、確かめよう。</p></div><img src="assets/art/museum.webp" alt="" width="834" height="467" fetchpriority="high"></section>${homeQuickStart()}${gradeNav()}<section class="kd-home-primary" aria-labelledby="kd-primary-title"><div class="kd-heading"><h2 id="kd-primary-title">どちらの旅に出る？</h2><span class="kd-free">無料で学べる</span></div><div class="kd-lead-grid">${homeEntrances.slice(0,2).map(c=>homeActionCard(c,true)).join('')}</div>${menuPreviewControls()}</section><section aria-labelledby="kd-more-title"><h2 class="kd-heading" id="kd-more-title">好きな方法で調べる</h2><div class="kd-secondary-grid">${homeEntrances.slice(2).map(c=>homeActionCard(c)).join('')}</div></section><section class="level-panel kd-level"><div><h2>説明のくわしさ</h2><p>あとからでも変更できるよ。</p></div><div class="level-buttons">${levels.map((l,i)=>B(`<small>Lv.${i+1}</small><strong>${l}${level()===i+1?' ✓':''}</strong>`,'level',i+1,level()===i+1?'selected':'',`aria-pressed="${level()===i+1}"`)).join('')}</div></section><section aria-labelledby="kd-extra-title"><h2 class="kd-heading" id="kd-extra-title">さらに探検する</h2><div class="kd-extra-grid">${moreEntrances.map(c=>homeActionCard(c)).join('')}</div></section><section aria-label="紙のワークとつなぐ"><h2 class="kd-heading">紙のワークとつなぐ</h2><a class="panel kd-paper-card kd-paper-home" href="#/pack"><img src="assets/art/zoom-heart.webp" alt="" loading="lazy"><div><strong>人体探検 学習パック</strong><p>19種類のワークから、見たい・考えたいテーマを選ぼう。</p><span>ワークを選ぶ →</span></div></a><a class="panel kd-paper-card kd-paper-home" href="#/worksheet"><img src="assets/art/zoom-villi.webp" alt="" loading="lazy"><div><strong>紙のワークから探検する</strong><p>紙に書いてあるテーマを選んで、体の中の動きを確かめよう。</p><span>観察を選ぶ →</span></div></a></section><div class="panel progress-panel"><div><h2>きみの発見</h2><p>${seen} / ${D.organs.length} 項目を観察したよ</p></div><progress value="${seen}" max="${D.organs.length}" aria-label="図鑑の観察数"></progress>${A('発見コレクションを見る →','collection','btn primary')}</div><section class="kd-adults"><h2>保護者・先生の方へ</h2><p>授業・家庭での活用方法と無料の印刷教材。</p>${A('家庭・授業での活用ガイド','guide','btn primary')}${A('45分の授業を見せる','teach')}${A('学習コースと授業活用','study')}${A('観察ポスターの試作を見る','precision')}</section>${panel('開発プレビュー：科学的な最終監修・実機評価前です。生成イラストと学習用模式図を区別しています。')}`;}
+function home(){const seen=data.viewedIds.filter(id=>org(id)).length;return `<section class="kd-mast"><div><div class="eyebrow">まなびたね 科学ラボ</div><h1>からだ<span>大</span>探検</h1><p>体の中へ出発！見て、予想して、確かめよう。</p></div><img src="assets/art/museum.webp" alt="" width="834" height="467" fetchpriority="high"></section>${homeQuickStart()}${gradeNav()}<section class="kd-home-primary" aria-labelledby="kd-primary-title"><div class="kd-heading"><h2 id="kd-primary-title">どちらの旅に出る？</h2><span class="kd-free">無料で学べる</span></div><div class="kd-lead-grid">${homeEntrances.slice(0,2).map(c=>homeActionCard(c,true)).join('')}</div>${menuPreviewControls()}</section><section aria-labelledby="kd-more-title"><h2 class="kd-heading" id="kd-more-title">好きな方法で調べる</h2><div class="kd-secondary-grid">${homeEntrances.slice(2).map(c=>homeActionCard(c)).join('')}</div></section><section class="level-panel kd-level"><div><h2>説明のくわしさ</h2><p>あとからでも変更できるよ。</p></div><div class="level-buttons">${levels.map((l,i)=>B(`<small>Lv.${i+1}</small><strong>${l}${level()===i+1?' ✓':''}</strong>`,'level',i+1,level()===i+1?'selected':'',`aria-pressed="${level()===i+1}"`)).join('')}</div></section>${homeGroupedActivities()}<section aria-label="紙のワークとつなぐ"><h2 class="kd-heading">紙のワークとつなぐ</h2><a class="panel kd-paper-card kd-paper-home" href="#/pack"><img src="assets/art/zoom-heart.webp" alt="" loading="lazy"><div><strong>人体探検 学習パック</strong><p>19種類のワークから、見たい・考えたいテーマを選ぼう。</p><span>ワークを選ぶ →</span></div></a><a class="panel kd-paper-card kd-paper-home" href="#/worksheet"><img src="assets/art/zoom-villi.webp" alt="" loading="lazy"><div><strong>紙のワークから探検する</strong><p>紙に書いてあるテーマを選んで、体の中の動きを確かめよう。</p><span>観察を選ぶ →</span></div></a></section><div class="panel progress-panel"><div><h2>きみの発見</h2><p>${seen} / ${D.organs.length} 項目を観察したよ</p></div><progress value="${seen}" max="${D.organs.length}" aria-label="図鑑の観察数"></progress>${A('発見コレクションを見る →','collection','btn primary')}</div><section class="kd-adults"><h2>保護者・先生の方へ</h2><p>授業・家庭での活用方法と無料の印刷教材。</p>${A('家庭・授業での活用ガイド','guide','btn primary')}${A('45分の授業を見せる','teach')}${A('学習コースと授業活用','study')}${A('観察ポスターの試作を見る','precision')}</section>${panel('開発プレビュー：科学的な最終監修・実機評価前です。生成イラストと学習用模式図を区別しています。')}`;}
 // S02 v2.0 guided journeys. Same canonical nodes and explanations, separate optional saved progress.
 const guidedWrong={food:{mouth:['血液を肺へ送る。','尿をためる。'],esophagus:['食物から酸素を取り出す。','便をためる。'],stomach:['血液の酸素を交換する。','便を体外へ出す。'],small:['血液を心臓から送り出す。','便だけを一時的にためる。'],large:['空気を肺へ送る。','心臓へ血液を戻す。'],rectum:['食物を胃に運ぶ。','酸素を血液に取り入れる。'],anus:['食物をだ液と混ぜる。','養分を全身へ運ぶ。']},blood:{tissue:['赤血球が血管を出て細胞になる。','血液が肺胞の空気に変わる。'],veins:['心臓から遠ざかる方向に進む。','食物を消化する。'],vena:['左心房から全身に送り出す。','肺胞の空気を運ぶ。'],ra:['肺へ直接血液を押し出す。','小腸から養分を吸収する。'],rv:['大動脈へ血液を送り出す。','肺から戻った血液を受け取る。'],pa:['肺から左心房に戻る。','酸素の多い血液だけを運ぶ。'],lungcap:['赤血球が肺胞の中へ出る。','血液から酸素を肺胞へだけ渡す。'],pv:['右心室から肺へ向かう。','全身から右心房へ戻る。'],la:['全身から大静脈を通って受け取る。','直接全身へ血液を送り出す。'],lv:['肺動脈へ血液を送り出す。','大静脈から血液を受け取る。'],aorta:['全身から心臓へ戻る。','肺から左心房へ戻る。'],arteries:['組織から心臓へ戻る方向に進む。','赤血球が血管の外に出る。']}};
 const guidedDefault=()=>({index:0,stage:'predict',choice:null,order:[],answers:{}});
@@ -608,13 +785,111 @@ function guidedRecap(j,s){
  const answers=s.answers||{},recorded=j.nodes.filter(n=>Object.hasOwn(answers,n.id)&&[0,1,2].includes(answers[n.id]));
  return `<details class="kd-guided-recap"><summary>予想と観察をふりかえる（${recorded.length} / ${j.nodes.length} 地点の予想記録）</summary><p class="fine">予想が違っても、観察して確かめたことが発見です。説明は今の詳しさで表示します。</p><ol class="kd-guided-records">${j.nodes.map((n,i)=>{const choice=Object.hasOwn(answers,n.id)?answers[n.id]:null,known=[0,1,2].includes(choice);return `<li><div class="kd-guided-record-head">${journeyThumb(j,n,i)}<div><strong>${i+1}. ${rubyText(n.name)}</strong><span class="kd-guided-record-status">${known?choice===0?'予想と一致した地点':'観察で確かめた地点':'予想の記録がない地点'}</span></div></div>${known&&choice!==0?`<p class="kd-guided-prediction">選んだ予想：${rubyText(guidedWrong[j.id][n.id][choice-1])}</p>`:''}<p><strong>観察で確かめたこと：</strong>${rubyText(n.levels[level()-1])}</p>${A('この器官をもう一度調べる','atlas/'+n.organId)}</li>`;}).join('')}</ol></details>`;
 }
+const guidedConnectionCards={
+ "food": [
+  {
+   "title": "小腸から全身へ",
+   "question": "小腸で吸収されたブドウ糖は、どの道を通って運ばれる？",
+   "choices": [
+    "食道を逆に戻る",
+    "血液に乗って運ばれる"
+   ],
+   "correct": 1,
+   "hint": "小腸の柔毛には細い血管があるよ。",
+   "answer": "ブドウ糖などは小腸から血液に入り、肝臓を経て全身へ運ばれる。食べ物そのものが血管を流れるわけではないよ。",
+   "organ": "digest-small-intestine",
+   "art": "assets/art/zoom-villi.webp"
+  },
+  {
+   "title": "消化を助ける器官",
+   "question": "食べ物が肝臓の中を通らなくても、肝臓は消化を助ける？",
+   "choices": [
+    "助ける",
+    "助けない"
+   ],
+   "correct": 0,
+   "hint": "肝臓は胆汁をつくる器官だよ。",
+   "answer": "肝臓でつくられる胆汁は小腸へ送られ、脂肪を細かい粒にして消化を助ける。食べ物は肝臓の中を通らないよ。",
+   "organ": "digest-liver",
+   "art": "assets/art/zoom-liver.webp"
+  },
+  {
+   "title": "細胞に届くもの",
+   "question": "細胞が養分を利用してエネルギーを取り出すとき、呼吸で取り入れた何も使う？",
+   "choices": [
+    "二酸化炭素",
+    "酸素"
+   ],
+   "correct": 1,
+   "hint": "肺から血液に入る気体を思い出そう。",
+   "answer": "多くの細胞は養分と酸素を使ってエネルギーを取り出す。消化・呼吸・血液の循環は、細胞の働きを支えているよ。",
+   "organ": "integrated-cell",
+   "art": "assets/art/zoom-cell.webp"
+  }
+ ],
+ "blood": [
+  {
+   "title": "肺と血液",
+   "question": "肺胞から血液へ取り入れられる気体はどちら？",
+   "choices": [
+    "酸素",
+    "二酸化炭素"
+   ],
+   "correct": 0,
+   "hint": "息を吸って取り入れる気体の働きを考えよう。",
+   "answer": "肺胞では酸素が血液へ移り、二酸化炭素は血液から肺胞へ移る。血液は取り入れた酸素を全身に運ぶよ。",
+   "organ": "resp-alveoli",
+   "art": "assets/art/zoom-alveoli.webp"
+  },
+  {
+   "title": "血管と心臓",
+   "question": "肺動脈は、酸素の量ではなく何によって動脈と呼ばれる？",
+   "choices": [
+    "心臓に戻る血管だから",
+    "心臓から出る血管だから"
+   ],
+   "correct": 1,
+   "hint": "動脈と静脈は、心臓を基準に名前が決まるよ。",
+   "answer": "動脈は心臓から出る血管、静脈は心臓へ戻る血管。肺動脈は酸素の少ない血液を心臓から肺へ運ぶよ。",
+   "organ": "circ-heart",
+   "art": "assets/art/zoom-heart.webp"
+  },
+  {
+   "title": "全身の細い血管",
+   "question": "全身の毛細血管では、血液から組織へ何が届けられる？",
+   "choices": [
+    "酸素や養分",
+    "赤血球そのもの"
+   ],
+   "correct": 0,
+   "hint": "赤血球はふつう血管の中を流れ続けるよ。",
+   "answer": "全身の毛細血管では酸素や養分が組織に届けられ、二酸化炭素などが血液に移る。赤血球はふつう血管の中を流れ続けるよ。",
+   "organ": "circ-capillaries",
+   "art": "assets/art/atlas-circ-capillaries.webp"
+  }
+ ]
+};
+const guidedConnectionAnswers=new Map();
+function guidedConnectionPanel(j,s){
+ if(!j||!Object.hasOwn(guidedConnectionCards,j.id)||s.stage!=='done')return '';
+ const cards=guidedConnectionCards[j.id],answers=guidedConnectionAnswers.get(j.id)||new Map(),correct=cards.filter((q,i)=>answers.get(i)===q.correct).length;
+ return `<section class="kd-guided-reflection kd-connection-check" aria-label="からだのつながりクイズ"><h3>からだのつながりクイズ</h3><p>器官はどう協力しているかな？ 絵を見て、答えを選ぼう。</p><p class="fine">このクイズは何度でも試せます。学習記録は変更しません。正解 ${correct} / ${cards.length}</p><ol class="kd-guided-records">${cards.map((q,i)=>{const chosen=answers.get(i),answered=chosen!==undefined,ok=chosen===q.correct;return `<li><div class="kd-guided-record-head"><img src="${q.art}" alt="" loading="lazy" width="72" height="72"><div><strong>${i+1}. ${rubyText(q.title)}</strong><p>${rubyText(q.question)}</p></div></div><div class="actions">${q.choices.map((choice,n)=>B(rubyText(choice),'connection-answer',j.id+'|'+i+'|'+n,chosen===n?'selected':'',`aria-pressed="${chosen===n}"`)).join('')}</div><div class="kd-connection-feedback" data-key="${j.id}-${i}" tabindex="-1" role="status">${answered?`<p><strong>${ok?'正解！':'もう一度考えよう。'}</strong> ${rubyText(ok?q.answer:q.hint)}</p>${A('図鑑で確かめる','atlas/'+q.organ)}`:''}</div></li>`;}).join('')}</ol></section>`;
+}
+function guidedConnectionAction(value){
+ if(typeof value!=='string')return;
+ const m=/^(food|blood)\|([0-2])\|([01])$/.exec(value);if(!m)return;
+ const [,id,i,n]=m,index=Number(i),choice=Number(n);
+ if(main.dataset.route!=='guided/'+id||guidedProgress(id).stage!=='done'||!guidedConnectionCards[id][index])return;
+ let answers=guidedConnectionAnswers.get(id);if(!answers){answers=new Map();guidedConnectionAnswers.set(id,answers);}
+ answers.set(index,choice);render(false);main.querySelector('.kd-connection-feedback[data-key="'+id+'-'+index+'"]')?.focus();
+}
 function guidedCompletion(j,s){
  if(!j||!Object.hasOwn(guidedWrong,j.id)||s.stage!=='done')return '';
  const food=j.id==='food',other=food?'blood':'food',otherTitle=food?'赤血球の旅':'食べ物の旅',otherSaved=data.guided?.[other];
  const selectedBand=D.learningBands.find(b=>b.id===data.learningNav?.band),selectedUnit=selectedBand?.units.find(u=>u.id===data.learningNav?.unit),unitRoute=selectedUnit?.steps.some(x=>x.route==='guided/'+j.id)?'learn/'+selectedBand.id+'/'+selectedUnit.id:'learn/g6/'+j.id;
  const nextLabel=otherSaved?.stage==='done'?otherTitle+'のふりかえりを見る':otherSaved?otherTitle+'をつづきから':otherTitle+'へ出発する';
  const question=food?'食べ物の通る道と、吸収された養分の道はどう違う？':'肺と全身で、血液は何を受け渡しする？';
- return `<section class="panel kd-guided kd-guided-complete"><span class="eyebrow">MISSION COMPLETE</span><h2>旅の経路を組み立てられたね！</h2><p>器官の働きをつないで説明してみよう。</p><p class="kd-order-track">${j.nodes.map(x=>rubyText(x.name)).join(' → ')}${j.cycle?' → 最初の地点へ':''}</p><div class="kd-guided-reflection"><h3>見つけたことを話そう</h3><p>${rubyText(question)}</p><p>絵や言葉で説明して、紙のワークにも残してみよう。</p></div><div class="kd-guided-next-grid"><a class="kd-guided-next-card" href="#/classroom/${j.id}"><img src="${food?'assets/art/zoom-villi.webp':'assets/art/zoom-heart.webp'}" alt="" loading="lazy"><span><strong>紙に書いて説明する</strong><span>この旅のワークを開く →</span></span></a><a class="kd-guided-next-card" href="#/guided/${other}"><img src="${food?'assets/art/blood.webp':'assets/art/digest.webp'}" alt="" loading="lazy"><span><strong>${rubyText(nextLabel)}</strong><span>もう一つの道とつなげる →</span></span></a></div>${guidedRecap(j,s)}<div class="actions">${A('この単元の次の学びを選ぶ',unitRoute,'btn primary')}${A('ホームへ','home')}</div><details class="kd-guided-retry"><summary>もう一度、予想から挑戦する</summary><p>この旅の予想と順番の記録を最初からにします。図鑑・クイズ・ほかの旅の記録は残ります。</p>${B('この旅を最初からやり直す','guided-reset',j.id)}</details>${sourceLinks(j.sourceIds)}</section>`;
+ return `<section class="panel kd-guided kd-guided-complete"><span class="eyebrow">MISSION COMPLETE</span><h2>旅の経路を組み立てられたね！</h2><p>器官の働きをつないで説明してみよう。</p><p class="kd-order-track">${j.nodes.map(x=>rubyText(x.name)).join(' → ')}${j.cycle?' → 最初の地点へ':''}</p><div class="kd-guided-reflection"><h3>見つけたことを話そう</h3><p>${rubyText(question)}</p><p>絵や言葉で説明して、紙のワークにも残してみよう。</p></div><div class="kd-guided-next-grid"><a class="kd-guided-next-card" href="#/classroom/${j.id}"><img src="${food?'assets/art/zoom-villi.webp':'assets/art/zoom-heart.webp'}" alt="" loading="lazy"><span><strong>紙に書いて説明する</strong><span>この旅のワークを開く →</span></span></a><a class="kd-guided-next-card" href="#/guided/${other}"><img src="${food?'assets/art/blood.webp':'assets/art/digest.webp'}" alt="" loading="lazy"><span><strong>${rubyText(nextLabel)}</strong><span>もう一つの道とつなげる →</span></span></a></div>${guidedRecap(j,s)}${guidedConnectionPanel(j,s)}<div class="actions">${A('酸素と養分の連動モデルへ','body-flow','btn primary')}${A('この単元の次の学びを選ぶ',unitRoute,'btn primary')}${A('ホームへ','home')}</div><details class="kd-guided-retry"><summary>もう一度、予想から挑戦する</summary><p>この旅の予想と順番の記録を最初からにします。図鑑・クイズ・ほかの旅の記録は残ります。</p>${B('この旅を最初からやり直す','guided-reset',j.id)}</details>${sourceLinks(j.sourceIds)}</section>`;
 }
 function guidedOrderHelp(j){return `<details class="kd-guided-order-help"><summary>器官の働きをヒントにする</summary><p>順番に迷ったら、働きを見比べてみよう。</p><ul>${j.nodes.slice().reverse().map(n=>`<li><strong>${rubyText(n.name)}</strong><span>${rubyText(n.levels[0])}</span></li>`).join('')}</ul></details>`;}
 function guidedPage(id){if(!Object.hasOwn(guidedWrong,id))return journeysPage();const j=getJourney(id),s=guidedProgress(id),n=j.nodes[s.index],o=org(n.organId),correct=n.levels[level()-1],count=j.nodes.length;const title=id==='food'?'食べ物を追いかける':'赤血球になって旅する';const common=section('MISSION / BODY EXPLORATION',rubyText(title),'予想 → 観察 → 経路の再構成')+`<div class="actions kd-guided-back">${A('← ホームへ','home')}${A('自由に旅を観察する','journey/'+id)}</div>`;
@@ -622,12 +897,238 @@ if(s.stage==='done')return common+guidedCompletion(j,s);
 if(s.stage==='order'){const pool=j.nodes.slice().reverse().filter(x=>!s.order.includes(x.id));return common+`<section class="panel kd-guided"><h2>旅の順番を組み立てよう</h2><p>${id==='blood'?'全身の毛細血管から出発し、一周する順番を選ぼう。':'口から出発する食物の残りの通り道を選ぼう。'} ひとつずつタップしてね。</p><progress value="${s.order.length}" max="${count}" aria-label="選んだ地点の数"></progress><p class="kd-order-track" aria-live="polite">${s.order.length?s.order.map(x=>rubyText(j.nodes.find(n=>n.id===x).name)).join(' → '):'まだ選んでいません'}</p><div class="kd-choice-grid">${pool.map(x=>B(rubyText(x.name),'guided-order',id+'|'+x.id)).join('')}</div>${B('ひとつ戻す','guided-undo',id,'',s.order.length?'':'disabled')}${B('選び直す','guided-clear',id,'',s.order.length?'':'disabled')}${B('順番を確かめる','guided-check',id,'primary',s.order.length===count?'':'disabled')}<p class="fine">${s.order.length===count?'すべて選びました。順番を確かめよう。':'すべての地点を選ぶと確認できます。'}</p>${guidedFeedback?`<p class="notice" role="status">${esc(guidedFeedback)}</p>`:''}${guidedOrderHelp(j)}</section>`;}
 const key=journeyMicro(j,n);const special=['rectum','anus'].includes(n.id);const picture=special?digestLocation():organPicture(o,'detail');const choiceEntries=[correct,...guidedWrong[id][n.id]].map((t,i)=>({t,i}));const shuffled=[...choiceEntries.slice((s.index+1)%3),...choiceEntries.slice(0,(s.index+1)%3)];return common+`<section class="panel kd-guided"><div class="kd-guide-progress"><span>地点 ${s.index+1} / ${count} · ${s.stage==='predict'?'役割を予想':'観察して確かめる'}</span><progress value="${s.index+1}" max="${count}" aria-label="探検の進行"></progress></div><h2>${rubyText(n.name)}</h2>${s.stage==='predict'?`<div class="kd-predict-layout"><div class="kd-mission-picture">${picture}</div><div><h3>ここでは、何が起こると思う？</h3>${data.settings.audio?B('問いと選択肢を読み上げる','guided-question-read',id):''}<div class="kd-choice-grid">${shuffled.map(x=>B(rubyText(x.t),'guided-answer',id+'|'+x.i)).join('')}</div><p class="fine">間違えても大丈夫。予想してから観察しよう。</p></div></div>`:`<div class="kd-observe-layout"><div><p class="feedback ${s.choice===0?'good':'try'}" role="status">${s.choice===0?'予想と一致したね！':'観察して確かめよう。'}</p><h3>ここでの働き</h3><p class="bigtext">${rubyText(correct)}</p>${n.branch?panel(rubyText(n.branch)):''}<div class="actions">${B('読み上げ','guided-read',id)}${A('器官の詳しい説明','atlas/'+o.id)}${id==='food'&&n.id==='small'?A('小腸の内側を探る','micro/gut'):id==='blood'&&n.id==='lungcap'?A('肺の奥までのぞく','micro/lung'):''}${key&&microArt[key]?'':special?'':B('器官を拡大する','inspect',o.id)}</div>${(id==='food'&&n.id==='esophagus')?cinemaLink('peristalsis'):(id==='food'&&n.id==='small')?motionLink('villi'):(id==='blood'&&n.id==='lungcap')?motionLink('alveoli'):(id==='blood'&&['ra','rv','la','lv'].includes(n.id))?motionLink('heart'):''}</div><div class="kd-mission-picture">${key&&microArt[key]?microFigure(key):picture}${id==='blood'?`<details><summary>血液の経路を模式図で確認</summary>${n.id==='lungcap'?V.exchange():n.id==='tissue'?V.exchange(true):V.circulation(n.id)}</details>`:''}</div></div><div class="kd-next">${B(s.index+1===count?'旅の順番を組み立てる →':'つぎの地点へ →','guided-next',id,'primary')}</div>`}<p class="fine">生成イラストは観察用。色・位置・大きさは実測ではありません。${id==='blood'?'赤血球は血管の中を移動します。':'食物そのものと吸収された養分は区別します。'}</p>${sourceLinks(j.sourceIds)}</section>`;}
 let guidedFeedback='';
-function guidedAction(a,v){if(typeof v!=='string')return;const [id,val]=v.split('|');if(!Object.hasOwn(guidedWrong,id)||main.dataset.route!=='guided/'+id)return;const j=getJourney(id),s=structuredClone(guidedProgress(id));guidedFeedback='';let changed=true;if(a==='guided-reset'){if(!confirm('この旅の予想と順番の記録を最初からにしますか？'))return;Object.assign(s,guidedDefault());}else if(a==='guided-answer'&&s.stage==='predict'&&['0','1','2'].includes(val)){s.choice=Number(val);s.answers??={};s.answers[j.nodes[s.index].id]=s.choice;s.stage='observe';}else if(a==='guided-next'&&s.stage==='observe'){const oid=j.nodes[s.index].organId;if(!data.viewedIds.includes(oid))data.viewedIds.push(oid);if(s.index+1<j.nodes.length){s.index++;s.stage='predict';s.choice=null;}else{s.stage='order';s.choice=null;}}else if(a==='guided-order'&&s.stage==='order'&&j.nodes.some(n=>n.id===val)&&!s.order.includes(val)){s.order.push(val);}else if(a==='guided-undo'&&s.stage==='order'&&s.order.length){s.order.pop();}else if(a==='guided-clear'&&s.stage==='order'){s.order=[];}else if(a==='guided-check'&&s.stage==='order'&&s.order.length===j.nodes.length){if(s.order.every((n,i)=>n===j.nodes[i].id)){s.stage='done';}else{changed=false;guidedFeedback='順番がちがうところがあるよ。選んだ順番をひとつ戻すか、上の「自由に旅を観察する」で見直そう。';}}else if(a==='guided-read'&&s.stage==='observe'){speak(j.nodes[s.index].levels[level()-1]);return;}else if(a==='guided-question-read'&&s.stage==='predict'){const n=j.nodes[s.index],items=[n.levels[level()-1],...guidedWrong[id][n.id]],offset=(s.index+1)%3;speak(n.name+'では何が起こると思う？ '+[...items.slice(offset),...items.slice(0,offset)].join('。'));return;}else return;if(changed){data.guided??={};data.guided[id]=s;persist();}render(false);const target=main.querySelector('.kd-guided h2');if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}if(a==='guided-answer'||a==='guided-next')main.querySelector('.kd-guided')?.scrollIntoView({block:'start',behavior:'instant'});}
+function guidedAction(a,v){if(typeof v!=='string')return;const [id,val]=v.split('|');if(!Object.hasOwn(guidedWrong,id)||main.dataset.route!=='guided/'+id)return;const j=getJourney(id),s=structuredClone(guidedProgress(id));guidedFeedback='';let changed=true;if(a==='guided-reset'){if(!confirm('この旅の予想と順番の記録を最初からにしますか？'))return;guidedConnectionAnswers.delete(id);Object.assign(s,guidedDefault());}else if(a==='guided-answer'&&s.stage==='predict'&&['0','1','2'].includes(val)){s.choice=Number(val);s.answers??={};s.answers[j.nodes[s.index].id]=s.choice;s.stage='observe';}else if(a==='guided-next'&&s.stage==='observe'){const oid=j.nodes[s.index].organId;if(!data.viewedIds.includes(oid))data.viewedIds.push(oid);if(s.index+1<j.nodes.length){s.index++;s.stage='predict';s.choice=null;}else{s.stage='order';s.choice=null;}}else if(a==='guided-order'&&s.stage==='order'&&j.nodes.some(n=>n.id===val)&&!s.order.includes(val)){s.order.push(val);}else if(a==='guided-undo'&&s.stage==='order'&&s.order.length){s.order.pop();}else if(a==='guided-clear'&&s.stage==='order'){s.order=[];}else if(a==='guided-check'&&s.stage==='order'&&s.order.length===j.nodes.length){if(s.order.every((n,i)=>n===j.nodes[i].id)){s.stage='done';}else{changed=false;guidedFeedback='順番がちがうところがあるよ。選んだ順番をひとつ戻すか、上の「自由に旅を観察する」で見直そう。';}}else if(a==='guided-read'&&s.stage==='observe'){speak(j.nodes[s.index].levels[level()-1]);return;}else if(a==='guided-question-read'&&s.stage==='predict'){const n=j.nodes[s.index],items=[n.levels[level()-1],...guidedWrong[id][n.id]],offset=(s.index+1)%3;speak(n.name+'では何が起こると思う？ '+[...items.slice(offset),...items.slice(0,offset)].join('。'));return;}else return;if(changed){data.guided??={};data.guided[id]=s;persist();}render(false);const target=main.querySelector('.kd-guided h2');if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}if(a==='guided-answer'||a==='guided-next')main.querySelector('.kd-guided')?.scrollIntoView({block:'start',behavior:'instant'});}
 
 function layers(current,action){return `<div class="chips" role="group" aria-label="器官の系統">${Object.entries(D.systems).map(([id,n])=>B(n,action,id,current===id?'selected':'',`aria-pressed="${current===id}"`)).join('')}</div>`;}
 function mapPage(){const items=D.organs.filter(o=>layer==='all'||o.system===layer);const o=org(selected);const list=`<section class="panel organ-list"><h2>器官・しくみ</h2><div class="list-grid">${items.map(x=>B(name(x),'organ',x.id,selected===x.id?'selected':'',`aria-pressed="${selected===x.id}"`)).join('')}</div></section>`;const canvas=`<section class="panel map-canvas"><div class="map-top"><span>${layer==='all'?'人体の12のテーマ':layer==='life'?'成長・発達のギャラリー':layer==='endo'?'内分泌の部位別ギャラリー':layer==='cellworld'?'細胞の内部ギャラリー':layer==='sense'?'感覚器の部位別ギャラリー':layer==='immune'?'免疫の細胞・分子ギャラリー':layer==='nerve'?'神経系の部位別ギャラリー':esc(bodyArt[layer].title)+'の位置イメージ'}</span>${['all','nerve','immune','sense','endo','cellworld','life'].includes(layer)?'':B('−','zoom','out','tiny','aria-label="縮小"')+B('＋','zoom','in','tiny','aria-label="拡大"')+B('戻す','zoom','reset','tiny')}</div><div class="svg-scroll"><div class="map-zoom" style="width:${zoom*100}%">${locationVisual(layer,selected,true)}</div></div><p class="fine">${layer==='all'?'人体模型を選ぶと、その系統を詳しく調べられるよ。':['endo','cellworld','life'].includes(layer)?'イラストを選んで、構造と働きを調べよう。':layer==='sense'?'感覚器のイラストを選んで、刺激の受け取り方を調べよう。':layer==='immune'?'細胞や抗体のイラストを選んで、役割を調べよう。':layer==='nerve'?'イラストを選んで、神経系の部位と働きを調べよう。':'丸印を押すと、器官の名前と働きが分かるよ。細胞や血管などは器官リストからも選べます。'}</p></section>`;const detail=`<section class="panel detail"><span class="eyebrow">DISCOVERY</span>${o?`<h2>${name(o)}</h2><span class="tag">${esc(o.region)}</span>${organArtPaths[o.id]?`<div class="context-illustration">${organPicture(o)}</div>`:''}${detailOnly.has(o.id)?`<div class="mini-art">${backupDiagram(o.system,o.id)}</div>`:''}<p class="bigtext">${rubyText(o.levels[level()-1])}</p><div class="actions">${A('図鑑でくわしく','atlas/'+o.id,'btn primary')}${B('読み上げ','speak',o.id)}</div>${o.relatedIds.map(id=>A(name(org(id)),'atlas/'+id,'related')).join('')}`:'<h2>どこを調べる？</h2><p>図や器官リストを押してみよう。小さな器官はリストからも選べます。</p>'}</section>`;const ordered=window.innerWidth<=760?[canvas,detail,list]:window.innerWidth<=1050?[canvas,list,detail]:[list,canvas,detail];return section('01 / BODY MAP','からだマップ','表示する系統を選び、器官を調べよう。')+layers(layer,'layer')+`<div class="map-grid">${ordered.join('')}</div>`;}
 
 const detailGallery=[['resp-alveoli','肺胞と毛細血管'],['nerve-neuron','神経細胞'],['nerve-synapse','シナプス'],['muscle-biceps','筋肉の構造'],['bone-femur','骨の形'],['integrated-cell','細胞内部']];
+// RC37: curated media index; existing assets and routes, no duplicated media or save records.
+const museumExhibits=[
+ {
+  "id": "heart",
+  "title": "心臓のポンプ",
+  "artKey": "heart",
+  "organs": [
+   "circ-heart",
+   "circ-heart-valves"
+  ],
+  "clip": "heart",
+  "relation": "same",
+  "model": "motion/heart",
+  "extra": "lab/valve",
+  "focus": "部屋・筋肉の壁・弁の働きをつなげよう。"
+ },
+ {
+  "id": "alveoli",
+  "title": "肺胞のガス交換",
+  "artKey": "alveoli",
+  "organs": [
+   "resp-alveoli",
+   "circ-capillaries"
+  ],
+  "clip": "breath",
+  "relation": "related",
+  "model": "motion/alveoli",
+  "extra": "body-flow",
+  "focus": "関連映像は肺全体の呼吸で、肺胞の気体交換そのものではない。"
+ },
+ {
+  "id": "villi",
+  "title": "小腸の養分吸収",
+  "artKey": "villi",
+  "organs": [
+   "digest-small-intestine"
+  ],
+  "clip": null,
+  "relation": null,
+  "model": "motion/villi",
+  "extra": "lab/absorb",
+  "focus": "柔毛の形と表面積、吸収された物質の道を確かめよう。"
+ },
+ {
+  "id": "synapse",
+  "title": "化学シナプス",
+  "artKey": "synapse",
+  "organs": [
+   "nerve-synapse",
+   "nerve-neuron"
+  ],
+  "clip": "synapse",
+  "relation": "same",
+  "model": "motion/synapse",
+  "extra": "micro-view/nerve/0",
+  "focus": "神経終末と受け手の細胞の間のすき間に注目。"
+ },
+ {
+  "id": "muscle",
+  "title": "筋肉の内部",
+  "artKey": "muscle",
+  "organs": [
+   "muscle-biceps",
+   "muscle-triceps",
+   "muscle-quadriceps",
+   "bone-elbow"
+  ],
+  "clip": "elbow",
+  "relation": "related",
+  "model": "motion/muscle",
+  "extra": "lab/elbow",
+  "focus": "関連映像は腕の2姿勢の比較で、筋節内部の映像ではない。"
+ },
+ {
+  "id": "bone",
+  "title": "骨の内部",
+  "artKey": "bone",
+  "organs": [
+   "bone-femur",
+   "bone-spine",
+   "bone-ribs"
+  ],
+  "clip": null,
+  "relation": null,
+  "model": null,
+  "extra": "compare-lab/movement",
+  "focus": "密な組織と網目状の組織を観察しよう。"
+ },
+ {
+  "id": "cell",
+  "title": "動物細胞の内部",
+  "artKey": "cell",
+  "organs": [
+   "integrated-cell",
+   "cell-nucleus",
+   "cell-membrane"
+  ],
+  "clip": "mitosis",
+  "relation": "related",
+  "model": "motion/mitosis",
+  "extra": "structure/energy",
+  "focus": "関連映像は代表染色体の移動に注目する別の模式教材。"
+ },
+ {
+  "id": "kidney",
+  "title": "腎小体の構造",
+  "artKey": "kidney",
+  "organs": [
+   "ex-kidney",
+   "ex-urinary-tract"
+  ],
+  "clip": null,
+  "relation": null,
+  "model": null,
+  "extra": "delivery/urine",
+  "focus": "糸球体とボーマン嚢、ろ過と再吸収を区別しよう。"
+ },
+ {
+  "id": "mito",
+  "title": "ミトコンドリア",
+  "artKey": "mito",
+  "organs": [
+   "cell-mito"
+  ],
+  "clip": null,
+  "relation": null,
+  "model": null,
+  "extra": "structure/energy",
+  "focus": "二重膜と内膜のひだの形・役割を観察しよう。"
+ },
+ {
+  "id": "liver",
+  "title": "肝小葉の内部",
+  "artKey": "liver",
+  "organs": [
+   "digest-liver"
+  ],
+  "clip": null,
+  "relation": null,
+  "model": null,
+  "extra": "structure/lobule",
+  "focus": "血液と胆汁が異なる道を通ることを考えよう。"
+ },
+ {
+  "id": "islet",
+  "title": "すい臓の二つの働き",
+  "artKey": "islet",
+  "organs": [
+   "endo-islet",
+   "digest-pancreas"
+  ],
+  "clip": null,
+  "relation": null,
+  "model": null,
+  "extra": "structure/islet",
+  "focus": "ランゲルハンス島と腺房の役割を見くらべよう。"
+ },
+ {
+  "id": "blood-cells",
+  "title": "血液の成分",
+  "artKey": "blood-cells",
+  "organs": [
+   "circ-rbc",
+   "circ-plasma",
+   "immune-neutrophil"
+  ],
+  "clip": null,
+  "relation": null,
+  "model": "blood-process/hemostasis",
+  "extra": "blood-process/phagocytosis",
+  "focus": "赤血球・白血球・血小板の役割を区別しよう。"
+ },
+ {
+  "id": "breath",
+  "title": "肺の呼吸",
+  "artKey": null,
+  "organs": [
+   "resp-lungs",
+   "resp-nose",
+   "resp-trachea",
+   "resp-bronchi"
+  ],
+  "clip": "breath",
+  "relation": "same",
+  "model": "motion/breath",
+  "extra": "lab/breath",
+  "focus": "胸の中の空間、肺、横隔膜の働きを結びつけよう。",
+  "art": "assets/art/resp.webp"
+ },
+ {
+  "id": "peristalsis",
+  "title": "食道の運動",
+  "artKey": null,
+  "organs": [
+   "digest-esophagus"
+  ],
+  "clip": "peristalsis",
+  "relation": "same",
+  "model": "motion/peristalsis",
+  "extra": "guided/food",
+  "focus": "食べ物を胃の方向に運ぶ筋肉の働きを観察しよう。",
+  "art": "assets/art/digest-esophagus.webp"
+ }
+];
+let museumFilter='all',museumOrigin=null;
+function museumExhibit(id){return museumExhibits.find(x=>x.id===id);}
+function museumArt(x){return x.artKey?hiResArt[x.artKey].path:x.art;}
+function museumObservationRoute(x){return x.artKey?(x.artKey==='blood-cells'?'blood-detail':'detail-scan/'+x.artKey):'atlas/'+x.organs[0];}
+function museumRoutes(x){return [...new Set([museumObservationRoute(x),'atlas/'+x.organs[0],x.artKey?'observe/'+x.artKey:null,x.clip?'cinema/'+x.clip:null,x.model,x.extra].filter(Boolean))];}
+function museumLink(x,route,label,cls='btn'){if(!museumRoutes(x).includes(route))return '';return `<a class="${cls}" href="#/${esc(route)}" data-museum-origin="${esc(x.id)}" data-museum-destination="${esc(route)}">${label}</a>`;}
+function museumAcceptOrigin(id,route,from){const x=museumExhibit(id);if(!x||from!=='museum/'+id||!museumRoutes(x).includes(route))return false;museumOrigin={id,route};return true;}
+function museumReturn(route){if(!museumOrigin)return '';if(museumOrigin.route!==route){museumOrigin=null;return '';}const x=museumExhibit(museumOrigin.id);return x?`<nav class="kd-museum-return" aria-label="展示に戻る">${A('← '+rubyText(x.title)+'の展示へ戻る','museum/'+x.id,'btn primary')}</nav>`:'';}
+function museumCandidates(route,id){if(route==='atlas')return museumExhibits.filter(x=>x.organs.includes(id));if(['observe','detail-scan','compare','poster'].includes(route))return museumExhibits.filter(x=>x.artKey===id);if(route==='cinema')return museumExhibits.filter(x=>x.clip===id);if(route==='motion')return museumExhibits.filter(x=>x.model==='motion/'+id);return [];}
+function museumEntryPanel(route,id){const matches=museumCandidates(route,id);return matches.length?`<section class="panel kd-museum-entry"><h2>このテーマを博物館で学ぶ</h2><p>原画・映像・動くモデル・関連学習を一か所から選べます。</p><div class="actions">${matches.map(x=>A(rubyText(x.title)+'の展示へ','museum/'+x.id,'btn primary')).join('')}</div></section>`:'';}
+function museumGalleryRows(filter){return museumExhibits.filter(x=>filter==='all'||filter==='precision'&&!!x.artKey||filter==='video'&&!!x.clip||filter==='model'&&!!x.model);}
+function museumFilterAction(value){if(main.dataset.route!=='museum'||!['all','precision','video','model'].includes(value))return false;museumFilter=value;return true;}
+function museumPage(id){
+ const x=museumExhibit(id);
+ if(!x){
+  const rows=museumGalleryRows(museumFilter),filters=[['all','すべて'],['precision','精細原画'],['video','映像あり'],['model','動くモデルあり']];
+  return section('BODY MEDIA MUSEUM','デジタル人体博物館','一つのテーマを、形・動き・働きの違う見方から学ぼう。')+`<p class="notice">精細原画は生成イラスト。参考映像・模式モデルも実写や実測ではありません。専用映像がない展示は関連教材で学べます。</p><div class="actions kd-museum-filters" role="group" aria-label="展示をしぼる">${filters.map(([v,t])=>B(t,'museum-filter',v,museumFilter===v?'selected':'',`aria-pressed="${museumFilter===v}"`)).join('')}</div><p role="status" class="kd-museum-count">${rows.length} / ${museumExhibits.length} 展示</p><div class="kd-museum-grid">${rows.map(m=>`<a class="panel kd-museum-card" href="#/museum/${m.id}"><img src="${museumArt(m)}" alt="" loading="lazy"><div><h2>${rubyText(m.title)}</h2><p>${m.artKey?'精細原画':'通常図鑑素材'} · ${m.clip?(m.relation==='related'?'関連映像あり':'同テーマ映像あり'):'専用映像なし'} · ${m.model?'動くモデルあり':'比較・関連教材'}</p><span>展示へ →</span></div></a>`).join('')}</div><div class="actions">${A('図鑑一覧へ','atlas')}${A('映像観察室へ','cinema')}${A('ホームへ','home')}</div>`;
+ }
+ const m=x.artKey?hiResArt[x.artKey]:null,c=x.clip?cinemaClips[x.clip]:null;
+ const obs=museumObservationRoute(x);
+ return section('BODY MEDIA MUSEUM / EXHIBIT',rubyText(x.title),rubyText(x.focus))+`<div class="actions">${A('← 展示一覧へ','museum')}${museumLink(x,'atlas/'+x.organs[0],'関連する図鑑')}</div><section class="panel kd-museum-hero"><figure><img src="${museumArt(x)}" alt="${esc(m?.alt||x.title+'の参考イラスト')}" ${m?`width="${m.w}" height="${m.h}"`:''} loading="eager"><figcaption>${m?'独立原画 '+m.w+' × '+m.h+' px':'通常図鑑素材'} · 生成イラスト</figcaption></figure><div><span class="eyebrow">01 / OBSERVE</span><h2>形を見つける</h2><p>${rubyText(m?.explain||x.focus)}</p>${museumLink(x,obs,'観察して発見する','btn primary')}${m?B('原画を拡大','inspect-micro',x.artKey):''}<p class="fine">${esc(m?.note||'実物の写真や正確な縮尺ではありません。')}</p></div></section><div class="kd-museum-learning"><section class="panel kd-museum-media"><span class="eyebrow">02 / WATCH</span><h2>映像で見方を広げる</h2>${c?`<img src="${c.poster}" alt="" loading="lazy"><h3>${rubyText(c.title)}</h3><p>${c.duration}秒 · 無音 · ${esc(cinemaAudit[x.clip].kind)} · ${x.relation==='related'?'関連する別の観察テーマ':'同じ学習テーマ'}</p><p>${rubyText(cinemaAudit[x.clip].limit)}</p>${museumLink(x,'cinema/'+x.clip,'映像と場面解説を開く','btn primary')}`:'<p class="notice">この展示の専用MP4は未収録です。</p><p>原画と下のモデル・関連学習を使って確かめよう。</p>'}</section><section class="panel kd-museum-media"><span class="eyebrow">03 / UNDERSTAND</span><h2>働きを確かめる</h2>${x.model?`<img src="${museumArt(x)}" alt="" loading="lazy"><h3>動く模式モデル</h3><p>動きや関係を説明するための模式モデルです。</p>${museumLink(x,x.model,'モデルを開く','btn primary')}`:'<p>専用の動く模式モデルは未収録です。比較や経路教材で考えよう。</p>'}${x.extra?museumLink(x,x.extra,'関連する実験・観察へ'):''}</section></div><p class="fine">映像の再生は専用の映像ページで行います。動きを減らす設定では静止画・場面解説が使えます。関連学習では従来の記録条件に従って学習記録が更新される場合があります。博物館の表示や絞り込み自体は記録を変更しません。専門査読前。</p>`;
+}
 function precisionPage(){return section('07 / CLOSE-UP GALLERY','精細観察室','人体の細部を、拡大して観察しよう。')+`<div class="actions">${A(Object.keys(hiResArt).length+'つの観察課題に挑戦する','observe','btn primary')}${A(detailScanRows.length+'題の部分観察','detail-scan')}${A(detailScanRows.length+'題の部分比較','detail-compare')}${A('人体発見チャレンジ','detail-challenge','btn primary')}</div><div class="precision-intro panel"><div><span class="eyebrow">ORIGINAL ART</span><h2>独立原画から制作した${Object.keys(hiResArt).length}つの観察教材</h2><p>1536 × 1024 px の原画を縮小せずWebP化しています。表示倍率と素材の解像度は別です。画像は生成イラストで、実測画像ではありません。形の特徴を観察する参考図です。正確な血管の接続・分子の個数・色・厚さ・倍率は判定できません。専門査読前です。</p></div></div><div class="precision-grid">${Object.entries(hiResArt).map(([key,m])=>`<article class="precision-card panel"><button type="button" class="precision-image" data-act="inspect-micro" data-val="${key}" aria-label="${esc(m.name)}を開く"><img src="${m.path}" width="${m.w}" height="${m.h}" alt="${esc(m.alt)}" loading="lazy"><span>拡大観察 ↗</span></button><div class="precision-copy"><span class="tag">${m.w} × ${m.h} px · 独立原画</span><h2>${rubyText(m.name)}</h2><p>${rubyText(m.explain)}</p><div class="actions">${B('拡大して観察','inspect-micro',key,'primary')}${A('A3ポスター試作','poster/'+key)}${motionLink(key==='cell'?'mitosis':key)}${A('通常素材と見比べる','compare/'+key)}${A(['muscle','bone'].includes(key)?'関連する図鑑':'図鑑の説明','atlas/'+m.organId)}</div></div></article>`).join('')}</div><div class="section-title small"><span class="eyebrow">STANDARD ART</span><h2>さらに観察しよう</h2><p>こちらは従来の図鑑素材。高解像度の独立原画は今後の制作候補です。</p></div><div class="precision-standard">${detailGallery.filter(([id])=>!Object.hasOwn(precisionOrganKeys,id)&&!['muscle-biceps','bone-femur'].includes(id)).map(([id,label])=>`<article class="panel"><button type="button" class="precision-image" data-act="inspect" data-val="${id}" aria-label="${esc(label)}を拡大"><img src="${organArtPaths[id]}" alt="${esc(label)}の生成イラスト" loading="lazy"><span>拡大 ↗</span></button><h3>${rubyText(label)}</h3><p class="fine">通常図鑑素材（解像度は観察画面に表示）</p>${A('図鑑で調べる','atlas/'+id)}</article>`).join('')}</div>${panel('すべて無料の開発プレビュー。生成画像は観察イメージです。正確な経路・位置・数は元の学習用モデル・根拠資料で確認してください。専門査読前。')}`;}
 function comparePage(key){const hi=Object.hasOwn(hiResArt,key)?hiResArt[key]:null,lo=Object.hasOwn(microArt,key)?microArt[key]:null;if(!hi||!lo)return precisionPage();return section('07 / COMPARE ART','2枚のイラストを見比べよう',rubyText(hi.name.replace('・拡大観察',''))+' — 見え方の違いを観察する')+`<div class="actions compare-nav">${A('← 精細観察室','precision')}${A(['muscle','bone'].includes(key)?'関連する図鑑':'図鑑の説明','atlas/'+hi.organId)}${A('A3ポスター試作','poster/'+key)}</div><div class="compare-art-grid"><article class="panel compare-art-card"><span class="tag">通常図鑑素材</span><h2>${key==='muscle'?'上腕二頭筋の外形':key==='bone'?'大腿骨の外形':key==='cell'?'動物細胞・通常図鑑素材':'全体のイメージ'}</h2><div class="compare-art-frame"><img src="${lo.path}" alt="${esc(lo.alt)}" loading="eager" decoding="async"></div><p class="fine">通常素材・解像度は拡大画面で表示</p>${B('通常素材を拡大','inspect-standard',key)}</article><article class="panel compare-art-card"><span class="tag">独立原画</span><h2>${key==='muscle'?'骨格筋一般の内部構造':key==='bone'?'長管骨一般の内部構造':key==='cell'?'動物細胞・独立原画':'細部のイメージ'}</h2><div class="compare-art-frame"><img src="${hi.path}" alt="${esc(hi.alt)}" width="${hi.w}" height="${hi.h}" loading="eager" decoding="async"></div><p class="fine">${hi.w} × ${hi.h} px</p>${B('独立原画を拡大','inspect-micro',key,'primary')}</article></div><section class="panel compare-observation"><h2>観察のポイント</h2><ol>${hi.points.map(t=>`<li>${rubyText(t)}</li>`).join('')}</ol><p class="bigtext">${rubyText(hi.question)}</p><p class="fine">2枚は異なる構図で制作した生成イラストです。同じ標本の倍率違いや画像補正の前後ではありません。見た目の差から実際の器官の数・寸法・状態を判断しないでください。</p>${precisionRefs(hi)}</section>`;}
 function posterPage(key){const m=Object.hasOwn(hiResArt,key)?hiResArt[key]:null;if(!m)return precisionPage();const src=m.sourceUrl?{name:m.sourceName,url:m.sourceUrl}:D.sources[m.sourceId];return section('07 / PRINT STUDIO','A3観察ポスター（試作）','ブラウザの印刷で用紙A3・縦を選択できます。')+`<div class="poster-toolbar actions">${A('← 精細観察室','precision')}${B('印刷する','print-poster',key,'primary')}<span class="fine">家庭・授業用の試作。販売用の印刷品質・監修は未確定。</span></div><article class="poster-sheet" aria-label="${esc(m.name)}の観察ポスター"><div class="poster-head"><span>まなびたね　科学ラボ / からだ大探検</span><h1>${rubyText(m.name.replace('・拡大観察',''))}</h1><p>${rubyText(m.explain)}</p></div><figure class="poster-figure"><img src="${m.path}" alt="${esc(m.alt)}" width="${m.w}" height="${m.h}"><figcaption>生成イラスト / 原画 ${m.w} × ${m.h} px / 観察用の模式的表現</figcaption></figure><section class="poster-points"><h2>観察のポイント</h2><ol>${m.points.map(t=>`<li>${rubyText(t)}</li>`).join('')}</ol></section><section class="poster-question"><h2>考えてみよう</h2><p>${rubyText(m.question)}</p><div class="poster-writing" aria-hidden="true"></div></section><footer class="poster-footer"><p>${esc(m.note)}</p><p>根拠資料：${esc(src.name)}<br>${esc(src.url)}</p><p>学習用試作・販売前の専門査読および権利確認未完了。印刷時の画像密度は原画に依存します。</p></footer></article>`;}
@@ -657,6 +1158,11 @@ function valveObservation(o){if(o.id!=='circ-heart-valves')return '';return `<as
 // RC23: visual atlas connections; relation data and persistent visit logic stay unchanged.
 let atlasTrail=[];
 function atlasRecordTrail(id){if(!org(id))return;atlasTrail=[id,...atlasTrail.filter(x=>x!==id)].slice(0,5);}
+// RC30: tapping reveals valid related learning topics, not guessed anatomical hotspots.
+// State intentionally lasts only as long as this tab's JavaScript context.
+const atlasDiscoveries=new Map();
+function atlasDiscoveryTargets(o){return o.relatedIds.map(org).filter(Boolean).slice(0,3);}
+function atlasDiscoveryPanel(o){const targets=atlasDiscoveryTargets(o);if(!targets.length)return '';const found=atlasDiscoveries.get(o.id)||new Set();return `<section class="panel kd-atlas-discovery" aria-label="タップして発見"><h2>タップして発見！</h2><p class="fine">この器官と関係のある学習テーマを探そう。絵は学習用の参考図です。器官の位置や接続の正確な図ではありません。</p><p class="kd-discovery-count" role="status" aria-live="polite">発見 ${targets.filter(t=>found.has(t.id)).length} / ${targets.length}</p><div class="kd-discovery-grid">${targets.map((t,i)=>found.has(t.id)?`<a class="kd-discovery-tile is-found" href="#/atlas/${esc(t.id)}"><img src="${esc(organArtPaths[t.id])}" alt="" width="96" height="96" loading="lazy" decoding="async"><strong>${name(t)}</strong><span>${rubyText(t.levels[0])}</span><small>図鑑へ進む →</small></a>`:`<button type="button" class="kd-discovery-tile" data-act="atlas-discover" data-val="${esc(o.id)}|${esc(t.id)}" aria-label="${i+1}つ目の関連テーマを発見"><span class="kd-discovery-mystery" aria-hidden="true">？</span><strong>${i+1}つ目を発見</strong><small>タップ</small></button>`).join('')}</div><p class="fine">発見数はこのタブ内だけで表示します。学習記録は変更しません。</p>${A('発見ギャラリーを見る','collection','btn primary')}</section>`;}
 function atlasRelatedCards(o){const related=o.relatedIds.map(org).filter(Boolean);return related.length?`<section class="kd-atlas-related" aria-label="関連する図鑑"><h3>つながる器官を見てみよう</h3><p class="fine">関連する学習テーマです。体の中を通る順番ではありません。画像は生成された参考図です。</p><div class="kd-atlas-related-grid">${related.map(t=>`<a class="kd-atlas-related-card" href="#/atlas/${esc(t.id)}"><img src="${esc(organArtPaths[t.id])}" alt="" width="72" height="72" loading="lazy" decoding="async"><span class="kd-atlas-related-copy"><small>${esc(D.systems[t.system])}</small><strong>${name(t)}</strong><span>${rubyText(t.levels[0])}</span></span><span class="kd-atlas-related-arrow" aria-hidden="true">→</span></a>`).join('')}</div></section>`:'';}
 function atlasTrailPanel(id){const recent=atlasTrail.filter(x=>x!==id).map(org).filter(Boolean);return recent.length?`<nav class="kd-atlas-trail" aria-label="このタブで最近見た図鑑"><span>このタブで最近見た図鑑</span><div>${recent.map(t=>`<a class="btn" href="#/atlas/${esc(t.id)}">${name(t)}</a>`).join('')}</div></nav>`:'';}
 // RC24: only context-relevant, existing activities. No new learning-record fields.
@@ -667,7 +1173,7 @@ function atlasActivityInfo(route){const [kind,key]=route.split('/');if(kind==='m
 function atlasActivityPanel(o){const rows=atlasActivityOptions(o.id);if(!rows.length)return '';return `<section class="kd-atlas-activities" aria-label="この器官から学べる体験"><h3>この器官から もっと学ぼう</h3><div class="kd-atlas-activity-grid">${rows.map(([route,cover])=>{const a=atlasActivityInfo(route);if(!a)return '';return `<a class="kd-atlas-activity-card" href="#/${esc(route)}" data-atlas-origin="${esc(o.id)}" data-atlas-destination="${esc(route)}"><img src="${esc(a.art||organArtPaths[cover])}" alt="" width="76" height="76" loading="lazy" decoding="async"><span class="kd-atlas-activity-copy"><small>${rubyText(a.kind)}</small><strong>${rubyText(a.title)}</strong></span><span class="kd-atlas-activity-arrow" aria-hidden="true">→</span></a>`;}).join('')}</div><p class="fine">絵は学習用の参考イラストです。仕組みは各体験のモデルで確かめよう。</p></section>`;}
 let atlasActivityOrigin=null;
 function atlasActivityReturn(route){if(!atlasActivityOrigin)return '';if(atlasActivityOrigin.route!==route){atlasActivityOrigin=null;return '';}const o=org(atlasActivityOrigin.id);return o?`<nav class="kd-atlas-activity-return" aria-label="元の図鑑に戻る"><a class="btn" href="#/atlas/${esc(o.id)}">← ${name(o)}の図鑑へ戻る</a></nav>`:'';}
-function atlasDetail(o){const hasArt=!!organArtPaths[o.id];return section('03 / BODY ATLAS',name(o),esc(D.systems[o.system])+' · '+esc(o.region))+atlasTrailPanel(o.id)+`<div class="atlas-detail-layout ${hasArt?'with-art':'without-art'}">${hasArt?`<section class="panel atlas-visual-panel atlas-image-panel"><h2 class="visual-heading">${o.id==='circ-heart-valves'?'大動脈弁の閉鎖状態を観察':'イメージを観察'}</h2>${organPicture(o,'detail')}${sharedAtlasPanel(o)}${membraneObservation(o)}${antibodyObservation(o)}${valveObservation(o)}${o.id==='ex-kidney'?renalAtlasEntry():''}${o.id==='bone-ribs'?`<aside class="kd-rib-reference"><strong>肋骨の数・接続は別の学習モデルで確認</strong><p>この画像は胸郭の大まかな位置の参考です。重なった肋骨の本数や胸骨とのつながりは、この絵から判断しません。</p>${A('12対のつながりを学ぶ','visual-check/ribs','btn primary')}</aside>`:''}<div class="actions viewer-launch">${B('拡大して観察','inspect',o.id,'primary')}${B('授業用表示','present',o.id)}${o.id==='cell-mito'?A('ミトコンドリアの精細観察','observe/mito','btn primary'):o.id==='digest-liver'?A('肝小葉の精細観察','observe/liver','btn primary'):['digest-pancreas','endo-islet'].includes(o.id)?A('ランゲルハンス島の精細観察','observe/islet','btn primary'):['circ-rbc','immune-neutrophil','circ-plasma'].includes(o.id)?A('血液の成分を精細観察する','observe/blood-cells','btn primary'):''}${Object.hasOwn(precisionOrganKeys,o.id)?A('通常素材と見比べる','compare/'+precisionOrganKeys[o.id]):o.id==='digest-small-intestine'?A('柔毛の見比べ','compare/villi'):o.id==='ex-kidney'?A('腎小体を精細観察','observe/kidney','btn primary')+A('通常素材と見比べる','compare/kidney'):o.system==='muscle'?A('骨格筋の微細構造','compare/muscle'):o.system==='bone'||o.id==='life-growthplate'?A('骨の内部構造','compare/bone'):o.system==='cellworld'?A('動物細胞の内部','compare/cell'):''}</div><p class="fine">GPT Imagesの生成イラスト。写真ではありません。細部・形・縮尺は根拠資料で確認してください。</p>${lifeArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(lifeArtNotes[o.id].note)}</p>`:''}${regulationArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(regulationArtNotes[o.id].note)}</p>`:''}${senseArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(senseArtNotes[o.id].note)}</p>`:''}${immuneArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(immuneArtNotes[o.id].note)}</p>`:''}${nerveArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(nerveArtNotes[o.id].note)}</p>`:''}${motionArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(motionArtNotes[o.id].note)}</p>`:''}${microOrganKeys[o.id]?`<p class="micro-atlas-note">${rubyText(microArt[microOrganKeys[o.id]].note)}</p>`:''}${atlasCompletionArt[o.id]?`<p class="micro-atlas-note">${rubyText(atlasCompletionArt[o.id].note)}</p>`:''}${o.id==='digest-small-intestine'?microFigure('villi','atlas'):''}</section>`:''}<section class="panel atlas-info-panel"><span class="tag">Lv.${level()} ${levels[level()-1]}</span><h2>どんなはたらき？</h2><p class="bigtext">${rubyText(o.levels[level()-1])}</p>${B('読み上げ','speak',o.id)}${atlasActivityPanel(o)}${atlasRelatedCards(o)}${atlasAuditPanel(o)}${sourceLinks(o.sourceIds)}${A('図鑑一覧へ','atlas','btn')}${A('からだマップへ','map','btn')}</section><section class="panel visual-panel atlas-visual-panel atlas-diagram-panel"><h2 class="visual-heading">${['endo','cellworld','life'].includes(o.system)?'関連する構造・実験':detailOnly.has(o.id)?'つくり・はたらきを確認':'からだの中の位置'}</h2>${detailOnly.has(o.id)?backupDiagram(o.system,o.id):anatomyLocation(o.system,o.id)}${detailOnly.has(o.id)&&!motionOrgan(o)?'<p class="fine">独自制作の拡大・経路模式図。専門的な最終査読前です。</p>':''}</section></div>`;}
+function atlasDetail(o){const hasArt=!!organArtPaths[o.id];return section('03 / BODY ATLAS',name(o),esc(D.systems[o.system])+' · '+esc(o.region))+atlasTrailPanel(o.id)+atlasDiscoveryPanel(o)+`<div class="atlas-detail-layout ${hasArt?'with-art':'without-art'}">${hasArt?`<section class="panel atlas-visual-panel atlas-image-panel"><h2 class="visual-heading">${o.id==='circ-heart-valves'?'大動脈弁の閉鎖状態を観察':'イメージを観察'}</h2>${organPicture(o,'detail')}${sharedAtlasPanel(o)}${membraneObservation(o)}${antibodyObservation(o)}${valveObservation(o)}${o.id==='ex-kidney'?renalAtlasEntry():''}${o.id==='bone-ribs'?`<aside class="kd-rib-reference"><strong>肋骨の数・接続は別の学習モデルで確認</strong><p>この画像は胸郭の大まかな位置の参考です。重なった肋骨の本数や胸骨とのつながりは、この絵から判断しません。</p>${A('12対のつながりを学ぶ','visual-check/ribs','btn primary')}</aside>`:''}<div class="actions viewer-launch">${B('拡大して観察','inspect',o.id,'primary')}${B('授業用表示','present',o.id)}${scanAtlasLink(o)}${o.id==='cell-mito'?A('ミトコンドリアの精細観察','observe/mito','btn primary'):o.id==='digest-liver'?A('肝小葉の精細観察','observe/liver','btn primary'):['digest-pancreas','endo-islet'].includes(o.id)?A('ランゲルハンス島の精細観察','observe/islet','btn primary'):['circ-rbc','immune-neutrophil','circ-plasma'].includes(o.id)?A('血液の成分を精細観察する','observe/blood-cells','btn primary'):''}${Object.hasOwn(precisionOrganKeys,o.id)?A('通常素材と見比べる','compare/'+precisionOrganKeys[o.id]):o.id==='digest-small-intestine'?A('柔毛の見比べ','compare/villi'):o.id==='ex-kidney'?A('腎小体を精細観察','observe/kidney','btn primary')+A('通常素材と見比べる','compare/kidney'):o.system==='muscle'?A('骨格筋の微細構造','compare/muscle'):o.system==='bone'||o.id==='life-growthplate'?A('骨の内部構造','compare/bone'):o.system==='cellworld'?A('動物細胞の内部','compare/cell'):''}</div><p class="fine">GPT Imagesの生成イラスト。写真ではありません。細部・形・縮尺は根拠資料で確認してください。</p>${lifeArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(lifeArtNotes[o.id].note)}</p>`:''}${regulationArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(regulationArtNotes[o.id].note)}</p>`:''}${senseArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(senseArtNotes[o.id].note)}</p>`:''}${immuneArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(immuneArtNotes[o.id].note)}</p>`:''}${nerveArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(nerveArtNotes[o.id].note)}</p>`:''}${motionArtNotes[o.id]?`<p class="micro-atlas-note">${rubyText(motionArtNotes[o.id].note)}</p>`:''}${microOrganKeys[o.id]?`<p class="micro-atlas-note">${rubyText(microArt[microOrganKeys[o.id]].note)}</p>`:''}${atlasCompletionArt[o.id]?`<p class="micro-atlas-note">${rubyText(atlasCompletionArt[o.id].note)}</p>`:''}${o.id==='digest-small-intestine'?microFigure('villi','atlas'):''}</section>`:''}<section class="panel atlas-info-panel"><span class="tag">Lv.${level()} ${levels[level()-1]}</span><h2>どんなはたらき？</h2><p class="bigtext">${rubyText(o.levels[level()-1])}</p>${B('読み上げ','speak',o.id)}${atlasActivityPanel(o)}${atlasRelatedCards(o)}${atlasAuditPanel(o)}${sourceLinks(o.sourceIds)}${A('図鑑一覧へ','atlas','btn')}${A('からだマップへ','map','btn')}</section><section class="panel visual-panel atlas-visual-panel atlas-diagram-panel"><h2 class="visual-heading">${['endo','cellworld','life'].includes(o.system)?'関連する構造・実験':detailOnly.has(o.id)?'つくり・はたらきを確認':'からだの中の位置'}</h2>${detailOnly.has(o.id)?backupDiagram(o.system,o.id):anatomyLocation(o.system,o.id)}${detailOnly.has(o.id)&&!motionOrgan(o)?'<p class="fine">独自制作の拡大・経路模式図。専門的な最終査読前です。</p>':''}</section></div>`;}
 // v0.5.3 delivery challenges: read-only learning, temporary per-tab state only.
 const deliveryMissions=[{"id":"oxygen","title":"酸素を筋肉へ届けよう","cargo":"酸素","description":"吸い込んだ空気から酸素を受け取り、血液で筋肉へ届ける。","art":"assets/art/zoom-alveoli.webp","sources":["RESP","CIRC","ANAT"],"follow":[["motion/alveoli","気体交換を動かして見る"],["guided/blood","赤血球の旅を調べる"]],"steps":[{"place":"肺胞","art":"assets/art/zoom-alveoli.webp","organ":"resp-alveoli","status":"空気の中にいる酸素","prompt":"肺胞の空気にある酸素。次はどこへ移る？","options":[["肺の毛細血管","肺胞の近くを流れる血液に移す"],["食道","食べ物といっしょに胃へ送る"],["尿管","尿といっしょに運ぶ"]],"correct":0,"hint":"肺胞を取り囲む細い血管に注目。","explain":"酸素は肺胞の空気から毛細血管の血液へ移る。二酸化炭素は逆向きに移る。","result":"血液に酸素が入った"},{"place":"肺の毛細血管","art":"assets/art/micro-vessel.webp","organ":"circ-rbc","status":"酸素を受け取った血液","prompt":"血液の中で、酸素の多くを運ぶのは？","options":[["白血球","免疫の役割を持つ"],["赤血球","ヘモグロビンに酸素が結合する"],["血小板","血を止める働きに関わる"]],"correct":1,"hint":"血液の中の赤い細胞に注目。","explain":"酸素の多くは赤血球のヘモグロビンに結合して運ばれる。","result":"酸素が赤血球に運ばれる"},{"place":"肺から心臓へ","art":"assets/art/zoom-heart.webp","organ":"circ-heart","status":"酸素の多い血液が肺から戻る","prompt":"筋肉へ向かう血液を全身に送り出す部屋は？","options":[["右心房","全身から戻る血液を受け取る"],["右心室","肺へ血液を送り出す"],["左心室","全身へ血液を送り出す"]],"correct":2,"hint":"肺から戻る血液は左心房を経由する。","explain":"肺静脈から左心房、左心室へ進み、左心室から大動脈へ送り出される。","result":"全身への血流に乗った"},{"place":"筋肉の毛細血管","art":"assets/art/exercise-muscle-capillaries.webp","organ":"circ-capillaries","status":"筋肉の近くまで来た酸素","prompt":"筋肉の細胞へ酸素を届けるとき、どうなる？","options":[["赤血球が細胞に変わる","赤血球そのものが筋肉になる"],["酸素が血液から組織へ移る","赤血球は血管の中にいる"],["空気が食道へ戻る","酸素を消化管へ送る"]],"correct":1,"hint":"運ぶ赤血球と、運ばれる酸素を区別しよう。","explain":"酸素は血液から組織へ移る。通常、赤血球は血管内にとどまる。","result":"酸素が筋肉の細胞へ届く"}],"summary":"肺胞で受け取った酸素は、血液に乗って心臓から全身へ運ばれ、組織へ移る。"},{"id":"nutrient","title":"ごはんの養分を届けよう","cargo":"ブドウ糖","description":"デンプンが消化されて吸収されたブドウ糖を、血液で全身へ運ぶ。","art":"assets/art/zoom-villi.webp","sources":["DIG","CIRC","ANAT"],"follow":[["guided/food","食べ物の旅を調べる"],["motion/villi","吸収を動かして見る"]],"steps":[{"place":"口から消化管へ","art":"assets/art/digest-mouth.webp","organ":"digest-mouth","status":"ごはんのデンプン","prompt":"デンプンの消化は、どこから始まる？","options":[["口","だ液がデンプンの分解を始める"],["心臓","心臓で食べ物を消化する"],["大腸だけ","口では消化は始まらない"]],"correct":0,"hint":"かんだ食べ物はだ液と混ざるよ。","explain":"だ液のアミラーゼはデンプンの分解を始める。消化はその後も進む。","result":"デンプンの消化が始まった"},{"place":"小腸","art":"assets/art/zoom-villi.webp","organ":"digest-small-intestine","status":"消化されてできたブドウ糖","prompt":"消化でできたブドウ糖の多くは、どこへ吸収される？","options":[["肺胞の空気","呼吸の道へ移る"],["小腸の壁を通って血液へ","柔毛がある内壁を通る"],["食道の中へ戻る","食べ物の入口に戻る"]],"correct":1,"hint":"小腸の内壁には柔毛があり、吸収に役立つ。","explain":"デンプンは消化でブドウ糖などへ分解され、ブドウ糖は小腸で吸収されて血液に入る。","result":"ブドウ糖が血液に入った"},{"place":"肝臓","art":"assets/art/digest-liver.webp","organ":"digest-liver","status":"小腸で吸収されたブドウ糖","prompt":"小腸から門脈で運ばれたブドウ糖がまず届く器官は？","options":[["肺胞","空気との気体交換をする"],["ひざの関節","骨の動きを支える"],["肝臓","養分を蓄えたり変化させたりする"]],"correct":2,"hint":"消化を助ける胆汁もつくる器官だよ。","explain":"小腸で吸収されたブドウ糖などは門脈を通って肝臓へ運ばれる。肝臓は養分の貯蔵や代謝に関わる。","result":"肝臓での処理を経た"},{"place":"全身の組織","art":"assets/art/micro-cell.webp","organ":"integrated-cell","status":"血液で運ばれるブドウ糖","prompt":"全身の細胞へ養分を運ぶ道は？","options":[["血管","血液が組織の近くを通る"],["気管","吸い込んだ空気が通る"],["食道","飲み込んだ食べ物が通る"]],"correct":0,"hint":"食べ物そのものと、吸収された養分は別の道を進む。","explain":"血液は養分を全身へ運ぶ。細胞はブドウ糖などの養分を利用する。","result":"養分が細胞の近くへ届く"}],"summary":"デンプンの消化で生じたブドウ糖は小腸で吸収され、肝臓を経て血液で全身へ運ばれる。脂質などは異なる経路もある。"},{"id":"signal","title":"信号をつないで腕を動かそう","cargo":"神経の信号","description":"手で触れた情報を脳に伝え、自分の意思で腕を動かす。","art":"assets/art/atlas-nerve-neuron.webp","sources":["NERVOUS","REFLEX","SYNAPSE","MOVEMENT"],"follow":[["journey/nerve","神経の旅を調べる"],["lab/reflex","反射とくらべる"]],"steps":[{"place":"手の皮膚","art":"assets/art/atlas-nerve-receptor.webp","organ":"nerve-receptor","status":"手で物に触れた","prompt":"触れた刺激の情報を受け取るのは？","options":[["心臓の弁","血液の逆流を防ぐ"],["皮膚の受容器","刺激を受け取る"],["肺胞","気体を交換する"]],"correct":1,"hint":"刺激を受け取る感覚の入り口は皮膚にある。","explain":"皮膚の受容器が刺激を受け取り、神経を通じた情報伝達につながる。","result":"刺激の情報を受け取った"},{"place":"感覚神経","art":"assets/art/atlas-nerve-peripheral.webp","organ":"nerve-peripheral","status":"触れた情報が神経を伝わる","prompt":"手から脳へ向かう情報を運ぶのは？","options":[["感覚神経","受容器から中枢へ情報を送る"],["運動神経","中枢から筋肉へ指令を送る"],["食道","食べ物を胃へ送る"]],"correct":0,"hint":"感じる情報を中枢に伝える神経だよ。","explain":"感覚神経を通った情報は脊髄などを経由し、脳に伝わる。","result":"脳へ情報が伝わった"},{"place":"脳","art":"assets/art/atlas-nerve-brain.webp","organ":"nerve-brain","status":"触れたことを感じ、腕を動かすと決めた","prompt":"この随意運動の指令を筋肉へ伝えるのは？","options":[["赤血球","酸素を運ぶ"],["感覚神経","刺激の情報を中枢に送る"],["運動神経","中枢から筋肉へ指令を伝える"]],"correct":2,"hint":"今度は中枢から筋肉へ向かう。","explain":"この例では脳からの指令が脊髄を経由し、運動神経から筋肉に伝わる。","result":"筋肉へ運動の指令が届いた"},{"place":"腕の筋肉","art":"assets/art/elbow-flex.webp","organ":"muscle-biceps","status":"筋肉に指令が届いた","prompt":"ひじを曲げるとき、上腕二頭筋はどう働く？","options":[["骨そのものになる","筋肉が骨へ変わる"],["収縮して骨を引く","関節の動きにつながる"],["骨を押して伸ばす","筋肉が押す力で骨を動かす"]],"correct":1,"hint":"筋肉は縮むことで骨を引く。","explain":"ひじを曲げるとき、上腕二頭筋などが収縮して骨を引く。複数の筋肉が協調する。","result":"腕を曲げる動きにつながった"}],"summary":"刺激の情報は感覚神経を通って脳へ伝わり、指令は運動神経を通って筋肉へ届く。この例は意識して動く場合で、反射とは区別する。"}];
 const extraDeliveryMissions=[{"id":"carbon","title":"二酸化炭素を肺へ運ぼう","cargo":"二酸化炭素","description":"細胞で生じた二酸化炭素が、血液を通って肺から出る道を追う。","art":"assets/art/micro-vessel.webp","sources":["RESP","CIRC","ANAT"],"follow":[["delivery/oxygen","酸素を届ける旅と比べる"],["motion/alveoli","気体の交換を動かして見る"]],"summary":"細胞で生じた二酸化炭素は血液へ移り、静脈、心臓の右側、肺動脈を経て肺へ運ばれる。血液中では多くが炭酸水素イオンの形で運ばれ、肺で二酸化炭素に戻って息とともに出る。","steps":[{"place":"全身の細胞","art":"assets/art/micro-cell.webp","organ":"integrated-cell","status":"細胞の活動で二酸化炭素が生じた","prompt":"細胞で生じた二酸化炭素は、まずどこへ移る？","options":[["肺胞の空気へ直接","肺まで空気の通り道があると考える"],["近くの毛細血管","組織から血液へ移ると考える"],["胃の中","消化管へ向かうと考える"]],"correct":1,"hint":"細胞の近くを通る細い血管を思い出そう。","explain":"細胞の活動で生じた二酸化炭素は、組織から毛細血管の血液へ移る。","result":"血液へ移った"},{"place":"全身の血管","art":"assets/art/micro-vessel.webp","organ":"circ-veins","status":"二酸化炭素が血液に入った","prompt":"全身から心臓へ血液が戻るときに通るのは？","options":[["静脈","心臓へ戻る血管"],["動脈","心臓から出る血管"],["気管","肺に空気を運ぶ道"]],"correct":0,"hint":"血管は血液が流れる向きで名前が決まる。","explain":"血液は静脈から大静脈を通って右心房へ戻る。二酸化炭素の多くは炭酸水素イオンの形で運ばれる。","result":"心臓の右側へ戻った"},{"place":"心臓の右側","art":"assets/art/zoom-heart.webp","organ":"circ-heart","status":"右心房から右心室へ進んだ","prompt":"右心室から血液はどこへ送られる？","options":[["全身へ直接","大動脈を通ると考える"],["小腸の内側","消化管へ向かうと考える"],["肺へ","肺動脈を通ると考える"]],"correct":2,"hint":"右心室から出る血液は気体を交換する器官へ向かう。","explain":"右心室は肺動脈を通して血液を肺へ送り出す。","result":"肺の毛細血管へ着いた"},{"place":"肺胞","art":"assets/art/zoom-alveoli.webp","organ":"resp-alveoli","status":"二酸化炭素を運んだ血液が肺に来た","prompt":"二酸化炭素はどちらへ移動する？","options":[["肺胞から血液へ","吸った空気から取り込む"],["血液から肺胞へ","吐く息とともに外へ出す"],["血液から食道へ","消化管へ送る"]],"correct":1,"hint":"酸素を取り込む向きと逆だよ。","explain":"肺では血液中の炭酸水素イオンから二酸化炭素に戻る反応などが起き、二酸化炭素は血液から肺胞の空気へ移って吐き出される。","result":"息とともに体の外へ出た"}]},{"id":"urine","title":"尿ができる道をたどろう","cargo":"尿素と水","description":"血液からろ過された物質が、必要なものを戻しながら尿になる仕組みを調べる。","art":"assets/art/zoom-kidney.webp","sources":["KID","ANAT","CIRC"],"follow":[["micro-view/kidney","腎臓の全体と細部を観察する"],["compare-lab/filtration","吸収とろ過をくらべる"]],"summary":"尿素などを含む血液が腎臓へ流れ、糸球体でろ過される。尿細管などで水や物質が血液へ戻り、不要な物質などが残った液は尿となる。尿管から膀胱へ運ばれ、尿道を通って外へ出る。尿素の一部も再吸収される。","steps":[{"place":"血液と腎臓","art":"assets/art/micro-kidney.webp","organ":"ex-kidney","status":"尿素などを含む血液","prompt":"血液から尿をつくる器官はどれ？","options":[["肺","空気と気体を交換する"],["胃","食べ物を消化する"],["腎臓","血液中の物質や水の量を調節する"]],"correct":2,"hint":"背中側に左右一つずつある器官を思い出そう。","explain":"尿素は主に肝臓で作られ、血液で運ばれる。腎臓では不要な物質などを含む尿がつくられる。","result":"血液が腎臓へ流れた"},{"place":"糸球体","art":"assets/art/zoom-kidney.webp","organ":"ex-kidney","status":"血液の一部がろ過される場所","prompt":"通常、糸球体でろ過される液に含まれるものは？","options":[["水や尿素など","小さな物質と水"],["赤血球すべて","血液の細胞全体"],["大きなタンパク質すべて","血液の大きな成分全体"]],"correct":0,"hint":"ろ過の壁を通れる大きさに注目。","explain":"水や尿素などはろ過される。血球や大きなタンパク質の多くは通常血液側にとどまる。","result":"ろ過された液が尿細管へ進む"},{"place":"尿細管など","art":"assets/art/micro-kidney.webp","organ":"ex-kidney","status":"ろ過された液には必要な物質もある","prompt":"ろ過された水や必要な物質の多くはどうなる？","options":[["すべて尿になる","ろ過した液をそのまま出す"],["血液へ戻る","必要な水や物質を再吸収する"],["肺胞にたまる","呼吸の道へ送る"]],"correct":1,"hint":"体は必要な水などを取り戻すことができる。","explain":"尿細管などでは水や必要な物質の多くを血液へ戻す。物質の分泌も行われ、尿の成分が調節される。尿素も一部は再吸収される。","result":"残った液が尿になる"},{"place":"尿の通り道","art":"assets/art/atlas-ex-urinary-tract.webp","organ":"ex-urinary-tract","status":"尿ができた","prompt":"尿が体の外へ出る代表的な順番は？","options":[["尿道 → 尿管 → 膀胱","外へ出る道から先に通る"],["膀胱 → 腎臓 → 尿管","尿を作る場所へ戻る"],["尿管 → 膀胱 → 尿道","運ぶ・ためる・出す"]],"correct":2,"hint":"尿を一度ためる器官は膀胱だよ。","explain":"尿管は腎臓から尿を膀胱へ運ぶ。膀胱にたまった尿は尿道を通って体の外へ出る。","result":"尿が体の外へ出た"}]}];
@@ -678,7 +1184,179 @@ const deliverySessions=new Map();
 const deliveryMission=id=>allDeliveryMissions.find(m=>m.id===id);
 function deliveryState(id){if(!deliverySessions.has(id))deliverySessions.set(id,{index:0,choice:null,hint:false,done:false});return deliverySessions.get(id);}
 function deliveryCard(m){const s=deliverySessions.get(m.id);return `<a class="panel kd-delivery-card" href="#/delivery/${m.id}"><img src="${m.art}" alt="" loading="lazy"><div><span class="eyebrow">${rubyText(m.cargo)}のミッション</span><h2>${rubyText(m.title)}</h2><p>${rubyText(m.description)}</p><span class="kd-delivery-link">${s?.done?'もう一度見る':s?'つづきから（この画面内）':'4つの受け渡しに挑戦'} →</span></div></a>`;}
-function deliveryPage(id){const m=deliveryMission(id);if(!m)return section('BODY DELIVERY / CHALLENGE','からだの連携ミッション','5つのミッション。体の中で物質や信号のバトンをつなごう。')+`<div class="kd-delivery-grid">${allDeliveryMissions.map(deliveryCard).join('')}</div><section class="panel kd-route-entrance"><img src="assets/art/zoom-heart.webp" alt=""><div><h2>経路を組み立てよう</h2><p>学んだ器官の順番を、4枚のカードで思い出そう。</p>${A('経路の復習ゲームへ','delivery-order','btn primary')}</div></section>${panel('時間制限なし・何度でも挑戦できます。ミッションの途中経過はこのタブの表示中だけ保持し、端末の学習記録には書き込みません。')}${A('← 7つの体内アドベンチャーへ','journeys')}`;
+// RC34: independent qualitative routes, not elapsed time or measured physiology.
+const bodyFlowRoutes={
+ "oxygen": {
+  "title": "酸素の道",
+  "cargo": "O₂",
+  "steps": [
+   [
+    "吸い込んだ空気",
+    "resp-lungs",
+    "assets/art/resp.webp",
+    "鼻や口から吸い込んだ空気が気道を通って肺胞へ向かう。"
+   ],
+   [
+    "肺胞で受け渡し",
+    "resp-alveoli",
+    "assets/art/zoom-alveoli.webp",
+    "酸素は肺胞の空気から毛細血管の血液へ移る。"
+   ],
+   [
+    "血液で運ぶ",
+    "circ-rbc",
+    "assets/art/micro-vessel.webp",
+    "酸素の多くは赤血球のヘモグロビンに結合して運ばれる。"
+   ],
+   [
+    "心臓から全身へ",
+    "circ-heart",
+    "assets/art/zoom-heart.webp",
+    "肺静脈から左心房、左心室を通り、大動脈から全身へ送られる。"
+   ],
+   [
+    "筋肉の細胞に届く",
+    "circ-capillaries",
+    "assets/art/exercise-muscle-capillaries.webp",
+    "全身の毛細血管から組織へ酸素が移る。赤血球そのものは通常、血管の中にとどまる。"
+   ]
+  ]
+ },
+ "glucose": {
+  "title": "養分の道",
+  "cargo": "糖",
+  "steps": [
+   [
+    "ごはんを食べる",
+    "digest-mouth",
+    "assets/art/digest-mouth.webp",
+    "ごはんに含まれるデンプンの消化は口で始まり、その後も消化管で進む。"
+   ],
+   [
+    "小腸で吸収",
+    "digest-small-intestine",
+    "assets/art/zoom-villi.webp",
+    "デンプンの消化で生じたブドウ糖が小腸から血液へ入る。"
+   ],
+   [
+    "肝臓へ運ぶ",
+    "digest-liver",
+    "assets/art/digest-liver.webp",
+    "吸収されたブドウ糖は門脈を通って肝臓へ届く。肝臓は養分を蓄えたり変化させたりする。"
+   ],
+   [
+    "循環に乗る",
+    "circ-heart",
+    "assets/art/zoom-heart.webp",
+    "肝臓から血液へ送り出されたブドウ糖は、肝静脈・大静脈・右心臓・肺・左心臓を経る血流で全身へ運ばれる。"
+   ],
+   [
+    "筋肉の細胞に届く",
+    "integrated-cell",
+    "assets/art/micro-cell.webp",
+    "血液で運ばれたブドウ糖は組織に移り、細胞が取り込んで利用する。"
+   ]
+  ]
+ },
+ "carbon": {
+  "title": "二酸化炭素の戻り道",
+  "cargo": "CO₂",
+  "steps": [
+   [
+    "細胞から血液へ",
+    "integrated-cell",
+    "assets/art/micro-cell.webp",
+    "細胞が養分などからエネルギーを取り出す過程で生じた二酸化炭素が血液へ移る。"
+   ],
+   [
+    "心臓を経て肺へ",
+    "circ-heart",
+    "assets/art/zoom-heart.webp",
+    "二酸化炭素は主に炭酸水素イオンなどの形で血液に運ばれ、体静脈・右心房・右心室・肺動脈を経て肺へ届く。"
+   ],
+   [
+    "肺胞から体の外へ",
+    "resp-alveoli",
+    "assets/art/zoom-alveoli.webp",
+    "二酸化炭素は血液から肺胞の空気へ移り、息を吐くと体の外へ出る。"
+   ]
+  ]
+ }
+};
+const bodyFlowQuestions=[
+ [
+  "酸素が血液へ移る場所は？",
+  [
+   "小腸",
+   "肺胞",
+   "肝臓"
+  ],
+  1,
+  "肺胞と肺の毛細血管の間で気体を交換する。",
+  "吸い込んだ空気が届く場所を思い出そう。"
+ ],
+ [
+  "ごはんのデンプンが消化されてできたブドウ糖は、最初にどこから血液へ入る？",
+  [
+   "心臓",
+   "気管",
+   "小腸"
+  ],
+  2,
+  "ブドウ糖は小腸で吸収され、門脈を通って肝臓へ運ばれる。",
+  "柔毛のある消化管を思い出そう。"
+ ],
+ [
+  "筋肉の細胞は酸素とブドウ糖などを何に利用する？",
+  [
+   "生命活動に使うエネルギーを取り出す",
+   "赤血球そのものに変える",
+   "肺胞へ食べ物を送る"
+  ],
+  0,
+  "細胞はブドウ糖などの養分からエネルギーを取り出す。酸素を使う細胞呼吸ではATPの産生につながり、二酸化炭素などが生じる。",
+  "細胞が働いたり筋肉が動いたりするために必要なものを考えよう。"
+ ]
+];
+const bodyFlowFresh=()=>({oxygen:0,glucose:0,carbon:0,answers:[null,null,null]});
+let bodyFlowState=bodyFlowFresh();
+function bodyFlowArrived(s,id){return Object.hasOwn(bodyFlowRoutes,id)&&s[id]===bodyFlowRoutes[id].steps.length-1;}
+function bodyFlowJoined(s){return bodyFlowArrived(s,'oxygen')&&bodyFlowArrived(s,'glucose');}
+function bodyFlowStep(s,id,delta){
+ if(!Object.hasOwn(bodyFlowRoutes,id)||![1,-1].includes(delta)||(id==='carbon'&&!bodyFlowJoined(s)))return false;
+ const next=s[id]+delta;if(!Number.isInteger(next)||next<0||next>=bodyFlowRoutes[id].steps.length)return false;
+ s[id]=next;
+ if(id!=='carbon'&&!bodyFlowJoined(s)){s.carbon=0;s.answers=[null,null,null];}
+ return true;
+}
+function bodyFlowChoose(s,i,n){
+ if(!bodyFlowJoined(s)||!Number.isInteger(i)||!Number.isInteger(n)||!bodyFlowQuestions[i]?.[1]?.[n])return false;
+ s.answers[i]=n;return true;
+}
+function bodyFlowLane(id,s){
+ const route=bodyFlowRoutes[id],i=s[id],st=route.steps[i],done=bodyFlowArrived(s,id);
+ return `<section class="panel kd-flow-lane kd-flow-${id}" data-flow-lane="${id}"><h2><span class="kd-flow-token" aria-hidden="true">${route.cargo}</span> ${rubyText(route.title)}</h2><p class="kd-flow-stage" role="status">地点 ${i+1} / ${route.steps.length}${done?' · 到着':''}</p><ol class="kd-flow-track" aria-label="${esc(route.title)}の経路">${route.steps.map((x,n)=>`<li class="${n===i?'current':n<i?'passed':''}" ${n===i?'aria-current="step"':''}><span>${n<i?'✓':n+1}</span><strong>${rubyText(x[0])}</strong></li>`).join('')}</ol><figure class="kd-flow-art"><img src="${esc(st[2])}" alt="" loading="lazy"><figcaption>生成イラスト・学習用の参考図</figcaption></figure><h3>${rubyText(st[0])}</h3><p>${rubyText(st[3])}</p><div class="actions kd-flow-controls">${B('← 戻る','body-flow-step',id+'|-1','',i===0?'disabled':'')}${B(done?'到着したよ':'次へ進める →','body-flow-step',id+'|1','primary',done?'disabled':'')}</div>${A('この器官を図鑑で調べる','atlas/'+st[1])}</section>`;
+}
+function bodyFlowQuiz(s){
+ if(!bodyFlowJoined(s))return '';
+ const score=bodyFlowQuestions.filter((q,i)=>s.answers[i]===q[2]).length;
+ return `<section class="panel kd-flow-quiz"><h2>つながり確認クイズ</h2><p class="kd-flow-score" role="status">正解 ${score} / ${bodyFlowQuestions.length}</p>${bodyFlowQuestions.map((q,i)=>{const selected=s.answers[i],right=selected===q[2];return `<article class="kd-pair-question"><h3>${i+1}. ${rubyText(q[0])}</h3><div class="kd-pair-options kd-concept-options" role="group" aria-label="確認問題${i+1}">${q[1].map((choice,n)=>B(rubyText(choice),'body-flow-quiz',i+'|'+n,selected===n?'primary':'',`aria-pressed="${selected===n}"`)).join('')}</div><div class="kd-flow-feedback" data-flow-question="${i}" role="status">${selected===null?'':`<strong>${right?'そのとおり！':'もう一度考えよう。'}</strong><p>${rubyText(right?q[3]:q[4])}</p>`}</div></article>`;}).join('')}${score===bodyFlowQuestions.length?'<p class="kd-pair-done" role="status">3問クリア！ 体のつながりを説明してみよう。</p>':''}</section>`;
+}
+function bodyFlowPage(){
+ const s=bodyFlowState,joined=bodyFlowJoined(s);
+ return section('BODY FLOW / INTERACTIVE MODEL','酸素と養分を細胞へ届けよう','呼吸・消化・循環をつないで、筋肉の細胞まで2つの道を追いかけよう。')+`<p class="notice">これは物質の通り道を順に追う学習モデル。ボタンは実際の時間や呼吸回数、血液量を表しません。体ではこれらの働きが同時に進みます。</p><div class="kd-flow-grid">${bodyFlowLane('oxygen',s)}${bodyFlowLane('glucose',s)}</div><section class="panel kd-flow-join ${joined?'is-joined':''}"><figure class="kd-flow-art"><img src="assets/art/micro-cell.webp" alt="" loading="lazy"><figcaption>細胞の生成イメージ</figcaption></figure><div><h2>2つの道が細胞で出会う</h2><div class="kd-flow-arrivals" role="status"><span>酸素：${bodyFlowArrived(s,'oxygen')?'✓ 到着':'追跡中'}</span><span>養分：${bodyFlowArrived(s,'glucose')?'✓ 到着':'追跡中'}</span></div>${joined?`<p class="kd-flow-joined">両方の道をたどれたね！</p><p>${rubyText('多くの細胞では、酸素を使ってブドウ糖などの養分からエネルギーを取り出す。細胞が利用するATPの産生につながり、二酸化炭素などが生じる。')}</p><p>次は二酸化炭素が体の外へ戻る道を追おう。</p>`:'<p>2つの道を最後まで追跡しよう。片方だけ届いた表示は、追跡の途中を表します。実際の体の酸素不足や栄養不足の再現ではありません。</p>'}</div></section>${joined?bodyFlowLane('carbon',s)+bodyFlowQuiz(s):'<p class="notice">両方の道をたどると、戻り道の観察と確認クイズが開きます。</p>'}<div class="actions">${B('このモデルを最初から','body-flow-reset','','')}${A('連携ミッションへ','delivery','btn primary')}${A('食べ物の旅','guided/food')}${A('赤血球の旅','guided/blood')}</div><p class="fine">代表的な経路を簡略化しています。脂質などの吸収経路には違いがあります。図や移動順から速度・量・健康状態を測ることはできません。操作はこのタブ内の練習で、学習記録を更新しません。入力の経路を戻すと、合流後の戻り道とクイズは初期化されます。</p>${sourceLinks(['DIG','RESP','CIRC','ANAT'])}`;
+}
+function bodyFlowAction(a,v){
+ if(main.dataset.route!=='body-flow'||typeof v!=='string')return;
+ let changed=false;
+ if(a==='body-flow-reset'&&v===''){bodyFlowState=bodyFlowFresh();changed=true;}
+ else if(a==='body-flow-step'){const m=/^(oxygen|glucose|carbon)\|(-1|1)$/.exec(v);if(m)changed=bodyFlowStep(bodyFlowState,m[1],Number(m[2]));}
+ else if(a==='body-flow-quiz'){const m=/^([0-2])\|([0-2])$/.exec(v);if(m)changed=bodyFlowChoose(bodyFlowState,Number(m[1]),Number(m[2]));}
+ if(!changed)return;
+ render(false);
+ if(a==='body-flow-step'){const id=v.split('|')[0],delta=v.split('|')[1],lane=main.querySelector('[data-flow-lane="'+id+'"]');const button=lane?.querySelector('[data-val="'+id+'|'+delta+'"]');if(button&&!button.disabled)button.focus();else lane?.querySelector('h2')?.setAttribute('tabindex','-1'),lane?.querySelector('h2')?.focus();}
+}
+function deliveryPage(id){const m=deliveryMission(id);if(!m)return section('BODY DELIVERY / CHALLENGE','からだの連携ミッション','5つのミッション。体の中で物質や信号のバトンをつなごう。')+`<div class="kd-delivery-grid">${allDeliveryMissions.map(deliveryCard).join('')}</div><section class="panel kd-route-entrance"><img src="assets/art/exercise-muscle-capillaries.webp" alt=""><div><h2>酸素と養分を一緒に追う</h2><p>2つの道を自分で進めて細胞での働きと戻り道を確かめよう。</p>${A('連動モデルを動かす','body-flow','btn primary')}</div></section><section class="panel kd-route-entrance"><img src="assets/art/zoom-heart.webp" alt=""><div><h2>経路を組み立てよう</h2><p>学んだ器官の順番を、4枚のカードで思い出そう。</p>${A('経路の復習ゲームへ','delivery-order','btn primary')}</div></section>${panel('時間制限なし・何度でも挑戦できます。ミッションの途中経過はこのタブの表示中だけ保持し、端末の学習記録には書き込みません。')}${A('← 7つの体内アドベンチャーへ','journeys')}`;
  const s=deliveryState(id),n=m.steps[s.index],right=s.choice===n.correct;
  const nav=`<div class="actions kd-delivery-nav">${A('← ミッションを選ぶ','delivery')}${B('このミッションだけやり直す','delivery-reset',id)}</div>`;
  const track=`<ol class="kd-delivery-track" aria-label="受け渡しの進み方">${m.steps.map((x,i)=>`<li class="${s.done||i<s.index?'passed':i===s.index?'current':''}" ${!s.done&&i===s.index?'aria-current="step"':''}><span>${s.done||i<s.index?'✓':i+1}</span><strong>${s.done||i<=s.index?rubyText(x.place):'次の受け渡し'}</strong><small>${s.done||i<s.index?'確認済み':i===s.index?'挑戦中':'これから'}</small></li>`).join('')}</ol>`;
@@ -824,7 +1502,7 @@ function startQuiz(mode){const course=mode.startsWith('motion')?'motion':mode.st
 function qFor(){return E.questionForSession(quiz,D);}
 function initQ(q){if(!quiz.choices){quiz.choices=E.shuffled(q.choices);quiz.order=[];quiz.selection=null;quiz.hinted=false;quiz.answered=false;data.activeSession=quiz;persist();}}
 function quizPage(){if(!quiz||!qFor())return section('05 / QUIZ','クイズ')+panel('探検ノートからクイズを選んでください。')+A('探検ノートへ','review');const q=qFor();initQ(q);const isOrder=q.type==='order',isLoc=q.type==='loc';const selection=isOrder?quiz.order:quiz.selection;let choices=quiz.choices;return section('05 / QUIZ',`クイズ ${quiz.index+1} / ${quiz.ids.length}`,`Lv.${quiz.level} · ${D.goals[q.objectiveId]}`)+`<div class="panel quiz-panel"><progress value="${quiz.index+1}" max="${quiz.ids.length}" aria-label="問題進行"></progress><h2>${rubyText(q.stem)}</h2>${quiz.quizBankVersion===D.quizBankVersion?'':'<p class="fine">以前の問題で始めたクイズをそのまま再開しています。次に新しく始めるクイズから改稿版になります。</p>'}${isLoc?`<div class="quiz-diagram">${V.body('all','',{markers:choices})}</div><p class="fine">A〜Cの印から選択。読み上げ利用時は選択肢の場所の説明も確認できます。</p>`:''}${isOrder?`<div class="order-answer">${quiz.order.map((x,i)=>`<div class="order-item"><span>${i+1}. ${esc(x)}</span>${B('↑','orderup',i,'tiny',quiz.answered||i===0?'disabled':'')}${B('↓','orderdown',i,'tiny',quiz.answered||i===quiz.order.length-1?'disabled':'')}${B('外す','orderremove',i,'tiny',quiz.answered?'disabled':'')}</div>`).join('')||'<p>下のカードを順番に押そう。</p>'}</div><div class="choices">${choices.filter(x=>!quiz.order.includes(x)).map(x=>B(rubyText(x),'orderadd',x,'',quiz.answered?'disabled':'')).join('')}</div>`:`<div class="choices">${choices.map((x,i)=>B(isLoc?`${String.fromCharCode(65+i)} <small>（${esc(org(x)?.region)}）</small>`:rubyText(x),'qselect',x,quiz.selection===x?'selected':'',quiz.answered?'disabled':`aria-pressed="${quiz.selection===x}"`)).join('')}</div>`}<div class="actions">${B('ヒント','hint','','',quiz.answered?'disabled':'')}${quiz.answered?B(quiz.index+1===quiz.ids.length?'結果を見る':'次の問題 →','qnext','','primary'):B('答え合わせ','qsubmit','','primary',(isOrder?selection.length!==q.answer.length:selection===null)?'disabled':'')}</div>${quiz.hinted?panel(rubyText(q.hint)):''}${quiz.answered?`<div class="feedback ${E.answer(q,selection)?'good':'try'}"><h3>${E.answer(q,selection)?'✓ 正解！':'もう一度、理由を確かめよう。'}</h3><p>正解：${esc(isOrder?q.answer.join(' → '):isLoc?String.fromCharCode(65+choices.indexOf(q.answer))+' '+org(q.answer).name:q.answer)}</p><p>${rubyText(q.explanation)}</p>${A('関連図鑑を見る','atlas/'+q.organId)}</div>`:''}</div>`;}
-function offlinePanel(){const supported=location.protocol!=='file:'&&'serviceWorker'in navigator&&window.isSecureContext;return `<section class="panel offline-panel"><span class="eyebrow">CLASSROOM READY</span><h2>授業前・オフラインの準備</h2><p>通信できる場所で、授業に使う端末の教材を確認しましょう。個人の学習記録とは別の確認です。</p><div class="kd-offline-step"><h3>1. 教材の版を確認する</h3><p id="offline-update-status" role="status" aria-live="polite">${supported?'更新の状態はまだ確認していません。':'この環境ではPWAの更新を確認できません。'}</p>${B('新版の有無を確認する','offline-update','','',supported?'':'disabled')}<p class="fine">新版が準備できた場合は、学習を終えてからこのアプリのすべてのタブ・ウィンドウを閉じ、開き直してください。記録を消す必要はありません。</p></div><div class="kd-offline-step"><h3>2. 教材がそろっているか調べる</h3><p id="offline-status" role="status" aria-live="polite">${supported?'この端末の教材キャッシュはまだ確認していません。':'このプレビューまたは環境では、PWAのオフライン準備を確認できません。'}</p><div class="actions">${B('教材の内容と保存状態を確認する','offline-check','','primary',supported?'':'disabled')}${B('不足している教材を補う','offline-repair','','',supported?'':'disabled')}</div><p class="fine">補う操作は通信と空き容量が必要です。現在の版と一致する教材だけを保存します。学習記録は変更しません。</p></div><div class="kd-offline-step"><h3>3. 実際に通信を切って試す</h3><p>記録をJSONで書き出してから、使う端末で通信を切り、下の入口から図・動き・解説を確かめてください。教材の件数がそろっていても実機での動作を保証するものではありません。</p><div class="actions">${B('学習記録をJSONで書き出す','export')}${A('人体図鑑を開く','atlas')}${A('動く人体を開く','motion')}${A('授業で見せる','teach')}</div></div></section>`;}
+function offlinePanel(){const supported=location.protocol!=='file:'&&'serviceWorker'in navigator&&window.isSecureContext;return `<section class="panel offline-panel"><span class="eyebrow">CLASSROOM READY</span><h2>授業前・オフラインの準備</h2><p>通信できる場所で、授業に使う端末の教材を確認しましょう。個人の学習記録とは別の確認です。</p><div class="kd-offline-step"><h3>1. 教材の版を確認する</h3><p id="offline-update-status" role="status" aria-live="polite">${supported?'更新の状態はまだ確認していません。':'この環境ではPWAの更新を確認できません。'}</p>${B('新版の有無を確認する','offline-update','','',supported?'':'disabled')}<p class="fine">新版が準備できた場合は、学習を終えてからこのアプリのすべてのタブ・ウィンドウを閉じ、開き直してください。記録を消す必要はありません。</p></div><div class="kd-offline-step"><h3>2. 教材がそろっているか調べる</h3><p id="offline-status" role="status" aria-live="polite">${supported?'この端末の教材キャッシュはまだ確認していません。':'このプレビューまたは環境では、PWAのオフライン準備を確認できません。'}</p><div class="actions">${B('教材の内容と保存状態を確認する','offline-check','','primary',supported?'':'disabled')}${B('不足している教材を補う','offline-repair','','',supported?'':'disabled')}</div><p class="fine">補う操作は通信と空き容量が必要です。現在の版と一致する教材だけを保存します。学習記録は変更しません。</p></div><div class="kd-offline-step"><h3>3. 実際に通信を切って試す</h3><p>記録をJSONで書き出してから、使う端末で通信を切り、下の入口から図・動き・解説を確かめてください。教材の件数がそろっていても実機での動作を保証するものではありません。</p><div class="actions">${B('学習記録をJSONで書き出す','export')}${A('人体図鑑を開く','atlas')}${A('デジタル人体博物館を開く','museum')}${A('動く人体を開く','motion')}${A('総合ミッションを開く','body-story')}${A('授業で見せる','teach')}</div></div></section>`;}
 async function checkOfflineUpdate(){
  const status=document.getElementById('offline-update-status'),button=main.querySelector('[data-act="offline-update"]');if(!status||!button||button.disabled)return;
  button.disabled=true;status.textContent='教材の版を確認しています…';let timeout,finished=false;
@@ -843,8 +1521,8 @@ async function checkOffline(repair=false){
  timeout=setTimeout(()=>finish(repair?'確認の応答がありませんでした。時間をおいて件数を確認してください。':'キャッシュ状態を取得できませんでした。ページを開き直して試してください。'),repair?90000:45000);
  try{worker.postMessage({type},[channel.port2]);}catch{finish('キャッシュ状態を確認できませんでした。');}
 }
-function settingsPage(){return section('SETTINGS','設定・記録管理','学びやすい表示を選べます。')+`<div class="panel"><h2>学習レベル</h2><div class="level-buttons">${levels.map((l,i)=>B(`Lv.${i+1} ${l}`,'level',i+1,level()===i+1?'selected':'',`aria-pressed="${level()===i+1}"`)).join('')}</div><h2>表示・音声</h2><div class="toggle-grid">${[['ruby','主要語句のふりがな'],['audio','読み上げ'],['reducedMotion','動きを減らす'],['colorMode','高コントラスト']].map(([k,n])=>B(`${esc(n)}：${data.settings[k]?'オン':'オフ'}`,'toggle',k,data.settings[k]?'selected':'',`aria-pressed="${data.settings[k]}"`)).join('')}</div><p class="fine">読み上げは端末の音声機能を使います。オフでもすべて学習可能です。</p></div><div class="panel"><h2>記録を守る</h2><p>記録はこのブラウザに保存。別端末・別オリジンとは自動同期しません。</p>${warning?panel(esc(warning)):''}<div class="actions">${B('JSONを書き出す','export')}${B('保護コピーを書き出す','exportbackup')}${B('元の本体を書き出す','exportraw')}${B('一時保存を書き出す','exportstage')}${B('保護コピーから復旧','restore')}${B('一時保存から復旧','restorestage')}${B('記録を初期化','reset','','danger')}</div><label class="file-label">JSONから読み込む<input id="import" type="file" accept="application/json,.json"></label></div>${offlinePanel()}<div class="panel"><h2>教材について</h2><p>独自の模式モデル。ホーム・探検入口にはGPT Imagesによる生成イラストを使用。実写真や医療診断データではなく、採点・経路判定には使いません。専門監修・実機評価前の開発版。</p>${sourceLinks(Object.keys(D.sources))}</div>`;}
-function headerHTML(){const path=(location.hash.replace(/^#\/?/,'')||'home').split('/'),group=({'atlas-pairs':'atlas','atlas-pair-sheet':'atlas',plan:'review',reasoning:'review',guide:'home',learn:'study',worksheet:'study',pack:'study',teach:'study',observe:'atlas','detail-scan':'atlas','detail-compare':'atlas','detail-sheet':'atlas','detail-challenge':'atlas',map:'atlas',precision:'atlas',compare:'atlas',poster:'atlas',collection:'review',quiz:'review',guided:'study',delivery:'study',journey:'study',journeys:'study',micro:'study','micro-view':'study',cross:'study',lab:'study',motion:'study',cinema:'study'})[path[0]]||path[0];const nav=(label,id)=>`<a class="nav-link" href="#/${id}"${group===id?` aria-current="${path.length===1&&path[0]===id?'page':'location'}"`:''}>${label}</a>`;return `<div class="header-inner"><a class="brand" href="#/home"><span class="brand-mark"><span></span></span><span><b>からだ大探検</b><small>まなびたね SCIENCE</small></span></a><nav aria-label="メインメニュー">${nav('ホーム','home')}${nav('図鑑','atlas')}${nav('コース','study')}${nav('ノート','review')}${nav('設定','settings')}</nav><span class="level-tag">Lv.${level()}</span></div>`;}
+function settingsPage(){return section('SETTINGS','設定・記録管理','学びやすい表示を選べます。')+`<div class="panel"><h2>学習レベル</h2><div class="level-buttons">${levels.map((l,i)=>B(`Lv.${i+1} ${l}`,'level',i+1,level()===i+1?'selected':'',`aria-pressed="${level()===i+1}"`)).join('')}</div><h2>表示・音声</h2><div class="toggle-grid">${[['ruby','主要語句のふりがな'],['audio','読み上げ'],['reducedMotion','動きを減らす'],['colorMode','高コントラスト']].map(([k,n])=>B(`${esc(n)}：${data.settings[k]?'オン':'オフ'}`,'toggle',k,data.settings[k]?'selected':'',`aria-pressed="${data.settings[k]}"`)).join('')}</div><p class="fine">読み上げは端末の音声機能を使います。オフでもすべて学習可能です。</p></div><div class="panel"><h2>記録を守る</h2><p>記録はこのブラウザに保存。別端末・別オリジンとは自動同期しません。</p>${warning?panel(esc(warning)):''}<div class="actions">${B('JSONを書き出す','export')}${B('保護コピーを書き出す','exportbackup')}${B('元の本体を書き出す','exportraw')}${B('一時保存を書き出す','exportstage')}${B('保護コピーから復旧','restore','','',recordConflict?'disabled':'')}${B('一時保存から復旧','restorestage','','',recordConflict?'disabled':'')}${B('記録を初期化','reset','','danger',recordConflict?'disabled':'')}</div><label class="file-label">JSONから読み込む<input id="import" type="file" accept="application/json,.json" ${recordConflict?'disabled':''}></label>${recordConflict?'<p class="fine">別タブとの競合が解消されるまで、読み込み・復元・初期化はできません。</p>':''}</div>${learnerRecordScopePanel()}${offlinePanel()}<div class="panel"><h2>教材について</h2><p>独自の模式モデル。ホーム・探検入口にはGPT Imagesによる生成イラストを使用。実写真や医療診断データではなく、採点・経路判定には使いません。専門監修・実機評価前の開発版。</p>${sourceLinks(Object.keys(D.sources))}</div>`;}
+function headerHTML(){const path=(location.hash.replace(/^#\/?/,'')||'home').split('/'),group=({'atlas-pairs':'atlas','atlas-pair-sheet':'atlas',plan:'review',reasoning:'review',guide:'home',learn:'study',worksheet:'study',pack:'study',teach:'study',observe:'atlas','detail-scan':'atlas','detail-compare':'atlas','detail-sheet':'atlas','detail-challenge':'atlas',map:'atlas',precision:'atlas',compare:'atlas',poster:'atlas',collection:'review',quiz:'review',guided:'study',delivery:'study','body-flow':'study','body-story':'study',museum:'atlas',journey:'study',journeys:'study',micro:'study','micro-view':'study',cross:'study',lab:'study',motion:'study',cinema:'study'})[path[0]]||path[0];const nav=(label,id)=>`<a class="nav-link" href="#/${id}"${group===id?` aria-current="${path.length===1&&path[0]===id?'page':'location'}"`:''}>${label}</a>`;return `<div class="header-inner"><a class="brand" href="#/home"><span class="brand-mark"><span></span></span><span><b>からだ大探検</b><small>まなびたね SCIENCE</small></span></a><nav aria-label="メインメニュー">${nav('ホーム','home')}${nav('図鑑','atlas')}${nav('コース','study')}${nav('ノート','review')}${nav('設定','settings')}</nav><span class="level-tag">Lv.${level()}</span></div>`;}
 // v0.4.3: conceptual magnification journeys. Independent illustrations, not one specimen or a calibrated scale.
 const microTracks={
  lung:{title:'肺の奥までのぞく',summary:'呼吸器から肺胞へ。血液が酸素を運ぶ仕組みを調べよう。',art:'assets/art/zoom-alveoli.webp',steps:[
@@ -870,10 +1548,113 @@ extraScaleTracks.push({"id":"blood-elements","title":"血液の中の役割分�
 const allScaleTracks=[...scaleTracks,...extraScaleTracks];
 const scaleTrack=id=>allScaleTracks.find(t=>t.id===id);
 function scaleStep(id,raw){const t=scaleTrack(id);if(!t||!/^\d$/.test(raw??''))return null;return t.steps[Number(raw)]||null;}
-function scaleCards(){return `<section class="kd-scale-gallery" aria-labelledby="scale-title"><h2 id="scale-title">好きな地点を自由にのぞく</h2><p>順番をとばしても大丈夫。観察記録は変更しません。</p><div class="micro-track-grid">${allScaleTracks.map(t=>`<a class="micro-track-card kd-scale-card" href="#/micro-view/${t.id}/0"><img src="${t.art}" alt="" loading="lazy" decoding="async"><div><span class="micro-kicker">${t.steps.length}つの観察地点 · 自由観察</span><h2>${rubyText(t.title)}</h2><p>${rubyText(t.goal)}</p><span class="micro-go">観察を始める →</span></div></a>`).join('')}</div></section>`;}
-function scalePage(id,raw){const t=scaleTrack(id);if(!t)return microGallery();const isEnd=raw==='finish',i=raw===undefined?0:Number(raw),st=scaleStep(id,raw===undefined?'0':raw);if(!isEnd&&!st)return section('MICRO EXPLORATION','観察地点が見つかりません','コースを選び直してね。')+A('ミクロ探検の一覧へ','micro','btn primary');const base='micro-view/'+id+'/',last=t.steps.length;const top=section('MICRO EXPLORATION / FREE VIEW',rubyText(t.title),rubyText(t.goal))+`<div class="actions micro-back">${A('← コース一覧へ','micro')}${A('精細観察室へ','precision')}</div><p class="kd-scale-note">別々の生成イラストで見方を切り替えます。同じ標本の連続拡大・実測倍率・写真ではありません。記録は変更しません。</p><nav class="kd-scale-stages" aria-label="観察地点を選ぶ">${t.steps.map((x,n)=>`<a href="#/${base+n}" class="kd-scale-stage ${n===i&&!isEnd?'current':''}" ${n===i&&!isEnd?'aria-current="step"':''}><img src="${x.path}" alt="" loading="lazy"><span><small>${n+1} / ${last}</small>${rubyText(x.label)}</span></a>`).join('')}<a class="kd-scale-stage kd-scale-finish-link ${isEnd?'current':''}" href="#/${base}finish" ${isEnd?'aria-current="step"':''}><span>まとめ<br>考えてみる</span></a></nav>`;
-if(isEnd)return top+`<section class="panel kd-scale-finish"><h2>つながりを説明しよう</h2><div class="kd-scale-recap">${t.steps.map(x=>`<figure><img src="${x.path}" alt="${esc(x.title)}"><figcaption>${rubyText(x.title)}</figcaption></figure>`).join('')}</div><p class="kd-big-question">${rubyText(t.question)}</p><details class="kd-reveal"><summary>考えたあとに答えを確かめる</summary><p>${rubyText(t.answer)}</p></details><div class="actions">${A(t.follow[1],t.follow[0],'btn primary')}${A('最初から観察する',base+'0')}${A('ほかのコースを選ぶ','micro')}</div>${sourceLinks(t.sources)}</section>`;
-return top+`<section class="panel micro-detail kd-scale-detail"><div class="micro-counter"><span>観察 ${i+1} / ${last} · ${rubyText(st.label)}</span></div><h2>${rubyText(st.title)}</h2><div class="micro-observe"><figure><img class="kd-scale-art" src="${st.path}" alt="${esc(st.title)}の生成イラスト"><p class="kd-scale-fallback" hidden>画像を読み込めません。右または下の説明を確認してください。</p><figcaption>生成イラスト · 色・形・縮尺は模式表現</figcaption></figure><div class="micro-explain"><h3>ここに注目！</h3><p>${rubyText(st.note)}</p><div class="actions">${B('絵を拡大する','inspect','scale:'+id+':'+i,'primary')}${B('説明を読み上げる','scale-read',id+'|'+i)}${st.organ==='cell-mito'?A('精細観察カードへ','observe/mito'):id==='liver'&&i===2?A('精細観察カードへ','observe/liver'):id==='pancreas'&&i===2?A('精細観察カードへ','observe/islet'):id==='blood-elements'&&i===2?A('精細観察カードへ','observe/blood-cells'):''}${A('図鑑で詳しく調べる','atlas/'+st.organ)}</div><p class="fine">図鑑など別の学習に進むと通常の観察記録が更新されることがあります。</p>${sourceLinks(t.sources)}</div></div><div class="micro-next">${i>0?A('← 前の地点',base+(i-1)):''}${A(i===last-1?'まとめを考える →':'次の地点へ →',base+(i===last-1?'finish':i+1),'btn primary')}</div></section>`;}
+// RC35: free-view discoveries and practice are deliberately separate from persistent guided micro records.
+const microExpeditionQuestions={
+ "kidney": [
+  [
+   "ろ過された液はすべて尿になる",
+   "必要な水や物質の多くは血液へ戻る"
+  ],
+  1,
+  "尿細管の働きを思い出そう。"
+ ],
+ "blood": [
+  [
+   "心臓は血液を送り出し、赤血球は酸素を運ぶ",
+   "心臓が酸素を運び、赤血球が血液を送り出す"
+  ],
+  0,
+  "ポンプの役割と運ぶ役割を分けて考えよう。"
+ ],
+ "nerve": [
+  [
+   "神経伝達物質が受け手の受容体に作用する",
+   "神経細胞そのものがすき間を移動する"
+  ],
+  0,
+  "化学シナプスで放出されるものを思い出そう。"
+ ],
+ "bone": [
+  [
+   "骨の中はすべて同じ密な組織でできている",
+   "密な部分や網目状の部分がある"
+  ],
+  1,
+  "骨の断面を見くらべよう。"
+ ],
+ "digestion": [
+  [
+   "胃は消化を進め、小腸では消化と養分の吸収が進む",
+   "胃だけで養分の吸収がすべて終わる"
+  ],
+  0,
+  "小腸の柔毛にはどんな働きがあったかな？"
+ ],
+ "cell": [
+  [
+   "核はATP産生、ミトコンドリアは主な遺伝情報を保つ",
+   "核は主な遺伝情報を保ち、ミトコンドリアはATP産生に関わる"
+  ],
+  1,
+  "核にあるDNAと、ミトコンドリアのひだを思い出そう。"
+ ],
+ "liver": [
+  [
+   "血液は中心静脈へ、胆汁は周辺の胆管へ向かう",
+   "血液も胆汁も同じ管で中心静脈に集まる"
+  ],
+  0,
+  "血液と胆汁の道は別々だったね。"
+ ],
+ "pancreas": [
+  [
+   "すい液もホルモンもすい管を通る",
+   "すい液は導管へ、ランゲルハンス島のホルモンは血液へ"
+  ],
+  1,
+  "すい臓には異なる二つの働きがあるよ。"
+ ],
+ "blood-elements": [
+  [
+   "赤血球は酸素運搬、白血球は防御、血小板は止血に関わる",
+   "赤血球は止血、白血球は酸素運搬、血小板は消化を担当する"
+  ],
+  0,
+  "血液の成分を一つずつ思い出そう。"
+ ]
+};
+const microExpeditionFound=new Map(),microExpeditionAnswers=new Map();
+function microExpeditionCount(id){const t=scaleTrack(id),set=microExpeditionFound.get(id);return t?t.steps.filter((_,i)=>set?.has(i)).length:0;}
+function microExpeditionNext(id){const t=scaleTrack(id);return t?t.steps.findIndex((_,i)=>!microExpeditionFound.get(id)?.has(i)):-1;}
+function microExpeditionTotals(){return {tracks:allScaleTracks.length,locations:allScaleTracks.reduce((n,t)=>n+t.steps.length,0),found:allScaleTracks.reduce((n,t)=>n+microExpeditionCount(t.id),0),complete:allScaleTracks.filter(t=>microExpeditionCount(t.id)===t.steps.length).length};}
+function microExpeditionProgress(t){const n=microExpeditionCount(t.id);return `<div class="kd-expedition-progress"><strong role="status" data-expedition-count>発見 ${n} / ${t.steps.length} 地点</strong><progress value="${n}" max="${t.steps.length}" aria-label="このコースの発見数"></progress><small>このタブ内の記録</small></div>`;}
+function microExpeditionOverview(){
+ const s=microExpeditionTotals();
+ return `<section class="panel kd-expedition-overview"><h2>ミクロ探検パスポート</h2><p data-expedition-total>発見 ${s.found} / ${s.locations} 地点 · ${s.complete} / ${s.tracks} コース達成</p><progress value="${s.found}" max="${s.locations}" aria-label="ミクロ自由観察の発見数"></progress><p class="fine">各画像で「発見する」を押して集めよう。自由観察の発見はこのタブ内の記録で、従来の3つの記録付きコースとは別です。</p>${A('ミクロ自由観察へ','micro','btn primary')}</section>`;
+}
+function microExpeditionDiscoverPanel(t,i){
+ const st=t.steps[i],found=microExpeditionFound.get(t.id)?.has(i);
+ return `<section class="kd-expedition-discover ${found?'is-found':''}"><h3>${found?'✓ 発見した地点':'この地点で発見しよう'}</h3><p>${found?rubyText(st.note):'絵の形や、説明に出てくる働きに注目してみよう。'}</p>${B(found?'発見済み':'この地点を発見する','expedition-discover',t.id+'|'+i,'primary',found?'disabled':'')}</section>`;
+}
+function microExpeditionCompare(t,i){if(i===0)return '';const prev=t.steps[i-1],cur=t.steps[i];return `<section class="panel kd-expedition-compare"><h2>視点の変化を見くらべよう</h2><div class="kd-expedition-compare-grid">${[prev,cur].map((st,j)=>`<figure><img src="${esc(st.path)}" alt="" loading="lazy"><figcaption><strong>${j?'今回の視点':'前の視点'}</strong><br>${rubyText(st.label)}：${rubyText(st.title)}</figcaption></figure>`).join('')}</div><p class="fine">別々の参考イラストです。倍率・大きさ・同じ標本の連続拡大を示す比較ではありません。</p></section>`;}
+function microExpeditionRecap(t){
+ const n=microExpeditionCount(t.id),next=microExpeditionNext(t.id),q=microExpeditionQuestions[t.id],choice=microExpeditionAnswers.get(t.id);
+ return `<section class="panel kd-expedition-recap"><h2>発見した地点を振り返る</h2><p>発見 ${n} / ${t.steps.length} 地点</p><div class="kd-expedition-recap-grid">${t.steps.map((st,i)=>`<a class="kd-expedition-recap-card" href="#/micro-view/${t.id}/${i}"><img src="${esc(st.path)}" alt="" loading="lazy"><strong>${rubyText(st.title)}</strong><span>${microExpeditionFound.get(t.id)?.has(i)?'✓ 発見した':'未発見 · 観察へ'} →</span></a>`).join('')}</div>${next>=0?A('まだ発見していない地点へ','micro-view/'+t.id+'/'+next,'btn primary'):q?`<div class="kd-expedition-quiz"><h3>発見を確認クイズにしよう</h3><p>${rubyText(t.question)}</p><div class="actions" role="group" aria-label="答えを選ぶ">${q[0].map((s,i)=>B(rubyText(s),'expedition-quiz',t.id+'|'+i,choice===i?'primary':'',`aria-pressed="${choice===i}"`)).join('')}</div><div role="status" class="kd-expedition-feedback">${choice===undefined?'':`<strong>${choice===q[1]?'そのとおり！':'もう一度考えよう。'}</strong><p>${rubyText(choice===q[1]?t.answer:q[2])}</p>`}</div></div>`:''}<p class="fine">発見とクイズはこのタブ内だけの練習です。再読み込みで初期化されます。</p></section>`;
+}
+function microExpeditionAction(a,v){
+ if(typeof v!=='string')return false;
+ const m=/^([a-z-]+)\|([0-9])$/.exec(v);if(!m)return false;const [,id,raw]=m,n=Number(raw),t=scaleTrack(id);if(!t)return false;
+ const route=main.dataset.route;
+ if(a==='expedition-discover'&&n<t.steps.length&&(route==='micro-view/'+id+'/'+n||(n===0&&route==='micro-view/'+id))){
+  let found=microExpeditionFound.get(id);if(!found){found=new Set();microExpeditionFound.set(id,found);}if(found.has(n))return false;found.add(n);return true;
+ }
+ if(a==='expedition-quiz'&&route==='micro-view/'+id+'/finish'&&microExpeditionCount(id)===t.steps.length&&[0,1].includes(n)&&Object.hasOwn(microExpeditionQuestions,id)){microExpeditionAnswers.set(id,n);return true;}
+ return false;
+}
+function scaleCards(){return `<section class="kd-scale-gallery" aria-labelledby="scale-title"><h2 id="scale-title">好きな地点を自由にのぞく</h2><p>順番をとばしても大丈夫。観察記録は変更しません。</p>${microExpeditionOverview()}<div class="micro-track-grid">${allScaleTracks.map(t=>`<a class="micro-track-card kd-scale-card" href="#/micro-view/${t.id}/${microExpeditionNext(t.id)<0?'finish':microExpeditionNext(t.id)}"><img src="${t.art}" alt="" loading="lazy" decoding="async"><div><span class="micro-kicker">${microExpeditionCount(t.id)} / ${t.steps.length} 地点発見 · 自由観察</span><h2>${rubyText(t.title)}</h2><p>${rubyText(t.goal)}</p><span class="micro-go">${microExpeditionCount(t.id)===t.steps.length?'発見を振り返る':microExpeditionCount(t.id)>0?'つづきから発見する':'観察を始める'} →</span></div></a>`).join('')}</div></section>`;}
+function scalePage(id,raw){const t=scaleTrack(id);if(!t)return microGallery();const isEnd=raw==='finish',i=raw===undefined?0:Number(raw),st=scaleStep(id,raw===undefined?'0':raw);if(!isEnd&&!st)return section('MICRO EXPLORATION','観察地点が見つかりません','コースを選び直してね。')+A('ミクロ探検の一覧へ','micro','btn primary');const base='micro-view/'+id+'/',last=t.steps.length;const top=section('MICRO EXPLORATION / FREE VIEW',rubyText(t.title),rubyText(t.goal))+`<div class="actions micro-back">${A('← コース一覧へ','micro')}${A('精細観察室へ','precision')}</div><p class="kd-scale-note">別々の生成イラストで見方を切り替えます。同じ標本の連続拡大・実測倍率・写真ではありません。学習記録は変更しません。</p>${microExpeditionProgress(t)}<nav class="kd-scale-stages" aria-label="観察地点を選ぶ">${t.steps.map((x,n)=>`<a href="#/${base+n}" class="kd-scale-stage ${n===i&&!isEnd?'current':''}" ${n===i&&!isEnd?'aria-current="step"':''}><img src="${x.path}" alt="" loading="lazy"><span><small>${n+1} / ${last}</small>${rubyText(x.label)}${microExpeditionFound.get(id)?.has(n)?' · ✓':''}</span></a>`).join('')}<a class="kd-scale-stage kd-scale-finish-link ${isEnd?'current':''}" href="#/${base}finish" ${isEnd?'aria-current="step"':''}><span>まとめ<br>考えてみる</span></a></nav>`;
+if(isEnd)return top+`<section class="panel kd-scale-finish"><h2>つながりを説明しよう</h2><div class="kd-scale-recap">${t.steps.map(x=>`<figure><img src="${x.path}" alt="${esc(x.title)}"><figcaption>${rubyText(x.title)}</figcaption></figure>`).join('')}</div><p class="kd-big-question">${rubyText(t.question)}</p><details class="kd-reveal"><summary>考えたあとに答えを確かめる</summary><p>${rubyText(t.answer)}</p></details><div class="actions">${A(t.follow[1],t.follow[0],'btn primary')}${A('最初から観察する',base+'0')}${A('ほかのコースを選ぶ','micro')}</div>${sourceLinks(t.sources)}</section>${microExpeditionRecap(t)}`;
+return top+`<section class="panel micro-detail kd-scale-detail"><div class="micro-counter"><span>観察 ${i+1} / ${last} · ${rubyText(st.label)}</span></div><h2>${rubyText(st.title)}</h2><div class="micro-observe"><figure><img class="kd-scale-art" src="${st.path}" alt="${esc(st.title)}の生成イラスト"><p class="kd-scale-fallback" hidden>画像を読み込めません。右または下の説明を確認してください。</p><figcaption>生成イラスト · 色・形・縮尺は模式表現</figcaption></figure><div class="micro-explain"><h3>ここに注目！</h3><p>${rubyText(st.note)}</p>${microExpeditionDiscoverPanel(t,i)}<div class="actions">${B('絵を拡大する','inspect','scale:'+id+':'+i,'primary')}${B('説明を読み上げる','scale-read',id+'|'+i)}${st.organ==='cell-mito'?A('精細観察カードへ','observe/mito'):id==='liver'&&i===2?A('精細観察カードへ','observe/liver'):id==='pancreas'&&i===2?A('精細観察カードへ','observe/islet'):id==='blood-elements'&&i===2?A('精細観察カードへ','observe/blood-cells'):''}${A('図鑑で詳しく調べる','atlas/'+st.organ)}</div><p class="fine">図鑑など別の学習に進むと通常の観察記録が更新されることがあります。</p>${sourceLinks(t.sources)}</div></div><div class="micro-next">${i>0?A('← 前の地点',base+(i-1)):''}${A(i===last-1?'まとめを考える →':'次の地点へ →',base+(i===last-1?'finish':i+1),'btn primary')}</div></section>${microExpeditionCompare(t,i)}`;}
 
 const microCount=id=>data.microProgress?.[id]??0;
 function microGallery(){return section('08 / MICRO EXPLORATION','ミクロの世界へ出発','からだ全体から器官・組織・細胞へ、視点を変えながら観察しよう。')+`<p class="fine micro-scale-note">別々の生成イラストで視点を切り替えます。実測倍率・同じ標本の拡大写真ではありません。</p><div class="micro-track-grid">${Object.entries(microTracks).map(([id,t])=>`<a class="micro-track-card" href="#/micro/${id}" data-micro-track="${id}"><img src="${t.art}" alt="" loading="lazy" decoding="async"><div><span class="micro-kicker">4つの観察地点 · ${microCount(id)}/4</span><h2>${rubyText(t.title)}</h2><p>${rubyText(t.summary)}</p><progress value="${microCount(id)}" max="4" aria-label="${esc(t.title)}の観察進捗"></progress><span class="micro-go">${microCount(id)===4?'振り返る':microCount(id)>0?'つづきから':'観察を始める'} →</span></div></a>`).join('')}</div><div class="actions">${A('精細原画を見比べる','precision')}${A('発見コレクションを見る','collection')}${A('ホームへ','home')}</div>${scaleCards()}`;}
@@ -882,12 +1663,379 @@ function microPage(id,raw){if(!Object.hasOwn(microTracks,id))return microGallery
  const st=t.steps[i],o=org(st.organ);return top+`<section class="panel micro-detail"><div class="micro-counter"><span>観察 ${i+1} / ${last} · ${rubyText(st.label)}</span><progress max="4" value="${done}" aria-label="観察済みの地点"></progress></div><h2>${rubyText(st.title)}</h2><div class="micro-observe"><figure><img src="${st.path}" alt="${esc(st.title)}の生成イラスト" decoding="async"><figcaption>生成イラスト · 同一標本の拡大ではありません</figcaption></figure><div class="micro-explain"><h3>ここに注目！</h3><p>${rubyText(st.note)}</p>${st.map?'':`<p>${rubyText(o.levels[level()-1])}</p>`}<div class="actions">${B('説明を読み上げる','micro-read',id+'|'+i)}${st.precision?B('原画を拡大する','inspect-micro',st.precision):st.map?A('人体マップで位置を見る','map/'+st.map):B('器官を拡大する','inspect',st.organ)}${A('図鑑で調べる','atlas/'+st.organ)}</div>${sourceLinks([...new Set([...o.sourceIds,...(st.precision?[hiResArt[st.precision].sourceId]:[]),...(id==='muscle'&&i===2?['EXFLOW']:[])])])}</div></div><div class="micro-next">${i>0?A('← 前の地点へ','micro/'+id+'/'+(i-1)):''}${B(i===last-1?'観察を記録して振り返る →':'観察を記録して次へ →','micro-confirm',id+'|'+i,'primary')}</div><p class="fine">目で見た特徴を記録しよう。図の縮尺や色は説明用です。</p></section>`;}
 function microAction(a,v){const [id,idx]=v.split('|');if(!Object.hasOwn(microTracks,id)||!/^\d$/.test(idx))return;const i=Number(idx),t=microTracks[id],done=microCount(id);if(i>=t.steps.length||i>done)return;const st=t.steps[i];if(a==='micro-read'){speak(st.title+'。'+st.note+'。'+org(st.organ).levels[level()-1]);return;}if(a!=='micro-confirm')return;if(i===done){data.microProgress??={};data.microProgress[id]=i+1;if(!data.viewedIds.includes(st.organ))data.viewedIds.push(st.organ);persist();}const target='/micro/'+id+'/'+(i+1);if(location.hash==='#'+target)render();else location.hash=target;say('観察地点を記録しました。');}
 let collectionFilter='all',collectionSystem='all';
-function collectionPage(){const observed=new Set(data.viewedIds.filter(id=>org(id))),all=D.organs,items=all.filter(o=>(collectionSystem==='all'||o.system===collectionSystem)&&(collectionFilter==='all'||(collectionFilter==='seen')===observed.has(o.id)));return section('09 / DISCOVERY COLLECTION','発見コレクション','調べた器官を振り返ろう。まだ見ていない器官も自由に開けるよ。')+`<section class="panel collection-summary"><div><h2>${observed.size} / ${all.length} 項目を観察</h2><p>ミクロ探検 ${Object.keys(microTracks).filter(k=>microCount(k)===4).length} / 3 コース完了</p><progress value="${observed.size}" max="${all.length}" aria-label="図鑑観察の進捗"></progress></div>${A('ミクロ探検に出発する','micro','btn primary')}</section><div class="collection-filter" role="group" aria-label="観察状態">${[['all','すべて'],['seen','観察した'],['new','まだ観察していない']].map(([v,n])=>B(n,'collection-filter',v,collectionFilter===v?'selected':'',`aria-pressed="${collectionFilter===v}"`)).join('')}</div><details class="collection-system-filter" ${collectionSystem!=='all'?'open':''}><summary>系統でしぼる：${esc(D.systems[collectionSystem])}</summary>${layers(collectionSystem,'collection-system')}</details><p role="status">${items.length} 項目</p><div class="collection-grid">${items.map(o=>`<a class="collection-card ${observed.has(o.id)?'collected':''}" href="#/atlas/${o.id}" data-collection-id="${o.id}"><img src="${esc(organArtPaths[o.id])}" alt="" loading="lazy" decoding="async"><div><span class="collection-status">${observed.has(o.id)?'✓ 観察した':'未観察'}</span><h3>${name(o)}</h3><span class="micro-go">図鑑を開く →</span></div></a>`).join('')}</div>${items.length?'':'<div class="panel"><p>この条件に当てはまる項目はありません。</p>'+B('すべて表示する','collection-clear')+'</div>'}<p class="fine">観察済みは既存の図鑑・人体マップ・探検・ミクロ探検の閲覧記録です。理解度や成績を示すものではありません。</p><div class="actions">${A('探検ノートへ','review')}${A('ホームへ','home')}</div>`;}
+// RC32: derive tab-only discoveries separately from persistent viewing records.
+function collectionDiscoverySummary(){
+ const targets=new Map();let total=0,found=0,complete=0,eligible=0;
+ const unfinished=[];
+ for(const o of D.organs){
+  const choices=atlasDiscoveryTargets(o);if(!choices.length)continue;eligible++;total+=choices.length;
+  const set=atlasDiscoveries.get(o.id)||new Set(),hits=choices.filter(t=>set.has(t.id));
+  found+=hits.length;if(hits.length===choices.length)complete++;else unfinished.push({o,remaining:choices.length-hits.length,started:hits.length>0});
+  for(const t of hits){if(!targets.has(t.id))targets.set(t.id,{organ:t,from:[]});targets.get(t.id).from.push(o);}
+ }
+ const next=unfinished.find(x=>x.started)||unfinished.find(x=>!data.viewedIds.includes(x.o.id))||unfinished[0]||null;
+ return {total,found,complete,eligible,targets:[...targets.values()],next};
+}
+function collectionDiscoveryPanel(){
+ const s=collectionDiscoverySummary();
+ return `<section class="panel kd-collection-discovery" aria-label="このタブの発見"><h2>つながり発見ギャラリー</h2><p class="fine">関連テーマのカードを開いて集めよう。同じ器官はギャラリーに1回だけ表示します。発見はこのタブ内だけの記録です。</p><div class="kd-collection-metrics"><div><strong data-discovery-unique>${s.targets.length}</strong><span>見つけた器官</span></div><div><strong data-discovery-links>${s.found} / ${s.total}</strong><span>開いた関連カード</span></div><div><strong data-discovery-complete>${s.complete} / ${s.eligible}</strong><span>すべて発見したテーマ</span></div></div><progress value="${s.found}" max="${s.total||1}" aria-label="このタブで開いた関連カード"></progress>${s.next?`<a class="kd-collection-next" href="#/atlas/${esc(s.next.o.id)}"><img src="${esc(organArtPaths[s.next.o.id])}" alt="" width="88" height="88" loading="lazy"><span><strong>${s.next.started?'発見のつづきへ':'次の発見に出発'}</strong><span>${name(s.next.o)} · あと${s.next.remaining}枚 →</span></span></a>`:'<p>すべての関連カードを発見したね！</p>'}${s.targets.length?`<div class="kd-collection-discovery-grid">${s.targets.map(({organ:t,from})=>`<a class="kd-collection-found" href="#/atlas/${esc(t.id)}" data-discovered-id="${esc(t.id)}"><img src="${esc(organArtPaths[t.id])}" alt="" width="100" height="100" loading="lazy"><strong>${name(t)}</strong><small>${from.map(o=>name(o)).join('・')}から発見</small></a>`).join('')}</div>`:'<p class="fine">まだ発見カードはありません。上の器官の図鑑から始めよう。</p>'}</section>`;
+}
+function collectionSystemSummary(observed){
+ const rows=Object.entries(D.systems).filter(([id])=>id!=='all').map(([id,label])=>{const items=D.organs.filter(o=>o.system===id);return {id,label,total:items.length,seen:items.filter(o=>observed.has(o.id)).length,cover:items[0]};}).filter(r=>r.total);
+ return `<section class="panel kd-collection-systems" aria-label="系統別の観察"><h2>どの系統を観察した？</h2><p class="fine">観察済みの項目数です。カードを選ぶと下の図鑑一覧をしぼれます。</p><div class="kd-collection-system-grid">${rows.map(r=>`<button class="kd-collection-system-card" type="button" data-act="collection-jump-system" data-val="${esc(r.id)}" aria-pressed="${collectionSystem===r.id}"><img src="${esc(organArtPaths[r.cover.id])}" alt="" width="64" height="64" loading="lazy"><span><strong>${rubyText(r.label)}</strong><span>${r.seen} / ${r.total} 項目</span><progress value="${r.seen}" max="${r.total}" aria-label="${esc(r.label)}の観察数"></progress></span></button>`).join('')}</div></section>`;
+}
+function collectionPage(){const observed=new Set(data.viewedIds.filter(id=>org(id))),all=D.organs,items=all.filter(o=>(collectionSystem==='all'||o.system===collectionSystem)&&(collectionFilter==='all'||(collectionFilter==='seen')===observed.has(o.id)));return section('09 / DISCOVERY COLLECTION','発見コレクション','調べた器官を振り返ろう。まだ見ていない器官も自由に開けるよ。')+`<section class="panel collection-summary"><div><h2>${observed.size} / ${all.length} 項目を観察</h2><p>ミクロ探検 ${Object.keys(microTracks).filter(k=>microCount(k)===4).length} / 3 コース完了</p><progress value="${observed.size}" max="${all.length}" aria-label="図鑑観察の進捗"></progress></div>${A('ミクロ探検に出発する','micro','btn primary')}</section>${learnerRecordScopePanel()}${collectionDiscoveryPanel()}${scanCollectionPanel()}${microExpeditionOverview()}${bodyStoryOverview()}${collectionSystemSummary(observed)}<h2 id="kd-collection-results" tabindex="-1">図鑑の観察一覧</h2><div class="collection-filter" role="group" aria-label="観察状態">${[['all','すべて'],['seen','観察した'],['new','まだ観察していない']].map(([v,n])=>B(n,'collection-filter',v,collectionFilter===v?'selected':'',`aria-pressed="${collectionFilter===v}"`)).join('')}</div><details class="collection-system-filter" ${collectionSystem!=='all'?'open':''}><summary>系統でしぼる：${esc(D.systems[collectionSystem])}</summary>${layers(collectionSystem,'collection-system')}</details><p role="status">${items.length} 項目</p><div class="collection-grid">${items.map(o=>`<a class="collection-card ${observed.has(o.id)?'collected':''}" href="#/atlas/${o.id}" data-collection-id="${o.id}"><img src="${esc(organArtPaths[o.id])}" alt="" loading="lazy" decoding="async"><div><span class="collection-status">${observed.has(o.id)?'✓ 観察した':'未観察'}</span><h3>${name(o)}</h3><span class="micro-go">図鑑を開く →</span></div></a>`).join('')}</div>${items.length?'':'<div class="panel"><p>この条件に当てはまる項目はありません。</p>'+B('すべて表示する','collection-clear')+'</div>'}<p class="fine">観察済みは既存の図鑑・人体マップ・探検・ミクロ探検の閲覧記録です。理解度や成績を示すものではありません。</p><div class="actions">${A('探検ノートへ','review')}${A('ホームへ','home')}</div>`;}
 
 
 // v0.4.4: cross-system missions; no scoring changes to the original question bank.
 const crossState=id=>data.crossProgress?.[id]||{index:0,answers:[]};
-function crossGallery(){return section('10 / BODY CONNECTIONS','器官のつながりを解き明かす','身近なふしぎを、予想して、観察して、説明しよう。')+`<div class="micro-track-grid cross-gallery">${Object.entries(D.crossMissions).map(([id,m])=>{const p=crossState(id),done=p.index===m.steps.length;return `<a class="micro-track-card cross-track-card" data-cross-track="${id}" href="#/cross/${id}"><img src="${id==='run'?'assets/art/exercise-muscle-capillaries.webp':organArtPaths[m.cover]}" alt="" loading="lazy" decoding="async"><div><span class="micro-kicker">3つの問い · ${p.index}/3${done?' ✓ 完了':''}</span><h2>${rubyText(m.title)}</h2><p>${rubyText(m.summary)}</p><progress value="${p.index}" max="3" aria-label="ミッションの進捗"></progress><span class="micro-go">${done?'振り返る':p.answers.length?'つづきから':'なぞに挑戦する'} →</span></div></a>`;}).join('')}</div><div class="actions">${A('ホームへ','home')}${A('発見コレクションを見る','collection')}</div><p class="fine">体の一般的な仕組みを学ぶ教材です。個人の体調、運動能力、病気を判断するものではありません。</p>`;}
+// RC36: story evidence missions; all progress is tab-local and separate from the saved cross missions.
+const bodyStoryCases=[
+ {
+  "id": "lunch",
+  "title": "給食から体育へ",
+  "art": "assets/art/exercise-muscle-capillaries.webp",
+  "intro": "給食を食べた日の体育。走る筋肉はどんな器官に支えられている？ からだの中の3つの場面を調べよう。",
+  "sources": [
+   "DIG",
+   "CIRC",
+   "RESP",
+   "EXFLOW",
+   "EXVENT"
+  ],
+  "reflection": "ごはんのデンプンからできたブドウ糖と、空気から取り入れた酸素は、どんな道を通って筋肉に届く？",
+  "summary": "消化・吸収で得た養分と呼吸で取り込んだ酸素は血液で運ばれ、筋肉の細胞の活動を支える。",
+  "follow": [
+   [
+    "body-flow",
+    "酸素と養分の連動モデル"
+   ],
+   [
+    "lab/exercise",
+    "運動時の器官の働きを比べる"
+   ]
+  ],
+  "steps": [
+   {
+    "title": "給食のゆくえ",
+    "scene": "ごはんに含まれるデンプンの道を追うよ。食べ物のかたまりと吸収された養分は同じではない。",
+    "evidence": [
+     [
+      "小腸",
+      "assets/art/zoom-villi.webp",
+      "消化されてできたブドウ糖などが小腸から血液へ入る。"
+     ],
+     [
+      "肝臓",
+      "assets/art/digest-liver.webp",
+      "小腸から門脈を通って運ばれたブドウ糖は肝臓で処理され、蓄えられたり血液へ供給されたりする。"
+     ]
+    ],
+    "prompt": "小腸で吸収されたブドウ糖の代表的な道は？",
+    "choices": [
+     "血液で肝臓へ、さらに血液循環で全身へ",
+     "食べ物のかたまりのまま筋肉へ",
+     "気管を通って肺へ"
+    ],
+    "correct": 0,
+    "hint": "食べ物の通り道から、吸収された物質の通り道へ切り替わる場所を考えよう。",
+    "explain": "小腸で吸収されたブドウ糖は門脈を通って肝臓へ。肝臓から血液に供給された養分は循環で全身へ運ばれる。"
+   },
+   {
+    "title": "肺と心臓の協力",
+    "scene": "体育で走るとき、筋肉への酸素の供給にも注目しよう。",
+    "evidence": [
+     [
+      "肺胞",
+      "assets/art/zoom-alveoli.webp",
+      "肺胞で酸素が空気から血液へ移る。"
+     ],
+     [
+      "心臓",
+      "assets/art/zoom-heart.webp",
+      "心臓は肺と全身に血液を送る。"
+     ]
+    ],
+    "prompt": "肺で取り入れた酸素は、何によって全身に運ばれる？",
+    "choices": [
+     "骨だけ",
+     "血液の流れ",
+     "食道を流れる食べ物"
+    ],
+    "correct": 1,
+    "hint": "心臓が送り出すものを思い出そう。",
+    "explain": "酸素の多くは赤血球に結合し、血液の循環で全身へ運ばれる。"
+   },
+   {
+    "title": "筋肉が動く力",
+    "scene": "酸素と養分の道が筋肉の組織につながる。最後に、細胞で何が起きるかを考えよう。",
+    "evidence": [
+     [
+      "毛細血管",
+      "assets/art/exercise-muscle-capillaries.webp",
+      "組織に酸素や養分が渡され、二酸化炭素などが血液へ移る。"
+     ],
+     [
+      "筋肉の内部",
+      "assets/art/zoom-muscle.webp",
+      "筋線維の中の仕組みがATPを使って力を生み出す。"
+     ]
+    ],
+    "prompt": "筋肉・肺・心臓・消化器の協力を説明するなら？",
+    "choices": [
+     "筋肉が食べ物をそのまま消化する",
+     "心臓が空気を直接筋肉へ送る",
+     "消化と呼吸で得た養分や酸素を血液で届け、細胞の活動を支える"
+    ],
+    "correct": 2,
+    "hint": "筋肉に届く物質と、それを届ける道を組み合わせよう。",
+    "explain": "細胞は養分からエネルギーを取り出す。酸素を使う代謝などがATPの産生を支え、筋肉の活動につながる。"
+   }
+  ]
+ },
+ {
+  "id": "catch",
+  "title": "ボールをキャッチ",
+  "art": "assets/art/elbow-flex.webp",
+  "intro": "飛んできたボールを見て、腕を動かして受け取る。目・神経・脳・筋肉・骨の協力を探ろう。",
+  "sources": [
+   "SENSE",
+   "NERVOUS",
+   "REFLEX",
+   "MOVEMENT",
+   "MUSCLE"
+  ],
+  "reflection": "ボールを見て手を伸ばすまでに、感覚器・脳・運動神経・筋肉はどんな役割を分担した？",
+  "summary": "感覚器からの情報を脳などが処理し、運動神経を介して筋肉へ指令を伝える。筋肉と骨・関節の協力で体が動く。",
+  "follow": [
+   [
+    "journey/nerve",
+    "神経信号の旅"
+   ],
+   [
+    "lab/elbow",
+    "ひじを動かす実験"
+   ]
+  ],
+  "steps": [
+   {
+    "title": "ボールを見つける",
+    "scene": "ボールが近づく。まず、光を受け取って情報を伝える仕組みを調べよう。",
+    "evidence": [
+     [
+      "目",
+      "assets/art/atlas-sense-eye.webp",
+      "網膜は光を受け取り、神経を通じて伝わる信号につなげる。"
+     ],
+     [
+      "脳",
+      "assets/art/atlas-nerve-brain.webp",
+      "脳は目などからの情報を処理し、行動に関わる。"
+     ]
+    ],
+    "prompt": "ボールを見て位置を判断する働きの説明は？",
+    "choices": [
+     "筋肉が光を受け取って判断する",
+     "骨の中だけで情報を処理する",
+     "目で受け取った情報を神経が伝え、脳などが処理する"
+    ],
+    "correct": 2,
+    "hint": "情報を受け取る場所と処理する場所を区別しよう。",
+    "explain": "網膜からの信号は視神経などを通り、脳で処理される。"
+   },
+   {
+    "title": "腕への指令",
+    "scene": "ボールの位置をもとに腕を動かす。神経の情報伝達に注目しよう。",
+    "evidence": [
+     [
+      "神経細胞",
+      "assets/art/atlas-nerve-neuron.webp",
+      "神経細胞は信号を受け取り、別の細胞へ伝える。"
+     ],
+     [
+      "シナプス",
+      "assets/art/zoom-synapse.webp",
+      "化学シナプスでは神経伝達物質が受け手の細胞に作用する。"
+     ]
+    ],
+    "prompt": "脳などから筋肉へ運動の指令を伝えるのは？",
+    "choices": [
+     "運動神経",
+     "小腸",
+     "赤血球"
+    ],
+    "correct": 0,
+    "hint": "感覚の情報を中枢へ送る道と、筋肉へ指令を送る道は役割が違うよ。",
+    "explain": "自分の意思で動くとき、脳からの指令は脊髄などを経由し、運動神経を介して筋肉に伝わる。"
+   },
+   {
+    "title": "手を伸ばして受け取る",
+    "scene": "腕の筋肉や関節が協力する。ひじの曲げ伸ばしを例に、動く仕組みを説明しよう。",
+    "evidence": [
+     [
+      "腕の筋肉",
+      "assets/art/atlas-muscle-biceps.webp",
+      "骨格筋は収縮して腱を介し骨に力を伝える。"
+     ],
+     [
+      "ひじの関節",
+      "assets/art/atlas-bone-elbow.webp",
+      "関節は骨と骨のつながりで、動きに関わる。"
+     ]
+    ],
+    "prompt": "腕を曲げたり伸ばしたりできる理由は？",
+    "choices": [
+     "骨が自分で伸び縮みしているから",
+     "筋肉が収縮し、骨や関節と協力するから",
+     "血液が骨に変化するから"
+    ],
+    "correct": 1,
+    "hint": "筋肉は縮んで骨を引く力を生み出すよ。",
+    "explain": "上腕二頭筋や上腕三頭筋などが協力し、腱から骨へ力が伝わって関節が動く。"
+   }
+  ]
+ },
+ {
+  "id": "defense",
+  "title": "すり傷を守る体",
+  "art": "assets/art/zoom-blood-cells.webp",
+  "intro": "すり傷の場面を教材に、皮膚・血液・免疫の働きを調べる。これは一般的な体の仕組みを学ぶ物語だよ。",
+  "sources": [
+   "INNATE",
+   "ANAT",
+   "BLOOD18"
+  ],
+  "reflection": "皮膚、血小板、白血球にはそれぞれどんな役割がある？",
+  "summary": "皮膚は外からの侵入を防ぐ働きを持ち、血小板や凝固反応は止血に関わり、白血球などが防御に関わる。これらの反応は重なりながら進む。",
+  "follow": [
+   [
+    "blood-process/hemostasis",
+    "止血の模式モデル"
+   ],
+   [
+    "blood-process/phagocytosis",
+    "好中球の働き"
+   ]
+  ],
+  "steps": [
+   {
+    "title": "体の境界を調べる",
+    "scene": "皮膚はふだん、体の外側と内側の境界として働く。",
+    "evidence": [
+     [
+      "皮膚",
+      "assets/art/atlas-sense-touch.webp",
+      "皮膚は外界から体を守る障壁の一つ。"
+     ],
+     [
+      "免疫の細胞",
+      "assets/art/atlas-immune-macrophage.webp",
+      "免疫の細胞には異物などを処理する働きがある。"
+     ]
+    ],
+    "prompt": "皮膚の働きの一つは？",
+    "choices": [
+     "外からの侵入を防ぐ障壁になる",
+     "すべての血液をつくる",
+     "食べ物を胃へ運ぶ"
+    ],
+    "correct": 0,
+    "hint": "体の外側をおおう境界に注目しよう。",
+    "explain": "皮膚は物理的な障壁などとして病原体の侵入を防ぐ働きを持つ。"
+   },
+   {
+    "title": "血液の成分を調べる",
+    "scene": "血管が傷ついたとき、血液のどの成分が止血に関わるかな？",
+    "evidence": [
+     [
+      "血小板",
+      "assets/art/blood-detail-platelet.webp",
+      "血小板は傷ついた血管で付着・集合する。"
+     ],
+     [
+      "赤血球",
+      "assets/art/blood-detail-rbc.webp",
+      "赤血球の代表的な役割は酸素を運ぶこと。"
+     ]
+    ],
+    "prompt": "血小板の働きは？",
+    "choices": [
+     "酸素を大量に運ぶ",
+     "食べ物の消化をする",
+     "凝固反応などと協力して止血に関わる"
+    ],
+    "correct": 2,
+    "hint": "傷ついた血管に集まる血液の成分を思い出そう。",
+    "explain": "血小板が付着・集合し、凝固反応などと協力して血液の流出を抑える。"
+   },
+   {
+    "title": "免疫の働きを調べる",
+    "scene": "体には侵入した異物などを処理する仕組みもある。防御に関わる細胞に注目しよう。",
+    "evidence": [
+     [
+      "好中球",
+      "assets/art/atlas-immune-neutrophil.webp",
+      "白血球の一種である好中球は細菌などを取り込み、処理する。"
+     ],
+     [
+      "マクロファージ",
+      "assets/art/atlas-immune-macrophage.webp",
+      "異物などを取り込むことや、免疫反応の調節に関わる。"
+     ]
+    ],
+    "prompt": "白血球の一部が体を守る仕組みの説明は？",
+    "choices": [
+     "血液をすべて骨に変える",
+     "細菌などを取り込んで処理する",
+     "肺胞で空気を取り込む"
+    ],
+    "correct": 1,
+    "hint": "免疫の細胞が異物にどう関わるかを考えよう。",
+    "explain": "好中球やマクロファージなどが異物を取り込んで処理する。免疫や止血は実際には重なりながら働く。"
+   }
+  ]
+ }
+];
+const bodyStorySessions=new Map();
+function bodyStoryCase(id){return bodyStoryCases.find(m=>m.id===id);}
+function bodyStoryFresh(){return {index:0,scenes:[]};}
+function bodyStoryState(id){return bodyStorySessions.get(id)||bodyStoryFresh();}
+function bodyStoryProgress(m,s){return m.steps.reduce((n,_,i)=>n+(s.scenes[i]?.found.length||0),0);}
+function bodyStoryApply(m,s,a,n){
+ if(!m||!s||s.index>=m.steps.length)return false;
+ const step=m.steps[s.index],current=s.scenes[s.index]||{found:[],choice:null,first:null};
+ if(a==='story-discover'&&Number.isInteger(n)&&n>=0&&n<step.evidence.length&&!current.found.includes(n)&&current.choice!==step.correct){current.found.push(n);}
+ else if(a==='story-answer'&&Number.isInteger(n)&&n>=0&&n<step.choices.length&&current.found.length===step.evidence.length&&current.choice!==step.correct){current.choice=n;if(current.first===null)current.first=n;}
+ else if(a==='story-next'&&n===null&&current.choice===step.correct){s.index++;return true;}
+ else return false;
+ s.scenes[s.index]=current;return true;
+}
+function bodyStoryOverview(){
+ const total=bodyStoryCases.reduce((n,m)=>n+m.steps.length,0),done=bodyStoryCases.filter(m=>bodyStoryState(m.id).index===m.steps.length).length;
+ const observed=bodyStoryCases.reduce((n,m)=>n+bodyStoryProgress(m,bodyStoryState(m.id)),0);
+ return `<section class="panel kd-story-overview"><h2>人体総合ミッション</h2><p data-story-total>完了 ${done} / ${bodyStoryCases.length} ミッション · 発見 ${observed} / ${total*2} 枚</p><progress value="${done}" max="${bodyStoryCases.length}" aria-label="総合ミッションの完了数"></progress><p class="fine">身近な場面で、複数の器官が協力する理由を考える。発見と回答はこのタブ内の練習です。</p>${A('総合ミッションへ','body-story','btn primary')}</section>`;
+}
+function bodyStoryPage(id){
+ const m=bodyStoryCase(id);
+ if(!m)return section('BODY STORY / INVESTIGATION','人体総合ミッション','身近な3つの場面を調べて、発見を根拠に体のしくみを説明しよう。')+`<div class="kd-story-gallery">${bodyStoryCases.map((c,i)=>{const s=bodyStoryState(c.id);return `<a class="panel kd-story-gallery-card" href="#/body-story/${c.id}"><img src="${c.art}" alt="" loading="lazy"><div><span class="eyebrow">CASE ${i+1}</span><h2>${rubyText(c.title)}</h2><p>${rubyText(c.intro)}</p><span>${s.index===c.steps.length?'✓ 振り返る':s.index||bodyStoryProgress(c,s)?'つづきから':'ミッションに出発'} →</span><progress value="${s.index}" max="${c.steps.length}" aria-label="完了した場面"></progress></div></a>`;}).join('')}</div>${bodyStoryOverview()}<p class="fine">生成イラストは参考図です。診断・能力判定・治療手順の教材ではありません。</p>`;
+ const s=bodyStoryState(id),done=s.index===m.steps.length;
+ const top=section('BODY STORY / CASE',rubyText(m.title),rubyText(m.intro))+`<div class="actions">${A('← ミッションを選ぶ','body-story')}${B('このミッションをやり直す','story-reset',id)}</div><ol class="kd-story-track" aria-label="場面の進行">${m.steps.map((st,i)=>`<li class="${i===s.index?'current':i<s.index?'passed':''}" ${i===s.index?'aria-current="step"':''}><strong>${i+1}. ${rubyText(st.title)}</strong><span>${i<s.index?'✓ 解決':i===s.index?'調査中':'これから'}</span></li>`).join('')}</ol><p class="kd-story-count" role="status">発見 ${bodyStoryProgress(m,s)} / ${m.steps.length*2} 枚</p>`;
+ if(done){const first=m.steps.filter((st,i)=>s.scenes[i]?.first===st.correct).length;return top+`<section class="panel kd-story-finish"><h2 id="story-heading" tabindex="-1">ミッション解決！</h2><p>${rubyText(m.summary)}</p><p>最初の回答で正解：${first} / ${m.steps.length} 問。間違いを考え直すことも学びだよ。</p><div class="kd-story-recap">${m.steps.map((st,i)=>`<article><h3>${i+1}. ${rubyText(st.title)}</h3><p><strong>最初の考え：</strong>${rubyText(st.choices[s.scenes[i].first])}</p><p><strong>確かめたこと：</strong>${rubyText(st.explain)}</p></article>`).join('')}</div><h3>自分の言葉で説明しよう</h3><p>${rubyText(m.reflection)}</p><div class="actions">${m.follow.map(([r,t])=>A(rubyText(t),r,'btn primary')).join('')}${A('ほかのミッションへ','body-story')}${A('発見コレクションへ','collection')}</div></section>${sourceLinks(m.sources)}`;}
+ const st=m.steps[s.index],current=s.scenes[s.index]||{found:[],choice:null,first:null},ready=current.found.length===st.evidence.length,right=current.choice===st.correct;
+ return top+`<section class="panel kd-story-scene"><h2 id="story-heading" tabindex="-1">${rubyText(st.title)}</h2><p>${rubyText(st.scene)}</p><h3>2つの観察カードを開こう</h3><div class="kd-story-evidence">${st.evidence.map(([title,path,note],i)=>{const open=current.found.includes(i);return `<article class="kd-story-evidence-card ${open?'is-found':''}"><img src="${path}" alt="" loading="lazy"><h4>${rubyText(title)}</h4><p>${open?rubyText(note):'このカードを調べよう。'}</p>${B(open?'✓ 発見済み':'発見する','story-discover',id+'|'+i,'primary',open?'disabled':'')}</article>`;}).join('')}</div><p class="fine">生成された参考イラストです。図の細部や縮尺を実測資料として扱いません。</p></section><section class="panel kd-story-question"><h2>観察したことから考えよう</h2><p>${rubyText(st.prompt)}</p>${ready?`<div class="kd-story-options" role="group" aria-label="答えを選ぶ">${st.choices.map((choice,i)=>B(rubyText(choice),'story-answer',id+'|'+i,current.choice===i?'primary':'',`aria-pressed="${current.choice===i}" ${right?'disabled':''}`)).join('')}</div>`:'<p class="notice">2枚の観察カードを発見すると、答えを選べるよ。</p>'}<div id="story-feedback" tabindex="-1" role="status">${current.choice===null?'':`<strong>${right?'そのとおり！':'もう一度考えよう。'}</strong><p>${rubyText(right?st.explain:st.hint)}</p>`}</div>${right?B(s.index===m.steps.length-1?'結果を見る →':'次の場面へ →','story-next',id,'primary'):''}</section><p class="fine">途中の発見・回答はこのタブだけに保持します。再読み込みすると初期化され、従来の学習記録は変わりません。</p>${sourceLinks(m.sources)}`;
+}
+function bodyStoryAction(a,v){
+ if(typeof v!=='string')return;
+ const match=/^([a-z]+)(?:\|([0-2]))?$/.exec(v);if(!match)return;
+ const [,id,raw]=match,m=bodyStoryCase(id);if(!m||main.dataset.route!=='body-story/'+id)return;
+ if(a==='story-reset'&&raw===undefined){if(!confirm('このミッションの発見と回答を最初からにしますか？'))return;bodyStorySessions.delete(id);}
+ else{const s=bodyStoryState(id);if(!bodyStoryApply(m,s,a,raw===undefined?null:Number(raw)))return;bodyStorySessions.set(id,s);}
+ render(a==='story-next'||a==='story-reset');
+ if(a==='story-answer')main.querySelector('#story-feedback')?.focus();
+ if(a==='story-next'||a==='story-reset')main.querySelector('#story-heading')?.focus();
+ if(a==='story-discover'){const el=main.querySelector('.kd-story-evidence-card:nth-child('+(Number(raw)+1)+') h4');el?.setAttribute('tabindex','-1');el?.focus();}
+}
+function crossGallery(){return section('10 / BODY CONNECTIONS','器官のつながりを解き明かす','身近なふしぎを、予想して、観察して、説明しよう。')+`<div class="micro-track-grid cross-gallery">${Object.entries(D.crossMissions).map(([id,m])=>{const p=crossState(id),done=p.index===m.steps.length;return `<a class="micro-track-card cross-track-card" data-cross-track="${id}" href="#/cross/${id}"><img src="${id==='run'?'assets/art/exercise-muscle-capillaries.webp':organArtPaths[m.cover]}" alt="" loading="lazy" decoding="async"><div><span class="micro-kicker">3つの問い · ${p.index}/3${done?' ✓ 完了':''}</span><h2>${rubyText(m.title)}</h2><p>${rubyText(m.summary)}</p><progress value="${p.index}" max="3" aria-label="ミッションの進捗"></progress><span class="micro-go">${done?'振り返る':p.answers.length?'つづきから':'なぞに挑戦する'} →</span></div></a>`;}).join('')}</div>${bodyStoryOverview()}<div class="actions">${A('ホームへ','home')}${A('発見コレクションを見る','collection')}</div><p class="fine">体の一般的な仕組みを学ぶ教材です。個人の体調、運動能力、病気を判断するものではありません。</p>`;}
 function crossPage(id){if(!Object.hasOwn(D.crossMissions,id))return crossGallery();const m=D.crossMissions[id],p=crossState(id),done=p.index===m.steps.length;const top=section('10 / BODY CONNECTIONS',rubyText(m.title),rubyText(m.context))+`<div class="actions">${A('← なぞを選び直す','cross')}</div><div class="cross-progress" aria-label="学習の進捗">${m.steps.map((st,i)=>`<span class="cross-step ${i===p.index?'current':''}">${i<p.index?'✓ ':''}${i+1}. ${rubyText(st.title)}${i===p.index?'（いま）':''}</span>`).join('')}</div><p class="fine">学習用の一般的な仕組み。診断や実測値の予測には使えません。</p>`;
 if(done){const count=m.steps.filter((st,i)=>p.answers[i]===st.correct).length;return top+`<section class="panel cross-finish"><h2 tabindex="-1" id="cross-feedback">3つの問いを考えたね！</h2><p>最初の予想で合っていた問い：${count} / ${m.steps.length}。これは学習の振り返りで、能力や健康の判定ではありません。</p><h3>わかったこと</h3><p>${rubyText(m.key)}</p><h3>自分の言葉で説明しよう</h3><p>${rubyText(m.reflection)}</p><details><summary>3つの問いと解説を振り返る</summary>${m.steps.map((st,i)=>`<div class="cross-review"><h4>${i+1}. ${rubyText(st.prompt)}</h4><p>きみの予想：${rubyText(st.choices[p.answers[i]])}</p><p>正しい説明：${rubyText(st.explain)}</p></div>`).join('')}</details><div class="actions">${A('別のなぞに挑戦する','cross','btn primary')}${A('発見コレクションを見る','collection')}${B('このミッションをもう一度','cross-reset',id)}</div>${sourceLinks(m.sources)}</section>`;}
 const st=m.steps[p.index],answered=p.answers.length>p.index,chosen=p.answers[p.index];return top+`<section class="panel cross-task" data-cross-mission="${id}"><div class="cross-task-top"><span class="eyebrow">問い ${p.index+1} / ${m.steps.length}</span><h2>${rubyText(st.title)}</h2><p class="cross-prompt">${rubyText(st.prompt)}</p></div><div class="cross-choices" role="group" aria-label="予想を選ぶ">${st.choices.map((c,i)=>B(`<span class="cross-choice-letter">${'ABC'[i]}</span><span>${rubyText(c)}</span>${answered&&i===chosen?'<span class="cross-choice-status">選んだ予想</span>':''}${answered&&i===st.correct?'<span class="cross-choice-status">✓ 正しい答え</span>':''}`,'cross-answer',id+'|'+i,answered&&i===st.correct?'cross-right':answered&&i===chosen?'cross-wrong':'',answered?'disabled':'')).join('')}</div>${answered?`<div class="cross-feedback" aria-live="polite"><h3 id="cross-feedback" tabindex="-1">${chosen===st.correct?'✓ その考えで合っているよ！':'観察して考え直してみよう'}</h3><p>${rubyText(st.explain)}</p></div>`:'<p class="fine">まず予想を選ぶと、観察と解説が開きます。間違えても進めるよ。</p>'}<div class="cross-evidence"><h3>${answered?'器官の協力を確かめよう':'手がかりになる器官'}</h3><div class="cross-evidence-grid">${st.evidence.map(([oid,note])=>`<div class="cross-evidence-card"><img src="${organArtPaths[oid]}" alt="${esc(org(oid).name)}の生成イラスト" loading="lazy"><div><h4>${name(org(oid))}</h4>${answered?`<p>${rubyText(note)}</p>${A('図鑑で調べる','atlas/'+oid)}`:''}</div></div>`).join('')}</div><p class="fine">生成イラスト・観察用。画像の細部・縮尺は専門査読前。</p></div>${answered?`<details class="cross-deep" ${level()===3?'open':''}><summary>もっとくわしい説明</summary><p>${rubyText(st.deep)}</p></details><div class="cross-next">${B(p.index===m.steps.length-1?'振り返りを見る →':'次の問いへ →','cross-next',id,'primary')}${A(rubyText(st.link[0]),st.link[1])}${B('解説を読み上げる','cross-read',id)}</div>${sourceLinks(m.sources)}`:''}</section>`;}
@@ -997,17 +2145,17 @@ function visualCheckBody(key){const v=visualChecks[key];return `<p>${rubyText(v.
 function visualCheckPage(key){if(!Object.hasOwn(visualChecks,key))return section('STRUCTURE CHECK','からだの正しい構造を確かめる','イラストで見えたことと、数・経路・働きの根拠を区別しよう。')+`<div class="kd-exhibit-grid">${Object.entries(visualChecks).map(([k,v])=>`<a class="panel kd-exhibit-card kd-vcheck-entry" href="#/visual-check/${k}"><img src="${esc(visualCheckArt[k])}" alt="" loading="lazy"><div><span class="eyebrow">STRUCTURE CHECK</span><h2>${rubyText(v.title)}</h2><p>数・つながり・働きを確認</p><strong>確かめる →</strong></div></a>`).join('')}</div>`;return section('STRUCTURE CHECK',rubyText(visualChecks[key].title),'画像とは別の、根拠資料に基づく簡略モデル。')+`<section class="panel kd-vcheck">${visualCheckBody(key)}</section>`;}
 function visualCheckHint(key,id){return `<aside class="panel kd-vcheck-hint"><h2>絵だけでは分からないこと</h2><p>${rubyText(id==='circ-heart-valves'?'この絵は大動脈側から見た大動脈弁の閉鎖状態の参考図。4つの弁すべての位置や形を示す図ではありません。正確な位置・血流経路は心臓全体の説明とモデルで確かめよう。':visualChecks[key].note)}</p>${A('数・経路・働きを確かめる','visual-check/'+key,'btn primary')}</aside>`;}
 
-function render(scroll=true){destroyMenuVideos();pauseCinema();const path=(location.hash.replace(/^#\/?/,'')||'home').split('/'),route=path[0],id=path[1];if(lastRoute==='teach'&&main.dataset.route!==path.join('/')&&'speechSynthesis'in window)speechSynthesis.cancel();if(route!=='journey')stop();if(route!=='compare-lab'&&lastRoute==='compare-lab')comparisonAnswers.clear();if(route!=='structure'&&lastRoute==='structure')structureAnswers.clear();if(route!=='blood-detail'&&lastRoute==='blood-detail')bloodDetailAnswers.clear();if(route!=='blood-process'||(bloodProcessState&&id!==bloodProcessState.id))bloodProcessState=null;if(route!=='detail-challenge')detailChallenge=null;if(route!=='detail-compare'||(scroll&&main.dataset.route!==path.join('/')))detailCompareAnswers.clear();if(route!=='detail-scan')detailScanSelection=null;else if(scroll&&main.dataset.route!==path.join('/'))detailScanSelection=detailScanRegion(id,0)?{key:id,n:path[2]==='1'?1:0}:null;const bridge=path.length===3?scanBridgeContext(route,id,path[2]):null;motionPause();if(route!=='motion'||motionState?.key!==id||main.dataset.route!==path.join('/'))motionState=null;document.documentElement.classList.toggle('reduced',data.settings.reducedMotion);document.documentElement.classList.toggle('contrast',data.settings.colorMode);document.documentElement.classList.toggle('level-one',level()===1);const focused=document.activeElement,navFocus=focused?.closest?.('#header a[href]')?.getAttribute('href'),focusInfo=focused?.dataset?.act?{act:focused.dataset.act,val:focused.dataset.val}:focused?.dataset?.organ?{organ:focused.dataset.organ}:null;header.innerHTML=headerHTML();let html;switch(route){case 'home':html=home();break;case 'visual-check':html=visualCheckPage(id);break;case 'guide':html=usageGuidePage();break;case 'map':html=mapPage();break;case 'atlas':html=id&&org(id)?atlasDetail(org(id))+atlasPairLinks(id):atlasPage();break;case 'atlas-pairs':html=atlasPairPage(id);break;case 'atlas-pair-sheet':html=atlasPairSheetPage(id,path[2]);break;case 'journeys':html=journeysPage();break;case 'delivery':html=deliveryPage(id);break;case 'delivery-order':html=deliveryOrderPage(id);break;case 'guided':html=guidedPage(id)+(Object.hasOwn(guidedWrong,id)&&guidedProgress(id).stage!=='done'?`<details class="panel kd-reset"><summary>この旅の記録を管理する</summary><p>この旅の途中記録だけを初期化します。図鑑・クイズ・ほかの旅は消しません。</p>${B('この旅を最初からやり直す','guided-reset',id)}</details>`:'');break;case 'journey':html=getJourney(id)?journeyPage(getJourney(id)):journeysPage();break;case 'lab':html=id&&getLab(id)?labPage(getLab(id)):labsPage();break;case 'review':html=reviewPage();break;case 'reasoning':html=reasoningPage(id);break;case 'inquiry-sheet':html=inquirySheetPage(id,path[2]);break;case 'plan':html=plannerPage(id);break;case 'study':html=studyPage(id);break;case 'learn':html=learnPage(id,path[2]);break;case 'worksheet':html=worksheetPage(id);break;case 'pack':html=packPage(id,path[2]);break;case 'observe':html=(id==='kidney'?renalAtlasEntry():'')+observePage(id)+(id==='blood-cells'?`<section class="panel bp-entry"><h2>血液の働きを動きで確かめる</h2>${A('血小板と好中球の動くモデルを見る','blood-process','btn primary')}</section>`:'');break;case 'detail-scan':html=detailScanPage(id);break;case 'detail-compare':html=detailComparePage(id);break;case 'detail-sheet':html=detailSheetPage(id,path[2]);break;case 'detail-challenge':html=detailChallengePage();break;case 'blood-sheet':html=bloodSheetPage(id,path[2]);break;case 'blood-process':html=bloodProcessPage(id)+`<section class="panel bp-entry"><h2>観察したことを紙で説明する</h2>${A('視覚観察ワークを開く','blood-sheet'+(bloodSheetCase(id)?'/'+id:''),'btn primary')}</section>`;break;case 'blood-detail':html=bloodDetailPage(id)+(id==='platelet'||id==='neutrophil'||!id?`<section class="panel bp-entry"><h2>働きを動きで確かめる</h2>${A(id==='platelet'?'止血の仕組みを4場面で観察する':id==='neutrophil'?'好中球の移動と貪食を4場面で観察する':'血小板と好中球の動くモデルを見る','blood-process'+(id==='platelet'?'/hemostasis':id==='neutrophil'?'/phagocytosis':''),'btn primary')}</section>`:'');break;case 'structure':html=structurePage(id)+(id==='blood-cells'?`<section class="panel"><h2>さらに詳しく観察する</h2>${A('血液の成分をひとつずつ調べる','blood-detail','btn primary')}</section>`:'');break;case 'compare-lab':html=comparisonPage(id);break;case 'next':html=nextPage();break;case 'teach':html=teachPage(id,path[2]);break;case 'classroom':html=classroomPage(id,path[2]);break;case 'precision':html=precisionPage()+`<section class="panel"><h2>人体全体から細部へ</h2>${A('順番にミクロ探検する','micro','btn primary')}</section>`;break;case 'micro':html=microPage(id,path[2]);break;case 'micro-view':html=scalePage(id,path[2]);break;case 'cross':html=crossPage(id);break;case 'collection':html=collectionPage();break;case 'motion':html=motionPage(id,bridge,path[2]==='film'&&scienceCinemaKeys.includes(id),path[2]==='mission'&&Object.hasOwn(D.motionMissions,id));break;case 'cinema':html=cinemaPage(id);break;case 'compare':html=comparePage(id);break;case 'poster':html=posterPage(id);break;case 'quiz':html=quizPage();break;case 'settings':html=settingsPage();break;default:html=home();}if(bridge)html=scanBridgeReturn(bridge,route)+html;if(route==='learn'||route==='lab')html+=reasoningLinks(route,id,path[2])+plannerLinks(route,id,path[2]);if(route==='atlas'&&id&&({'resp-lungs':'lung','resp-alveoli':'lung','circ-rbc':'lung','digest-small-intestine':'gut','integrated-cell':'gut','muscle-biceps':'muscle'})[id])html+=`<section class="panel motion-inquiry"><h2>全体から細部へ探検する</h2>${A('ミクロ探検へ','micro/'+({'resp-lungs':'lung','resp-alveoli':'lung','circ-rbc':'lung','digest-small-intestine':'gut','integrated-cell':'gut','muscle-biceps':'muscle'})[id])}</section>`;if(route==='atlas'&&id&&({"circ-heart":1,"circ-heart-valves":1,"resp-alveoli":1,"digest-small-intestine":1})[id])html+=`<section class="panel motion-inquiry"><h2>動きで理解する</h2>${motionLink(({"circ-heart":"heart","circ-heart-valves":"heart","resp-alveoli":"alveoli","digest-small-intestine":"villi"})[id])}</section>`;if(route==='journey'&&['food','blood','oxygen'].includes(id))html+=`<section class="panel motion-inquiry"><h2>動きで理解する</h2>${motionLink(({food:'villi',blood:'heart',oxygen:'alveoli'})[id])}</section>`;const extraScaleKey=route==='atlas'?({'digest-stomach':'digestion','digest-small-intestine':'digestion','digest-liver':'liver','integrated-cell':'cell','cell-nucleus':'cell','cell-mito':'cell'})[id]:route==='observe'?({villi:'digestion',cell:'cell',liver:'liver'})[id]:route==='learn'?({'g6/food':'digestion','junior/cells':'cell'})[id+'/'+path[2]]:null;if(extraScaleKey)html+=`<section class="panel motion-inquiry"><h2>全体と細部を見くらべよう</h2>${A(rubyText(scaleTrack(extraScaleKey).title),'micro-view/'+extraScaleKey+'/0','btn primary')}</section>`;const scaleKey=route==='atlas'?({'ex-kidney':'kidney','ex-urinary-tract':'kidney','circ-heart':'blood','circ-heart-valves':'blood','circ-capillaries':'blood','circ-rbc':'blood','nerve-brain':'nerve','nerve-neuron':'nerve','nerve-synapse':'nerve','bone-femur':'bone'})[id]:route==='observe'?({kidney:'kidney',heart:'blood',synapse:'nerve',bone:'bone'})[id]:null;if(scaleKey)html+=`<section class="panel motion-inquiry"><h2>全体から細部へ見くらべる</h2>${A(rubyText(scaleTrack(scaleKey).title),'micro-view/'+scaleKey+'/0','btn primary')}</section>`;const moreMotion=route==='atlas'?({'digest-esophagus':'peristalsis','nerve-neuron':'synapse','nerve-synapse':'synapse','muscle-biceps':'muscle','muscle-triceps':'muscle','muscle-quadriceps':'muscle','integrated-cell':'mitosis','cell-nucleus':'mitosis'})[id]:route==='journey'?({food:'peristalsis',nerve:'synapse',mitosis:'mitosis'})[id]:route==='lab'?({elbow:'muscle',knee:'muscle',exercise:'muscle',reflex:'synapse',division:'mitosis'})[id]:null;if(moreMotion)html+=`<section class="panel motion-inquiry"><h2>動きで理解する：${rubyText(motionLessons[moreMotion].title)}</h2>${motionLink(moreMotion)}</section>`;const clipKey=route==='motion'?({heart:'heart',peristalsis:'peristalsis',synapse:'synapse',muscle:'elbow',mitosis:'mitosis'})[id]:route==='lab'?({breath:'breath',elbow:'elbow',division:'mitosis'})[id]:route==='journey'?({food:'peristalsis',nerve:'synapse',mitosis:'mitosis'})[id]:route==='atlas'?({'circ-heart':'heart','resp-lungs':'breath','digest-esophagus':'peristalsis','bone-elbow':'elbow','muscle-biceps':'elbow','muscle-triceps':'elbow','nerve-synapse':'synapse','integrated-cell':'mitosis','cell-nucleus':'mitosis'})[id]:null;if(clipKey&&!bridge)html+=`<section class="panel motion-inquiry"><h2>精細イラストの動きを見る</h2>${cinemaLink(clipKey)}</section>`;if(route==='lab'&&['exercise','glucose','temperature'].includes(id)){const mid={exercise:'run',glucose:'nutrition',temperature:'heat'}[id];html+=`<section class="panel motion-inquiry"><h2>器官のつながりを考える</h2>${A('なぞのミッションへ（つづきから）','cross/'+mid,'btn primary')}</section>`;}const structureKeys=route==='atlas'?({'integrated-cell':['energy'],'cell-mito':['energy'],'digest-liver':['liver','lobule'],'digest-small-intestine':['liver','intestines'],'digest-stomach':['digest-juice'],'digest-pancreas':['digest-juice','islet'],'endo-islet':['islet'],'digest-large-intestine':['intestines']})[id]:route==='observe'?({cell:['energy'],villi:['liver','intestines']})[id]:route==='learn'?({'g6/food':['liver','digest-juice','intestines','lobule'],'junior/cells':['energy'],'junior/transport':['digest-juice','intestines','lobule','islet'],'senior/regulation':['islet']})[id+'/'+path[2]]:null;if(structureKeys?.length)html+=`<section class="panel motion-inquiry"><h2>形と働きをつなげよう</h2><div class="actions">${structureKeys.map(key=>A(rubyText(structureLab(key).title),'structure/'+key,'btn primary')).join('')}</div></section>`;if((route==='observe'&&!id)||route==='precision'||(route==='compare-lab'&&!id))html+=`<section class="panel motion-inquiry"><h2>形と働きをつなげて説明する</h2><p>細胞や消化器の${structureLabs.length}つのテーマを観察しよう。</p>${A('観察して考える','structure','btn primary')}</section>`;if(route==='worksheet')paperContext=D.worksheets.find(w=>w.id===id)||null;else if(paperContext?.routes.some(([r])=>r===route+'/'+id))html+=`<section class="panel kd-paper-return"><h2>紙のワークに戻ろう</h2>${A('ワークのテーマに戻る','worksheet/'+paperContext.id,'btn primary')}${A('別のワークを選ぶ','worksheet')}</section>`;else paperContext=null;const activeBand=navBand(data.learningNav?.band),activeUnit=navUnit(activeBand,data.learningNav?.unit),hasGuidedCompletion=route==='guided'&&path.length===2&&Object.hasOwn(guidedWrong,id)&&guidedProgress(id).stage==='done';if(!hasGuidedCompletion&&activeUnit&&(activeUnit.steps.some(s=>s.route===route+'/'+id)||(['delivery','delivery-order'].includes(route)&&(deliveryLearningUnits[activeUnit.id]||[]).includes(id))))html+=`<section class="panel kd-unit-return"><h2>学びの案内</h2>${A('単元に戻って次の学びを選ぶ','learn/'+activeBand.id+'/'+activeUnit.id,'btn primary')}${A('学年を変える','home')}</section>`;if(['classroom','detail-sheet','blood-sheet','inquiry-sheet'].includes(route)&&id&&packManifest.entries.some(e=>e.route===route+'/'+id))html+=`<div class="actions kp-return">${A('学習パックの一覧に戻る',path[2]==='answers'?'pack/answers':'pack')}</div>`;const visualCheck=visualCheckKey(route,id);if(visualCheck)html=html.replace(/(<div class="section-title">[\s\S]*?<\/div>)/,(_,head)=>head+visualCheckHint(visualCheck,id));if((route==='observe'&&!id)||route==='precision'||(route==='atlas'&&!id))html+=`<section class="panel kd-vcheck-hint"><h2>イラストと正しい構造を区別しよう</h2>${A('9つの構造確認モデルへ','visual-check','btn primary')}</section>`;const guidedReturn=guidedObservationReturn(path.join('/'));if(guidedReturn)html=html.replace(/(<div class="section-title">[\s\S]*?<\/div>)/,(_,head)=>head+guidedReturn);const atlasReturn=atlasActivityReturn(path.join('/'));if(atlasReturn)html=html.replace(/(<div class="section-title">[\s\S]*?<\/div>)/,(_,head)=>head+atlasReturn);main.innerHTML=(blocked?`<div class="notice warning" role="alert">${esc(warning||'保存停止中')} ${A('記録管理','settings')}</div>`:'')+html;main.dataset.route=path.join('/');syncTeachProjection();if(scroll){window.scrollTo(0,0);main.focus({preventScroll:true});}else if(focusInfo){let x=[...main.querySelectorAll(focusInfo.organ?'[data-organ]':'[data-act]')].find(e=>focusInfo.organ?e.dataset.organ===focusInfo.organ:e.dataset.act===focusInfo.act&&e.dataset.val===focusInfo.val);if(x&&!x.disabled)x.focus({preventScroll:true});}else if(navFocus){[...header.querySelectorAll('a[href]')].find(e=>e.getAttribute('href')===navFocus)?.focus({preventScroll:true});}document.body.classList.toggle('blood-sheet-route',route==='blood-sheet'&&Boolean(bloodSheetCase(id)));document.body.classList.toggle('inquiry-sheet-route',route==='inquiry-sheet'&&Boolean(inquirySheetCase(id)));document.body.classList.toggle('atlas-pair-sheet-route',route==='atlas-pair-sheet'&&Boolean(atlasPairSheetData(id)));document.body.classList.toggle('detail-sheet-route',route==='detail-sheet'&&Boolean(detailSheetData(id)));document.body.classList.toggle('classroom-route',route==='classroom'&&classroomWorksheets.some(x=>x.id===id));document.body.classList.toggle('poster-route',route==='poster'&&Object.hasOwn(hiResArt,id));lastRoute=route;if(route==='cinema')initCinema();if(route==='home'||route==='journeys'||!route)initMenuVideos();if(route==='motion'&&motionState){motionState.lastStage=-1;motionUpdate();if(path[2]==='mission')initMotionMission();}}
+function render(scroll=true){destroyMenuVideos();pauseCinema();const path=(location.hash.replace(/^#\/?/,'')||'home').split('/'),route=path[0],id=path[1];if(lastRoute==='teach'&&main.dataset.route!==path.join('/')&&'speechSynthesis'in window)speechSynthesis.cancel();if(route!=='journey')stop();if(route!=='compare-lab'&&lastRoute==='compare-lab')comparisonAnswers.clear();if(route!=='structure'&&lastRoute==='structure')structureAnswers.clear();if(route!=='blood-detail'&&lastRoute==='blood-detail')bloodDetailAnswers.clear();if(route!=='blood-process'||(bloodProcessState&&id!==bloodProcessState.id))bloodProcessState=null;if(route!=='detail-challenge')detailChallenge=null;if(route!=='detail-compare'||(scroll&&main.dataset.route!==path.join('/')))detailCompareAnswers.clear();if(route!=='detail-scan')detailScanSelection=null;else if(scroll&&main.dataset.route!==path.join('/'))detailScanSelection=detailScanRegion(id,0)?{key:id,n:path[2]==='1'?1:0}:null;const bridge=path.length===3?scanBridgeContext(route,id,path[2]):null;motionPause();if(route!=='motion'||motionState?.key!==id||main.dataset.route!==path.join('/'))motionState=null;document.documentElement.classList.toggle('reduced',data.settings.reducedMotion);document.documentElement.classList.toggle('contrast',data.settings.colorMode);document.documentElement.classList.toggle('level-one',level()===1);const focused=document.activeElement,navFocus=focused?.closest?.('#header a[href]')?.getAttribute('href'),focusInfo=focused?.dataset?.act?{act:focused.dataset.act,val:focused.dataset.val}:focused?.dataset?.organ?{organ:focused.dataset.organ}:null;header.innerHTML=headerHTML();let html;switch(route){case 'home':html=home();break;case 'visual-check':html=visualCheckPage(id);break;case 'guide':html=usageGuidePage();break;case 'map':html=mapPage();break;case 'atlas':html=id&&org(id)?atlasDetail(org(id))+atlasPairLinks(id):atlasPage();break;case 'atlas-pairs':html=atlasPairPage(id);break;case 'atlas-pair-sheet':html=atlasPairSheetPage(id,path[2]);break;case 'journeys':html=journeysPage();break;case 'delivery':html=deliveryPage(id);break;case 'body-flow':html=bodyFlowPage();break;case 'body-story':html=bodyStoryPage(id);break;case 'museum':html=museumPage(id);break;case 'delivery-order':html=deliveryOrderPage(id);break;case 'guided':html=guidedPage(id)+(Object.hasOwn(guidedWrong,id)&&guidedProgress(id).stage!=='done'?`<details class="panel kd-reset"><summary>この旅の記録を管理する</summary><p>この旅の途中記録だけを初期化します。図鑑・クイズ・ほかの旅は消しません。</p>${B('この旅を最初からやり直す','guided-reset',id)}</details>`:'');break;case 'journey':html=getJourney(id)?journeyPage(getJourney(id)):journeysPage();break;case 'lab':html=id&&getLab(id)?labPage(getLab(id)):labsPage();break;case 'review':html=reviewPage();break;case 'reasoning':html=reasoningPage(id);break;case 'inquiry-sheet':html=inquirySheetPage(id,path[2]);break;case 'plan':html=plannerPage(id);break;case 'study':html=studyPage(id);break;case 'learn':html=learnPage(id,path[2]);break;case 'worksheet':html=worksheetPage(id);break;case 'pack':html=packPage(id,path[2]);break;case 'observe':html=(id==='kidney'?renalAtlasEntry():'')+observePage(id)+(id==='blood-cells'?`<section class="panel bp-entry"><h2>血液の働きを動きで確かめる</h2>${A('血小板と好中球の動くモデルを見る','blood-process','btn primary')}</section>`:'');break;case 'detail-scan':html=detailScanPage(id);break;case 'detail-compare':html=detailComparePage(id);break;case 'detail-sheet':html=detailSheetPage(id,path[2]);break;case 'detail-challenge':html=detailChallengePage();break;case 'blood-sheet':html=bloodSheetPage(id,path[2]);break;case 'blood-process':html=bloodProcessPage(id)+`<section class="panel bp-entry"><h2>観察したことを紙で説明する</h2>${A('視覚観察ワークを開く','blood-sheet'+(bloodSheetCase(id)?'/'+id:''),'btn primary')}</section>`;break;case 'blood-detail':html=bloodDetailPage(id)+(id==='platelet'||id==='neutrophil'||!id?`<section class="panel bp-entry"><h2>働きを動きで確かめる</h2>${A(id==='platelet'?'止血の仕組みを4場面で観察する':id==='neutrophil'?'好中球の移動と貪食を4場面で観察する':'血小板と好中球の動くモデルを見る','blood-process'+(id==='platelet'?'/hemostasis':id==='neutrophil'?'/phagocytosis':''),'btn primary')}</section>`:'');break;case 'structure':html=structurePage(id)+(id==='blood-cells'?`<section class="panel"><h2>さらに詳しく観察する</h2>${A('血液の成分をひとつずつ調べる','blood-detail','btn primary')}</section>`:'');break;case 'compare-lab':html=comparisonPage(id);break;case 'next':html=nextPage();break;case 'teach':html=teachPage(id,path[2]);break;case 'classroom':html=classroomPage(id,path[2]);break;case 'precision':html=precisionPage()+`<section class="panel"><h2>人体全体から細部へ</h2>${A('順番にミクロ探検する','micro','btn primary')}</section>`;break;case 'micro':html=microPage(id,path[2]);break;case 'micro-view':html=scalePage(id,path[2]);break;case 'cross':html=crossPage(id);break;case 'collection':html=collectionPage();break;case 'motion':html=motionPage(id,bridge,path[2]==='film'&&scienceCinemaKeys.includes(id),path[2]==='mission'&&Object.hasOwn(D.motionMissions,id));break;case 'cinema':html=cinemaPage(id);break;case 'compare':html=comparePage(id);break;case 'poster':html=posterPage(id);break;case 'quiz':html=quizPage();break;case 'settings':html=settingsPage();break;default:html=home();}if(bridge)html=scanBridgeReturn(bridge,route)+html;if(route==='learn'||route==='lab')html+=reasoningLinks(route,id,path[2])+plannerLinks(route,id,path[2]);if(route==='atlas'&&id&&({'resp-lungs':'lung','resp-alveoli':'lung','circ-rbc':'lung','digest-small-intestine':'gut','integrated-cell':'gut','muscle-biceps':'muscle'})[id])html+=`<section class="panel motion-inquiry"><h2>全体から細部へ探検する</h2>${A('ミクロ探検へ','micro/'+({'resp-lungs':'lung','resp-alveoli':'lung','circ-rbc':'lung','digest-small-intestine':'gut','integrated-cell':'gut','muscle-biceps':'muscle'})[id])}</section>`;if(route==='atlas'&&id&&({"circ-heart":1,"circ-heart-valves":1,"resp-alveoli":1,"digest-small-intestine":1})[id])html+=`<section class="panel motion-inquiry"><h2>動きで理解する</h2>${motionLink(({"circ-heart":"heart","circ-heart-valves":"heart","resp-alveoli":"alveoli","digest-small-intestine":"villi"})[id])}</section>`;if(route==='journey'&&['food','blood','oxygen'].includes(id))html+=`<section class="panel motion-inquiry"><h2>動きで理解する</h2>${motionLink(({food:'villi',blood:'heart',oxygen:'alveoli'})[id])}</section>`;const extraScaleKey=route==='atlas'?({'digest-stomach':'digestion','digest-small-intestine':'digestion','digest-liver':'liver','integrated-cell':'cell','cell-nucleus':'cell','cell-mito':'cell'})[id]:route==='observe'?({villi:'digestion',cell:'cell',liver:'liver'})[id]:route==='learn'?({'g6/food':'digestion','junior/cells':'cell'})[id+'/'+path[2]]:null;if(extraScaleKey)html+=`<section class="panel motion-inquiry"><h2>全体と細部を見くらべよう</h2>${A(rubyText(scaleTrack(extraScaleKey).title),'micro-view/'+extraScaleKey+'/0','btn primary')}</section>`;const scaleKey=route==='atlas'?({'ex-kidney':'kidney','ex-urinary-tract':'kidney','circ-heart':'blood','circ-heart-valves':'blood','circ-capillaries':'blood','circ-rbc':'blood','nerve-brain':'nerve','nerve-neuron':'nerve','nerve-synapse':'nerve','bone-femur':'bone'})[id]:route==='observe'?({kidney:'kidney',heart:'blood',synapse:'nerve',bone:'bone'})[id]:null;if(scaleKey)html+=`<section class="panel motion-inquiry"><h2>全体から細部へ見くらべる</h2>${A(rubyText(scaleTrack(scaleKey).title),'micro-view/'+scaleKey+'/0','btn primary')}</section>`;const moreMotion=route==='atlas'?({'digest-esophagus':'peristalsis','nerve-neuron':'synapse','nerve-synapse':'synapse','muscle-biceps':'muscle','muscle-triceps':'muscle','muscle-quadriceps':'muscle','integrated-cell':'mitosis','cell-nucleus':'mitosis'})[id]:route==='journey'?({food:'peristalsis',nerve:'synapse',mitosis:'mitosis'})[id]:route==='lab'?({elbow:'muscle',knee:'muscle',exercise:'muscle',reflex:'synapse',division:'mitosis'})[id]:null;if(moreMotion)html+=`<section class="panel motion-inquiry"><h2>動きで理解する：${rubyText(motionLessons[moreMotion].title)}</h2>${motionLink(moreMotion)}</section>`;const clipKey=route==='motion'?({heart:'heart',peristalsis:'peristalsis',synapse:'synapse',muscle:'elbow',mitosis:'mitosis'})[id]:route==='lab'?({breath:'breath',elbow:'elbow',division:'mitosis'})[id]:route==='journey'?({food:'peristalsis',nerve:'synapse',mitosis:'mitosis'})[id]:route==='atlas'?({'circ-heart':'heart','resp-lungs':'breath','digest-esophagus':'peristalsis','bone-elbow':'elbow','muscle-biceps':'elbow','muscle-triceps':'elbow','nerve-synapse':'synapse','integrated-cell':'mitosis','cell-nucleus':'mitosis'})[id]:null;if(clipKey&&!bridge)html+=`<section class="panel motion-inquiry"><h2>精細イラストの動きを見る</h2>${cinemaLink(clipKey)}</section>`;if(route==='lab'&&['exercise','glucose','temperature'].includes(id)){const mid={exercise:'run',glucose:'nutrition',temperature:'heat'}[id];html+=`<section class="panel motion-inquiry"><h2>器官のつながりを考える</h2>${A('なぞのミッションへ（つづきから）','cross/'+mid,'btn primary')}</section>`;}const structureKeys=route==='atlas'?({'integrated-cell':['energy'],'cell-mito':['energy'],'digest-liver':['liver','lobule'],'digest-small-intestine':['liver','intestines'],'digest-stomach':['digest-juice'],'digest-pancreas':['digest-juice','islet'],'endo-islet':['islet'],'digest-large-intestine':['intestines']})[id]:route==='observe'?({cell:['energy'],villi:['liver','intestines']})[id]:route==='learn'?({'g6/food':['liver','digest-juice','intestines','lobule'],'junior/cells':['energy'],'junior/transport':['digest-juice','intestines','lobule','islet'],'senior/regulation':['islet']})[id+'/'+path[2]]:null;if(structureKeys?.length)html+=`<section class="panel motion-inquiry"><h2>形と働きをつなげよう</h2><div class="actions">${structureKeys.map(key=>A(rubyText(structureLab(key).title),'structure/'+key,'btn primary')).join('')}</div></section>`;if((route==='observe'&&!id)||route==='precision'||(route==='compare-lab'&&!id))html+=`<section class="panel motion-inquiry"><h2>形と働きをつなげて説明する</h2><p>細胞や消化器の${structureLabs.length}つのテーマを観察しよう。</p>${A('観察して考える','structure','btn primary')}</section>`;if(route==='worksheet')paperContext=D.worksheets.find(w=>w.id===id)||null;else if(paperContext?.routes.some(([r])=>r===route+'/'+id))html+=`<section class="panel kd-paper-return"><h2>紙のワークに戻ろう</h2>${A('ワークのテーマに戻る','worksheet/'+paperContext.id,'btn primary')}${A('別のワークを選ぶ','worksheet')}</section>`;else paperContext=null;const activeBand=navBand(data.learningNav?.band),activeUnit=navUnit(activeBand,data.learningNav?.unit),hasGuidedCompletion=route==='guided'&&path.length===2&&Object.hasOwn(guidedWrong,id)&&guidedProgress(id).stage==='done';if(!hasGuidedCompletion&&activeUnit&&(activeUnit.steps.some(s=>s.route===route+'/'+id)||(['delivery','delivery-order'].includes(route)&&(deliveryLearningUnits[activeUnit.id]||[]).includes(id))))html+=`<section class="panel kd-unit-return"><h2>学びの案内</h2>${A('単元に戻って次の学びを選ぶ','learn/'+activeBand.id+'/'+activeUnit.id,'btn primary')}${A('学年を変える','home')}</section>`;if(['classroom','detail-sheet','blood-sheet','inquiry-sheet'].includes(route)&&id&&packManifest.entries.some(e=>e.route===route+'/'+id))html+=`<div class="actions kp-return">${A('学習パックの一覧に戻る',path[2]==='answers'?'pack/answers':'pack')}</div>`;const visualCheck=visualCheckKey(route,id);if(visualCheck)html=html.replace(/(<div class="section-title">[\s\S]*?<\/div>)/,(_,head)=>head+visualCheckHint(visualCheck,id));if((route==='observe'&&!id)||route==='precision'||(route==='atlas'&&!id))html+=`<section class="panel kd-vcheck-hint"><h2>イラストと正しい構造を区別しよう</h2>${A('9つの構造確認モデルへ','visual-check','btn primary')}</section>`;const guidedReturn=guidedObservationReturn(path.join('/'));if(guidedReturn)html=html.replace(/(<div class="section-title">[\s\S]*?<\/div>)/,(_,head)=>head+guidedReturn);const teacherBack=teachResourceReturn(path.join('/'));if(teacherBack)html=teacherBack+html;const museumBack=museumReturn(path.join('/'));if(museumBack)html=museumBack+html;else if(id)html+=museumEntryPanel(route,id);if(['precision','cinema','motion','atlas','observe'].includes(route)&&!id)html+=`<section class="panel kd-museum-entry"><h2>デジタル人体博物館</h2><p>形・動き・働きをテーマ別に調べよう。</p>${A('展示一覧へ','museum','btn primary')}</section>`;const atlasReturn=atlasActivityReturn(path.join('/'));if(atlasReturn)html=html.replace(/(<div class="section-title">[\s\S]*?<\/div>)/,(_,head)=>head+atlasReturn);main.innerHTML=recordWarningPanel()+html;main.dataset.route=path.join('/');syncTeachProjection();syncTeachClock();if(scroll){window.scrollTo(0,0);main.focus({preventScroll:true});}else if(focusInfo){let x=[...main.querySelectorAll(focusInfo.organ?'[data-organ]':'[data-act]')].find(e=>focusInfo.organ?e.dataset.organ===focusInfo.organ:e.dataset.act===focusInfo.act&&e.dataset.val===focusInfo.val);if(x&&!x.disabled)x.focus({preventScroll:true});}else if(navFocus){[...header.querySelectorAll('a[href]')].find(e=>e.getAttribute('href')===navFocus)?.focus({preventScroll:true});}document.body.classList.toggle('blood-sheet-route',route==='blood-sheet'&&Boolean(bloodSheetCase(id)));document.body.classList.toggle('inquiry-sheet-route',route==='inquiry-sheet'&&Boolean(inquirySheetCase(id)));document.body.classList.toggle('atlas-pair-sheet-route',route==='atlas-pair-sheet'&&Boolean(atlasPairSheetData(id)));document.body.classList.toggle('detail-sheet-route',route==='detail-sheet'&&Boolean(detailSheetData(id)));document.body.classList.toggle('classroom-route',route==='classroom'&&classroomWorksheets.some(x=>x.id===id));document.body.classList.toggle('poster-route',route==='poster'&&Object.hasOwn(hiResArt,id));lastRoute=route;if(route==='cinema')initCinema();if(route==='home'||route==='journeys'||!route)initMenuVideos();if(route==='motion'&&motionState){motionState.lastStage=-1;motionUpdate();if(path[2]==='mission')initMotionMission();}}
 function onRoute(){if(location.hash!=='#/visual-check/ribs'){ribPathSelected=10;ribPracticeState={index:0,answer:null,finished:false,firstCorrect:0};}if('speechSynthesis'in window)speechSynthesis.cancel();guidedFeedback='';closeViewer();stop();motionPause();const [r,id]=(location.hash.replace(/^#\/?/,'')||'home').split('/');if(r==='map'&&id&&(bodyArt[id]||['nerve','immune','sense','endo','cellworld','life'].includes(id))){layer=id;selected='';zoom=1;}if(r==='atlas'&&org(id)){atlasRecordTrail(id);visit(id);}if(r==='journey'&&getJourney(id)){const j=getJourney(id);const p=getJP(j);if(!data.viewedIds.includes(j.nodes[p.index].organId))visit(j.nodes[p.index].organId);journeyQuiz=null;}if(r==='quiz'&&!quiz&&data.activeSession?.kind==='quiz'&&data.activeSession.contentVersion===1)quiz=JSON.parse(JSON.stringify(data.activeSession));render();}
 function selectOrgan(id){const o=org(id);if(!o)return;if(layer==='all'){layer=o.system;zoom=1;}selected=id;visit(id);render(false);say(o.name+'を選択');}
 function download(text,filename){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),500);}
-function replaceRecord(d){const r=E.save(storage,d,revision,{restore:true});if(r.ok){data=r.data;revision=data.revision;blocked=false;warning='';quiz=null;render(false);say('記録を復元しました。');}else{blocked=true;warning=r.error;render(false);}}
+function replaceRecord(d){if(!recordVerifyBaseline()){render(false);say(warning);return;}const r=E.save(storage,d,revision,{restore:true});if(r.ok){data=r.data;revision=data.revision;recordSyncBaseline();blocked=false;warning='';quiz=null;render(false);say('記録を復元しました。');}else{blocked=true;warning=r.error;recordVerifyBaseline();render(false);}}
 function saveQuiz(){data.activeSession=quiz;persist();}
-main.addEventListener('click',e=>{const guidedLink=e.target.closest('a[href]');if(guidedLink&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){const href=guidedLink.getAttribute('href');if(href?.startsWith('#/')&&rememberGuidedObservation(href.slice(2)))return;}const entry=e.target.closest('a[data-atlas-origin][data-atlas-destination]');if(entry&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&main.dataset.route==='atlas/'+entry.dataset.atlasOrigin&&atlasActivityOptions(entry.dataset.atlasOrigin).some(r=>r[0]===entry.dataset.atlasDestination)){atlasActivityOrigin={id:entry.dataset.atlasOrigin,route:entry.dataset.atlasDestination};return;}const organBtn=e.target.closest('[data-organ]');if(organBtn){selectOrgan(organBtn.dataset.organ);return;}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,v=b.dataset.val;if(a==='jrevisit'){revisitJourney(v);return;}if(a.startsWith('rib-')){ribAction(a,v);return;}if(a==='atlas-clear'||a==='atlas-query'){if(main.dataset.route!=='atlas')return;atlasSearch=a==='atlas-query'?v:'';if(a==='atlas-clear')atlasFilter='all';render(false);document.getElementById('search')?.focus();return;}if(a==='print-blood-sheet'){printBloodSheet(v);return;}if(a.startsWith('blood-process-')){bloodProcessAction(a,v);return;}if(a.startsWith('blood-detail-')){bloodDetailAction(a,v);return;}if(a.startsWith('plan-')){plannerAction(a,v);return;}if(a==='print-inquiry-sheet'){printInquirySheet(v);return;}if(a.startsWith('reason-')){reasoningAction(a,v);return;}if(a.startsWith('detail-challenge-')){detailChallengeAction(a,v);return;}if(a==='print-atlas-pair-sheet'){printAtlasPairSheet(v);return;}if(a==='print-detail-sheet'){printDetailSheet(v);return;}if(a.startsWith('detail-compare-')){detailCompareAction(a,v);return;}if(a==='detail-scan-select'){const [key,raw]=v.split('|'),n=/^[01]$/.test(raw)?Number(raw):-1;if(main.dataset.route.split('/').slice(0,2).join('/')==='detail-scan/'+key&&detailScanRegion(key,n)){detailScanSelection={key,n};render(false);}return;}if(a==='teach-project'){toggleTeachProjection();return;}if(a==='teach-view'){setTeachProjectionView(v);return;}if(a==='teach-fullscreen'){teachFullscreen();return;}if(a==='teach-read-question'||a==='teach-read-answer'){const [id,n]=v.split('|'),lesson=teachingLessons.find(x=>x.id===id),step=/^[0-4]$/.test(n)?lesson?.steps[Number(n)]:null;if(!step||main.dataset.route!=='teach/'+id+'/'+n)return;if(a==='teach-read-answer'&&!main.querySelector('.kd-teach-slide .kd-reveal:not(.kd-teacher-note)[open]'))return;speak(step[a==='teach-read-question'?2:3]);return;}if(a==='teach-stop-read'){if('speechSynthesis'in window)speechSynthesis.cancel();say('読み上げを止めました。');return;}if(a==='print-classroom'){const r=main.dataset.route;if(!['classroom/'+v,'classroom/'+v+'/answers'].includes(r))return;const imgs=[...main.querySelectorAll('.kd-classroom-art img')];if(!imgs.length)return;const print=()=>{if(main.dataset.route===r)window.print();};if(imgs.every(im=>im.complete&&im.naturalWidth))print();else Promise.all(imgs.map(im=>im.decode())).then(print).catch(()=>{announce.textContent='画像が読み込めません。画面を再表示してください。';});return;}if(a==='learn-band'||a==='learn-unit'||a==='learn-launch'){const [bandId,unitId]=v.split('|'),band=navBand(bandId),unit=navUnit(band,unitId);if(!band||(a!=='learn-band'&&!unit))return;data.learningNav={band:bandId,unit:unit?.id||null};persist();const destination=a==='learn-launch'?'/'+navRecommend(unit).route:'/learn/'+bandId+(unit?'/'+unit.id:'');if(location.hash==='#'+destination)render(false);else location.hash=destination;return;}if(a==='learn-clear'){delete data.learningNav;persist();render(false);say('学年の選択を消しました。活動記録はそのままです。');return;}if(a.startsWith('delivery-order-')){deliveryOrderAction(a,v);return;}if(a.startsWith('delivery-')){deliveryAction(a,v);return;}if(a==='scale-read'){const [id,n]=v.split('|'),st=scaleStep(id,n);if(st)speak(st.title+'。'+st.note);return;}if(a==='compare-choice'||a==='compare-reset'){comparisonAction(a,v);return;}if(a==='structure-choice'||a==='structure-reset'){structureAction(a,v);return;}if(a==='offline-update'){checkOfflineUpdate();return;}if(a==='offline-check'||a==='offline-repair'){checkOffline(a==='offline-repair');return;}if(a.startsWith('guided-')){guidedAction(a,v);return;}if(a.startsWith('micro-')){microAction(a,v);return;}if(a.startsWith('cross-')){crossAction(a,v);return;}if(a==='collection-filter'){collectionFilter=v;render(false);return;}if(a==='collection-system'){collectionSystem=v;render(false);return;}if(a==='collection-clear'){collectionFilter='all';collectionSystem='all';render(false);return;}if(a.startsWith('motion-')){motionAction(a,v);return;}if(a.startsWith('inspect'))motionPause();let rerender=true;switch(a){case 'print-poster':if(Object.hasOwn(hiResArt,v)){const im=main.querySelector('.poster-figure img');if(im?.complete&&im.naturalWidth)window.print();else say('画像の読み込み後に印刷してください。');}return;case 'inspect':openViewer([v]);return;case 'inspect-micro':openViewer(['micro:'+v]);return;case 'inspect-teaching':if(Object.hasOwn(hiResArt,v))openViewer(['micro:'+v],0,true);return;case 'inspect-standard':openViewer(['standard:'+v]);return;case 'present':{const o=org(v);if(o){const ids=D.organs.filter(x=>x.system===o.system).map(x=>x.id);openViewer(ids,ids.indexOf(v),true);}return;}case 'present-track':{const t=studyTracks.find(t=>t.id===v);if(t)openViewer(t.steps.filter(s=>s[0]==='atlas').map(s=>s[1]),0,true);return;}case 'level':data.settings.level=Number(v);data.settings.chosen=true;persist();break;case 'toggle':data.settings[v]=!data.settings[v];if(v==='reducedMotion')stop();if(v==='audio'&&!data.settings.audio&&'speechSynthesis'in window)speechSynthesis.cancel();persist();break;case 'layer':layer=v;selected='';zoom=1;break;case 'zoom':zoom=v==='reset'?1:Math.max(1,Math.min(2,zoom+(v==='in'?.25:-.25)));break;case 'organ':selectOrgan(v);return;case 'atlas-filter':atlasFilter=v;break;case 'speak':speak(org(v).reading+'。'+org(v).levels[level()-1]);return;case 'jread':{const j=getJourney(v);speak(j.nodes[getJP(j).index].name+'。'+j.nodes[getJP(j).index].levels[level()-1]);return;}case 'jguess':{const [id,choice]=v.split('|'),j=getJourney(id);if(!j||main.dataset.route!=='journey/'+id)return;const index=getJP(j).index,q=journeyAnswerChoices(j,index);if(!q||!q.options.includes(choice))return;stop();journeyQuiz={id,index,choice};say(choice===q.answer?'正解！ 解説を確認しよう。':'もう一度考えよう。解説を確認できます。');break;}case 'jprev':stop();move(getJourney(v),-1);return;case 'jnext':stop();move(getJourney(v),1);return;case 'jreset':stop();{const p=getJP(getJourney(v));p.index=0;journeyQuiz=null;persist();}break;case 'jplay':if(timer)stop();else if(!data.settings.reducedMotion){const j=getJourney(v);timer=setInterval(()=>move(j,1,true),4000/speed);}break;case 'speed':speed=Number(v);if(timer){stop();const j=getJourney(location.hash.split('/').pop());if(j)timer=setInterval(()=>move(j,1,true),4000/speed);}break;case 'predict':{const [id,i]=v.split('|');labState[id].pred=Number(i);break;}case 'labstate':{const [id,i]=v.split('|'),s=labState[id];s.state=Number(i);if(jointTypes[id])s.angle=s.state===0?0:90;s.seen=[...new Set([...s.seen,s.state])];break;}case 'joint-angle':{const [id,i]=v.split('|');updateJoint(id,Number(i));return;}case 'labdone':{const s=labState[v];if(s.seen.length!==2||s.pred===null)return;s.done=true;data.labs[v]={done:true,prediction:s.pred,states:[...s.seen],modelVersion:1};persist();break;}case 'startquiz':startQuiz(v);return;case 'resumequiz':quiz=JSON.parse(JSON.stringify(data.activeSession));location.hash='/quiz';return;case 'qselect':if(!quiz?.answered){quiz.selection=v;saveQuiz();}break;case 'orderadd':if(!quiz?.answered&&!quiz.order.includes(v)){quiz.order.push(v);saveQuiz();}break;case 'orderremove':if(!quiz?.answered){quiz.order.splice(Number(v),1);saveQuiz();}break;case 'orderup':case 'orderdown':if(!quiz?.answered){const i=Number(v),j=i+(a==='orderup'?-1:1);if(j>=0&&j<quiz.order.length)[quiz.order[i],quiz.order[j]]=[quiz.order[j],quiz.order[i]];saveQuiz();}break;case 'hint':if(!quiz?.answered){quiz.hinted=true;saveQuiz();}break;case 'qsubmit':{const q=qFor();if(!q||quiz.answered)return;const sel=q.type==='order'?quiz.order:quiz.selection;if(q.type==='order'?sel.length!==q.answer.length:sel===null)return;const ok=E.answer(q,sel);quiz.answered=true;quiz.correct+=Number(ok);quiz.results.push({id:q.id,correct:ok,hinted:quiz.hinted});data.questionStats[q.id]=E.recordQuestion(data.questionStats,q,ok,quiz.hinted);saveQuiz();break;}case 'qnext':if(!quiz?.answered)return;if(quiz.index+1>=quiz.ids.length){const score=quiz.correct,total=quiz.ids.length;data.activeSession=null;quiz=null;persist();main.innerHTML=section('05 / QUIZ RESULT','探検クイズ完了！')+`<div class="panel result"><strong>${score} / ${total}</strong><p>正解できたこと、学び直したことを次の探検につなげよう。</p>${A('探検ノートへ','review','btn primary')}</div>`;return;}quiz.index++;quiz.choices=null;quiz.answered=false;quiz.hinted=false;quiz.order=[];quiz.selection=null;saveQuiz();break;case 'export':download(JSON.stringify(data,null,2),'karada-daibouken-backup.json');return;case 'exportbackup':try{const raw=storage.getItem(E.keys.protected);if(raw)download(raw,'karada-daibouken-protected.json');else say('保護コピーはありません。');}catch{say('保護コピーを読み込めません。');}return;case 'exportraw':case 'exportstage':try{const raw=storage.getItem(a==='exportraw'?E.keys.main:E.keys.staging);if(raw!==null)download(raw,'karada-daibouken-'+(a==='exportraw'?'raw':'staging')+'.json');else say('対象の記録はありません。');}catch{say('記録を読み込めません。');}return;case 'restore':case 'restorestage':try{const backup=E.parse(storage.getItem(a==='restore'?E.keys.protected:E.keys.staging));if(!backup){say('有効な復旧候補がありません。');return;}if(confirm('選択した記録（観察 '+backup.viewedIds.length+' 項目）に復元しますか？'))replaceRecord(backup);}catch{say('復旧できません。');}return;case 'reset':if(confirm('このアプリの記録を初期化しますか？現在の記録は保護コピーに保存されます。'))replaceRecord(E.defaults());return;default:rerender=false;}if(rerender)render(false);});
+main.addEventListener('click',e=>{const guidedLink=e.target.closest('a[href]');if(guidedLink&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){const href=guidedLink.getAttribute('href');if(href?.startsWith('#/')&&rememberGuidedObservation(href.slice(2)))return;}const teachEntry=e.target.closest('a[data-teach-origin][data-teach-destination]');if(teachEntry&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&teachEntry.getAttribute('href')==='#/'+teachEntry.dataset.teachDestination&&teachAcceptResource(teachEntry.dataset.teachOrigin,teachEntry.dataset.teachDestination,main.dataset.route,teachProjection))return;const museumEntry=e.target.closest('a[data-museum-origin][data-museum-destination]');if(museumEntry&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&museumEntry.getAttribute('href')==='#/'+museumEntry.dataset.museumDestination&&museumAcceptOrigin(museumEntry.dataset.museumOrigin,museumEntry.dataset.museumDestination,main.dataset.route))return;const entry=e.target.closest('a[data-atlas-origin][data-atlas-destination]');if(entry&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&main.dataset.route==='atlas/'+entry.dataset.atlasOrigin&&atlasActivityOptions(entry.dataset.atlasOrigin).some(r=>r[0]===entry.dataset.atlasDestination)){atlasActivityOrigin={id:entry.dataset.atlasOrigin,route:entry.dataset.atlasDestination};return;}const organBtn=e.target.closest('[data-organ]');if(organBtn){selectOrgan(organBtn.dataset.organ);return;}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,v=b.dataset.val;if(a==='record-export-tab'||a==='record-reload'){recordConflictAction(a);return;}if(a==='connection-answer'){guidedConnectionAction(v);return;}if(a==='atlas-discover'){const [id,target]=v.split('|'),o=org(id);if(!o||main.dataset.route!=='atlas/'+id||!atlasDiscoveryTargets(o).some(t=>t.id===target))return;let found=atlasDiscoveries.get(id);if(!found){found=new Set();atlasDiscoveries.set(id,found)}found.add(target);render(false);main.querySelector('.kd-atlas-discovery h2')?.setAttribute('tabindex','-1');main.querySelector('.kd-atlas-discovery h2')?.focus();return;}if(a==='jrevisit'){revisitJourney(v);return;}if(a.startsWith('rib-')){ribAction(a,v);return;}if(a==='atlas-clear'||a==='atlas-query'){if(main.dataset.route!=='atlas')return;atlasSearch=a==='atlas-query'?v:'';if(a==='atlas-clear')atlasFilter='all';render(false);document.getElementById('search')?.focus();return;}if(a==='print-blood-sheet'){printBloodSheet(v);return;}if(a.startsWith('blood-process-')){bloodProcessAction(a,v);return;}if(a.startsWith('blood-detail-')){bloodDetailAction(a,v);return;}if(a.startsWith('plan-')){plannerAction(a,v);return;}if(a==='print-inquiry-sheet'){printInquirySheet(v);return;}if(a.startsWith('reason-')){reasoningAction(a,v);return;}if(a.startsWith('detail-challenge-')){detailChallengeAction(a,v);return;}if(a==='print-atlas-pair-sheet'){printAtlasPairSheet(v);return;}if(a==='print-detail-sheet'){printDetailSheet(v);return;}if(a.startsWith('detail-compare-')){detailCompareAction(a,v);return;}if(['detail-scan-select','scan-discover','scan-quiz'].includes(a)){if(scanDiscoveryAction(a,v))render(false);return;}if(a==='teach-clock'){teachClockAction(v);return;}if(a==='teach-project'){toggleTeachProjection();return;}if(a==='teach-view'){setTeachProjectionView(v);return;}if(a==='teach-fullscreen'){teachFullscreen();return;}if(a==='teach-read-question'||a==='teach-read-answer'){const [id,n]=v.split('|'),lesson=teachingLessons.find(x=>x.id===id),step=/^[0-4]$/.test(n)?lesson?.steps[Number(n)]:null;if(!step||main.dataset.route!=='teach/'+id+'/'+n)return;if(a==='teach-read-answer'&&!main.querySelector('.kd-teach-slide .kd-reveal:not(.kd-teacher-note)[open]'))return;speak(step[a==='teach-read-question'?2:3]);return;}if(a==='teach-stop-read'){if('speechSynthesis'in window)speechSynthesis.cancel();say('読み上げを止めました。');return;}if(a==='print-classroom'){const r=main.dataset.route;if(!['classroom/'+v,'classroom/'+v+'/answers'].includes(r))return;const imgs=[...main.querySelectorAll('.kd-classroom-art img')];if(!imgs.length)return;const print=()=>{if(main.dataset.route===r)window.print();};if(imgs.every(im=>im.complete&&im.naturalWidth))print();else Promise.all(imgs.map(im=>im.decode())).then(print).catch(()=>{announce.textContent='画像が読み込めません。画面を再表示してください。';});return;}if(a==='learn-band'||a==='learn-unit'||a==='learn-launch'){const [bandId,unitId]=v.split('|'),band=navBand(bandId),unit=navUnit(band,unitId);if(!band||(a!=='learn-band'&&!unit))return;data.learningNav={band:bandId,unit:unit?.id||null};persist();const destination=a==='learn-launch'?'/'+navRecommend(unit).route:'/learn/'+bandId+(unit?'/'+unit.id:'');if(location.hash==='#'+destination)render(false);else location.hash=destination;return;}if(a==='learn-clear'){delete data.learningNav;persist();render(false);say('学年の選択を消しました。活動記録はそのままです。');return;}if(a.startsWith('delivery-order-')){deliveryOrderAction(a,v);return;}if(a==='museum-filter'){if(museumFilterAction(v))render(false);return;}if(a.startsWith('story-')){bodyStoryAction(a,v);return;}if(a.startsWith('body-flow-')){bodyFlowAction(a,v);return;}if(a.startsWith('delivery-')){deliveryAction(a,v);return;}if(a.startsWith('expedition-')){if(microExpeditionAction(a,v)){render(false);const target=main.querySelector(a==='expedition-discover'?'.kd-expedition-discover h3':'.kd-expedition-feedback');target?.setAttribute('tabindex','-1');target?.focus();}return;}if(a==='scale-read'){const [id,n]=v.split('|'),st=scaleStep(id,n);if(st)speak(st.title+'。'+st.note);return;}if(a==='compare-choice'||a==='compare-reset'){comparisonAction(a,v);return;}if(a==='structure-choice'||a==='structure-reset'){structureAction(a,v);return;}if(a==='offline-update'){checkOfflineUpdate();return;}if(a==='offline-check'||a==='offline-repair'){checkOffline(a==='offline-repair');return;}if(a.startsWith('guided-')){guidedAction(a,v);return;}if(a.startsWith('micro-')){microAction(a,v);return;}if(a.startsWith('cross-')){crossAction(a,v);return;}if(a==='collection-jump-system'){if(main.dataset.route!=='collection'||v==='all'||!D.organs.some(o=>o.system===v))return;collectionSystem=v;collectionFilter='all';render(false);main.querySelector('#kd-collection-results')?.focus();return;}if(a==='collection-filter'){collectionFilter=v;render(false);return;}if(a==='collection-system'){collectionSystem=v;render(false);return;}if(a==='collection-clear'){collectionFilter='all';collectionSystem='all';render(false);return;}if(a.startsWith('motion-')){motionAction(a,v);return;}if(a.startsWith('inspect'))motionPause();let rerender=true;switch(a){case 'print-poster':if(Object.hasOwn(hiResArt,v)){const im=main.querySelector('.poster-figure img');if(im?.complete&&im.naturalWidth)window.print();else say('画像の読み込み後に印刷してください。');}return;case 'inspect':openViewer([v]);return;case 'inspect-micro':openViewer(['micro:'+v]);return;case 'inspect-teaching':if(Object.hasOwn(hiResArt,v))openViewer(['micro:'+v],0,true);return;case 'inspect-standard':openViewer(['standard:'+v]);return;case 'present':{const o=org(v);if(o){const ids=D.organs.filter(x=>x.system===o.system).map(x=>x.id);openViewer(ids,ids.indexOf(v),true);}return;}case 'present-track':{const t=studyTracks.find(t=>t.id===v);if(t)openViewer(t.steps.filter(s=>s[0]==='atlas').map(s=>s[1]),0,true);return;}case 'level':data.settings.level=Number(v);data.settings.chosen=true;persist();break;case 'toggle':data.settings[v]=!data.settings[v];if(v==='reducedMotion')stop();if(v==='audio'&&!data.settings.audio&&'speechSynthesis'in window)speechSynthesis.cancel();persist();break;case 'layer':layer=v;selected='';zoom=1;break;case 'zoom':zoom=v==='reset'?1:Math.max(1,Math.min(2,zoom+(v==='in'?.25:-.25)));break;case 'organ':selectOrgan(v);return;case 'atlas-filter':atlasFilter=v;break;case 'speak':speak(org(v).reading+'。'+org(v).levels[level()-1]);return;case 'jread':{const j=getJourney(v);speak(j.nodes[getJP(j).index].name+'。'+j.nodes[getJP(j).index].levels[level()-1]);return;}case 'jguess':{const [id,choice]=v.split('|'),j=getJourney(id);if(!j||main.dataset.route!=='journey/'+id)return;const index=getJP(j).index,q=journeyAnswerChoices(j,index);if(!q||!q.options.includes(choice))return;stop();journeyQuiz={id,index,choice};say(choice===q.answer?'正解！ 解説を確認しよう。':'もう一度考えよう。解説を確認できます。');break;}case 'jprev':stop();move(getJourney(v),-1);return;case 'jnext':stop();move(getJourney(v),1);return;case 'jreset':stop();{const p=getJP(getJourney(v));p.index=0;journeyQuiz=null;persist();}break;case 'jplay':if(timer)stop();else if(!data.settings.reducedMotion){const j=getJourney(v);timer=setInterval(()=>move(j,1,true),4000/speed);}break;case 'speed':speed=Number(v);if(timer){stop();const j=getJourney(location.hash.split('/').pop());if(j)timer=setInterval(()=>move(j,1,true),4000/speed);}break;case 'predict':{const [id,i]=v.split('|');labState[id].pred=Number(i);break;}case 'labstate':{const [id,i]=v.split('|'),s=labState[id];s.state=Number(i);if(jointTypes[id])s.angle=s.state===0?0:90;s.seen=[...new Set([...s.seen,s.state])];break;}case 'joint-angle':{const [id,i]=v.split('|');updateJoint(id,Number(i));return;}case 'labdone':{const s=labState[v];if(s.seen.length!==2||s.pred===null)return;s.done=true;data.labs[v]={done:true,prediction:s.pred,states:[...s.seen],modelVersion:1};persist();break;}case 'startquiz':startQuiz(v);return;case 'resumequiz':quiz=JSON.parse(JSON.stringify(data.activeSession));location.hash='/quiz';return;case 'qselect':if(!quiz?.answered){quiz.selection=v;saveQuiz();}break;case 'orderadd':if(!quiz?.answered&&!quiz.order.includes(v)){quiz.order.push(v);saveQuiz();}break;case 'orderremove':if(!quiz?.answered){quiz.order.splice(Number(v),1);saveQuiz();}break;case 'orderup':case 'orderdown':if(!quiz?.answered){const i=Number(v),j=i+(a==='orderup'?-1:1);if(j>=0&&j<quiz.order.length)[quiz.order[i],quiz.order[j]]=[quiz.order[j],quiz.order[i]];saveQuiz();}break;case 'hint':if(!quiz?.answered){quiz.hinted=true;saveQuiz();}break;case 'qsubmit':{const q=qFor();if(!q||quiz.answered)return;const sel=q.type==='order'?quiz.order:quiz.selection;if(q.type==='order'?sel.length!==q.answer.length:sel===null)return;const ok=E.answer(q,sel);quiz.answered=true;quiz.correct+=Number(ok);quiz.results.push({id:q.id,correct:ok,hinted:quiz.hinted});data.questionStats[q.id]=E.recordQuestion(data.questionStats,q,ok,quiz.hinted);saveQuiz();break;}case 'qnext':if(!quiz?.answered)return;if(quiz.index+1>=quiz.ids.length){const score=quiz.correct,total=quiz.ids.length;data.activeSession=null;quiz=null;persist();main.innerHTML=section('05 / QUIZ RESULT','探検クイズ完了！')+`<div class="panel result"><strong>${score} / ${total}</strong><p>正解できたこと、学び直したことを次の探検につなげよう。</p>${A('探検ノートへ','review','btn primary')}</div>`;return;}quiz.index++;quiz.choices=null;quiz.answered=false;quiz.hinted=false;quiz.order=[];quiz.selection=null;saveQuiz();break;case 'export':download(JSON.stringify(data,null,2),'karada-daibouken-backup.json');return;case 'exportbackup':try{const raw=storage.getItem(E.keys.protected);if(raw)download(raw,'karada-daibouken-protected.json');else say('保護コピーはありません。');}catch{say('保護コピーを読み込めません。');}return;case 'exportraw':case 'exportstage':try{const raw=storage.getItem(a==='exportraw'?E.keys.main:E.keys.staging);if(raw!==null)download(raw,'karada-daibouken-'+(a==='exportraw'?'raw':'staging')+'.json');else say('対象の記録はありません。');}catch{say('記録を読み込めません。');}return;case 'restore':case 'restorestage':try{const backup=E.parse(storage.getItem(a==='restore'?E.keys.protected:E.keys.staging));if(!backup){say('有効な復旧候補がありません。');return;}if(confirm('選択した記録（観察 '+backup.viewedIds.length+' 項目）に復元しますか？'))replaceRecord(backup);}catch{say('復旧できません。');}return;case 'reset':if(confirm('このアプリの記録を初期化しますか？現在の記録は保護コピーに保存されます。'))replaceRecord(E.defaults());return;default:rerender=false;}if(rerender)render(false);});
 main.addEventListener('keydown',e=>{const g=e.target.closest('[data-organ]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectOrgan(g.dataset.organ);}});
 main.addEventListener('compositionend',e=>{if(e.target.id==='search'){atlasSearch=e.target.value;atlasRefresh();}});
 main.addEventListener('input',e=>{if(e.target.id==='kp-search'){packFilter(e.target);return;}if(e.target.dataset.planNumber||e.target.dataset.planDraft){plannerInput(e);return;}if(e.target.dataset.evidenceId){const id=e.target.dataset.evidenceId,c=reasoningCase(id),st=reasoningState.get(id);if(c?.writing&&st&&main.dataset.route==='reasoning/'+id&&c.questions.every((q,i)=>st.answers[i]===q.correct)){if(e.target.id==='evidence-draft')st.draft=e.target.value.slice(0,1000);else if(/^[0-3]$/.test(e.target.dataset.evidenceCheck||'')){st.checks??=[];st.checks[Number(e.target.dataset.evidenceCheck)]=e.target.checked;}}return;}if(e.target.id==='motion-seek'&&motionState){motionPause();motionState.t=Number(e.target.value);motionUpdate();return;}if(e.target.dataset.jointRange){updateJoint(e.target.dataset.jointRange,Number(e.target.value));return;}if(e.target.id==='search'&&!e.isComposing){atlasSearch=e.target.value;atlasRefresh();}});
-main.addEventListener('change',async e=>{if(e.target.id!=='import')return;const f=e.target.files?.[0];if(!f)return;try{if(f.size>2000000)throw Error('ファイルが大きすぎます。');const x=E.parse(await f.text());if(!x)throw Error('対応していない形式、または破損した記録です。');if(confirm(`図鑑 ${x.viewedIds.length} 項目の記録を読み込みますか？`))replaceRecord(x);}catch(err){say(err.message);alert(err.message);}});
+main.addEventListener('change',async e=>{if(e.target.id!=='import')return;if(!recordVerifyBaseline()){render(false);say(warning);return;}const f=e.target.files?.[0];if(!f)return;try{if(f.size>2000000)throw Error('ファイルが大きすぎます。');const x=E.parse(await f.text());if(!x)throw Error('対応していない形式、または破損した記録です。');if(confirm(`図鑑 ${x.viewedIds.length} 項目の記録を読み込みますか？`))replaceRecord(x);}catch(err){say(err.message);alert(err.message);}});
 document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();main.focus({preventScroll:true});main.scrollIntoView({block:'start',behavior:'instant'});});
-for(const query of ['(max-width:760px)','(max-width:1050px)'])window.matchMedia(query).addEventListener('change',()=>{if(lastRoute==='map')render(false);});window.addEventListener('hashchange',onRoute);window.addEventListener('storage',e=>{if(e.key===E.keys.main){blocked=true;warning='別のタブで記録が更新されました。現在の記録を書き出してから再読み込みしてください。';render(false);}});document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();motionPause();pauseCinema();pauseMenuVideos();if('speechSynthesis'in window)speechSynthesis.cancel();}else if(lastRoute==='journey')render(false);else if(['home','journeys'].includes(lastRoute))syncMenuVideos();});if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>say('オフライン機能を登録できませんでした。'));onRoute();
+for(const query of ['(max-width:760px)','(max-width:1050px)'])window.matchMedia(query).addEventListener('change',()=>{if(lastRoute==='map')render(false);});window.addEventListener('hashchange',onRoute);window.addEventListener('storage',e=>{if(recordStorageEvent(e))render(false);});document.addEventListener('visibilitychange',()=>{if(document.hidden){teachClockPauseActive();syncTeachClock();stop();motionPause();pauseCinema();pauseMenuVideos();if('speechSynthesis'in window)speechSynthesis.cancel();}else if(lastRoute==='journey')render(false);else if(['home','journeys'].includes(lastRoute))syncMenuVideos();});if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>say('オフライン機能を登録できませんでした。'));onRoute();
 })();

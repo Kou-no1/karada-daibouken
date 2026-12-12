@@ -261,6 +261,23 @@ def finish_guided(page, journey, report):
     expect(page.locator(".kd-unit-return")).to_have_count(0)
     expect(page.locator(f".kd-guided-complete a[href='#/learn/g6/{journey}']")).to_have_count(1)
     before_reload=storage_snapshot(page)
+    panel=page.locator(".kd-connection-check")
+    expect(panel.locator("li")).to_have_count(3)
+    expect(panel.locator("[data-act='connection-answer']")).to_have_count(6)
+    answers={"food":[1,0,1],"blood":[0,1,0]}[journey]
+    for i,correct in enumerate(answers):
+        wrong=panel.locator(f"[data-val='{journey}|{i}|{1-correct}']")
+        wrong.click()
+        feedback=panel.locator(f"[data-key='{journey}-{i}']")
+        expect(feedback).to_contain_text("もう一度考えよう")
+        right=panel.locator(f"[data-val='{journey}|{i}|{correct}']")
+        right.click()
+        expect(feedback).to_contain_text("正解！")
+        expect(right).to_have_attribute("aria-pressed","true")
+        expect(feedback.locator("a[href^='#/atlas/']")).to_be_visible()
+    expect(panel).to_contain_text("正解 3 / 3")
+    assert storage_snapshot(page)==before_reload
+    report.setdefault("connectionChecks",[]).append({"id":journey,"questions":3,"storageUnchanged":True})
     page.reload(wait_until="domcontentloaded")
     app_ready(page,"guided/"+journey)
     expect(page.locator(".kd-guided-complete")).to_be_visible()
@@ -269,9 +286,10 @@ def finish_guided(page, journey, report):
     assert not reloaded["blocked"], reloaded
     assert reloaded["data"]==completion["data"], {"before":completion,"after":reloaded}
     assert storage_snapshot(page)==before_reload
+    expect(page.locator(".kd-connection-check")).to_contain_text("正解 0 / 3")
     wait_guided(page,journey,"done",len(nodes)-1)
     page.locator(".kd-guided-recap summary").click()
-    expect(page.locator(".kd-guided-records > li")).to_have_count(len(nodes))
+    expect(page.locator(".kd-guided-recap .kd-guided-records > li")).to_have_count(len(nodes))
     expect(page.locator(f".kd-guided-next-card[href='#/classroom/{journey}']")).to_be_visible()
     if journey=="food":
         expect(page.locator(".kd-guided-prediction")).to_have_count(1)
@@ -352,6 +370,325 @@ def main():
                     expect(page.locator(".kd-life-transition a[href='#/atlas/resp-lungs']")).to_be_visible()
                 check_layout(page,label,report,screenshot=(width==390 and label in ("life-birth","nerve-motor")))
         assert_preserved(page,fixture["data"])
+        # RC30: real click checks, not just a source-string assertion.
+        discovery_id=page.evaluate("()=>KD.organs.find(o=>o.relatedIds.length>=3).id")
+        assert discovery_id
+        for width,height in [(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            route_to(page,"atlas/"+discovery_id)
+            panel=page.locator(".kd-atlas-discovery")
+            expect(panel).to_be_visible()
+            if width == 390:
+                for count in range(1,4):
+                    panel.locator("[data-act='atlas-discover']").first.click()
+                    expect(page.locator(".kd-discovery-count")).to_contain_text(f"発見 {count} / 3")
+                    expect(page.locator(".kd-discovery-tile.is-found")).to_have_count(count)
+            else:
+                expect(page.locator(".kd-discovery-count")).to_contain_text("発見 3 / 3")
+                expect(page.locator(".kd-discovery-tile.is-found")).to_have_count(3)
+            check_layout(page,"atlas-discovery",report,screenshot=(width==390))
+            first_link=page.locator(".kd-discovery-tile.is-found").first.get_attribute("href")
+            assert first_link and first_link.startswith("#/atlas/")
+            click_to(page,f".kd-discovery-tile.is-found[href='{first_link}']",first_link[2:])
+            route_to(page,"atlas/"+discovery_id)
+            expect(page.locator(".kd-discovery-count")).to_contain_text("発見 3 / 3")
+        report["phases"].append({"name":"rc30-native-click-discovery","passed":True,"screenWidths":[390,768,1440],"discoveredPerTopic":3,"savedSchemaChange":False})
+        # RC32: link from the discovered theme to the gallery, separate counts, and native system navigation.
+        before_collection=storage_snapshot(page)
+        targets=page.evaluate("id=>KD.organs.find(o=>o.id===id).relatedIds.slice(0,3)",discovery_id)
+        click_to(page,".kd-atlas-discovery a[href='#/collection']","collection")
+        gallery=page.locator(".kd-collection-discovery")
+        expect(gallery.locator("[data-discovery-unique]")).to_have_text(str(len(set(targets))))
+        expect(gallery.locator("[data-discovery-links]")).to_contain_text("3 /")
+        expect(gallery.locator("[data-discovered-id]")).to_have_count(len(set(targets)))
+        for target in set(targets):
+            expect(gallery.locator(f"[data-discovered-id='{target}']")).to_be_visible()
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"discovery-collection",report,screenshot=(width==390))
+            expect(gallery.locator("[data-discovery-unique]")).to_have_text(str(len(set(targets))))
+        page.locator(".kd-collection-system-card[data-val='digest']").click()
+        expect(page.locator(".kd-collection-system-card[data-val='digest']")).to_have_attribute("aria-pressed","true")
+        assert page.evaluate("()=>document.activeElement.id==='kd-collection-results'")
+        expected=page.evaluate("()=>KD.organs.filter(o=>o.system==='digest').map(o=>o.id)")
+        assert page.locator(".collection-card").evaluate_all("els=>els.map(el=>el.dataset.collectionId)")==expected
+        assert storage_snapshot(page)==before_collection
+        report["phases"].append({"name":"rc32-discovery-gallery-and-system-filter","passed":True,"storageUnchanged":True,"screenWidths":[320,390,768,1440]})
+        # RC33: native image marker taps, duplicate prevention, concept checks and storage isolation.
+        before_scan=storage_snapshot(page)
+        scan_keys=["villi","heart","alveoli","synapse","muscle","bone","cell","kidney","mito","liver","islet"]
+        answer_keys=[[1,2],[0,1],[2,0],[1,2],[0,1],[2,0],[1,2],[0,1],[2,0],[1,2],[0,1]]
+        page.set_viewport_size({"width":390,"height":844})
+        for key,answers in zip(scan_keys,answer_keys):
+            route_to(page,"detail-scan/"+key)
+            panel=page.locator(".kd-scan-discovery")
+            expect(panel.locator(".kd-scan-discovery-count")).to_have_text("発見 0 / 2 か所")
+            expect(panel.locator("[data-act='scan-quiz']")).to_have_count(0)
+            for i in range(2):
+                button=page.locator(f".kd-scan-hotspot[data-val='{key}|{i}']")
+                box=button.bounding_box()
+                assert box and box["width"]>=44 and box["height"]>=44,(key,i,box)
+                button.click()
+                expect(panel.locator(".kd-scan-discovery-count")).to_have_text(f"発見 {i+1} / 2 か所")
+                button.click()
+                expect(panel.locator(".kd-scan-discovery-count")).to_have_text(f"発見 {i+1} / 2 か所")
+            for i,correct in enumerate(answers):
+                panel.locator(f"[data-val='{key}|{i}|{(correct+1)%3}']").click()
+                expect(panel.locator(f"[data-scan-question='{i}']")).to_contain_text("もう一度考えよう")
+                panel.locator(f"[data-val='{key}|{i}|{correct}']").click()
+                expect(panel.locator(f"[data-scan-question='{i}']")).to_contain_text("そのとおり")
+            expect(panel.locator(".kd-scan-quiz-score")).to_have_text("正解 2 / 2")
+        route_to(page,"detail-scan/heart")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"scan-discovery",report,screenshot=(width==390))
+            expect(page.locator(".kd-scan-discovery-count")).to_have_text("発見 2 / 2 か所")
+            page.locator(".kd-scan-hotspot").first.click()
+        route_to(page,"collection")
+        expect(page.locator("[data-scan-collection-count]")).to_contain_text("22 / 22 か所")
+        assert storage_snapshot(page)==before_scan
+        report["phases"].append({"name":"rc33-illustration-hotspots-and-concept-checks","passed":True,"illustrations":11,"regions":22,"questions":22,"storageUnchanged":True})
+        # RC34: two independent traces, return-path gating and concept checks.
+        before_flow=storage_snapshot(page)
+        route_to(page,"delivery")
+        click_to(page,"a[href='#/body-flow']","body-flow")
+        expect(page.locator("[data-flow-lane='carbon']")).to_have_count(0)
+        expect(page.locator(".kd-flow-quiz")).to_have_count(0)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-flow-initial",report,screenshot=(width==390))
+        for id in ["oxygen","glucose"]:
+            lane=page.locator(f"[data-flow-lane='{id}']")
+            next_button=lane.locator(f"[data-val='{id}|1']")
+            expect(lane.locator(f"[data-val='{id}|-1']")).to_be_disabled()
+            for step in range(2,6):
+                next_button.click()
+                expect(lane.locator(".kd-flow-stage")).to_contain_text(f"地点 {step} / 5")
+            expect(next_button).to_be_disabled()
+            if id=="oxygen":
+                expect(page.locator("[data-flow-lane='glucose'] .kd-flow-stage")).to_contain_text("地点 1 / 5")
+                expect(page.locator(".kd-flow-quiz")).to_have_count(0)
+        expect(page.locator(".kd-flow-joined")).to_be_visible()
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-flow-joined",report,screenshot=(width==390))
+        carbon=page.locator("[data-flow-lane='carbon']")
+        for step in range(2,4):
+            carbon.locator("[data-val='carbon|1']").click()
+            expect(carbon.locator(".kd-flow-stage")).to_contain_text(f"地点 {step} / 3")
+        quiz=page.locator(".kd-flow-quiz")
+        for i,correct in enumerate([1,2,0]):
+            quiz.locator(f"[data-val='{i}|{(correct+1)%3}']").click()
+            expect(quiz.locator(f"[data-flow-question='{i}']")).to_contain_text("もう一度考えよう")
+            quiz.locator(f"[data-val='{i}|{correct}']").click()
+            expect(quiz.locator(f"[data-flow-question='{i}']")).to_contain_text("そのとおり")
+        expect(quiz.locator(".kd-flow-score")).to_have_text("正解 3 / 3")
+        page.locator("[data-val='oxygen|-1']").click()
+        expect(page.locator("[data-flow-lane='carbon']")).to_have_count(0)
+        page.locator("[data-val='oxygen|1']").click()
+        expect(page.locator("[data-flow-lane='carbon'] .kd-flow-stage")).to_contain_text("地点 1 / 3")
+        expect(page.locator(".kd-flow-score")).to_have_text("正解 0 / 3")
+        page.locator("[data-act='body-flow-reset']").click()
+        expect(page.locator("[data-flow-lane='oxygen'] .kd-flow-stage")).to_contain_text("地点 1 / 5")
+        expect(page.locator("[data-flow-lane='glucose'] .kd-flow-stage")).to_contain_text("地点 1 / 5")
+        assert storage_snapshot(page)==before_flow
+        report["phases"].append({"name":"rc34-independent-body-flow-model","passed":True,"inputRoutes":2,"returnRoutes":1,"stages":13,"questions":3,"storageUnchanged":True})
+        # RC35: free-view passport, no writes to existing guided records, resume and retry.
+        before_expedition=storage_snapshot(page)
+        keys=["kidney","blood","nerve","bone","digestion","cell","liver","pancreas","blood-elements"]
+        sizes=[3,4,3,3,4,3,3,3,3]
+        answers=[1,0,0,1,0,1,0,1,0]
+        page.set_viewport_size({"width":390,"height":844})
+        route_to(page,"micro-view/cell/1")
+        expect(page.locator("[data-expedition-count]")).to_have_text("発見 0 / 3 地点")
+        expect(page.locator(".kd-expedition-compare-grid figure")).to_have_count(2)
+        page.locator("[data-act='expedition-discover']").click()
+        expect(page.locator("[data-expedition-count]")).to_have_text("発見 1 / 3 地点")
+        expect(page.locator("[data-act='expedition-discover']")).to_be_disabled()
+        route_to(page,"micro")
+        expect(page.locator("[data-expedition-total]")).to_contain_text("1 / 29")
+        cell_card=page.locator(".kd-scale-card[href='#/micro-view/cell/0']")
+        expect(cell_card).to_have_count(1)
+        for key,size,correct in zip(keys,sizes,answers):
+            route_to(page,"micro-view/"+key+"/finish")
+            expect(page.locator(".kd-expedition-quiz")).to_have_count(0)
+            for i in range(size):
+                route_to(page,f"micro-view/{key}/{i}")
+                button=page.locator("[data-act='expedition-discover']")
+                if not button.is_disabled():
+                    button.click()
+                expect(button).to_be_disabled()
+                if i>0:
+                    expect(page.locator(".kd-expedition-compare-grid figure")).to_have_count(2)
+            expect(page.locator("[data-expedition-count]")).to_have_text(f"発見 {size} / {size} 地点")
+            route_to(page,"micro-view/"+key+"/finish")
+            quiz=page.locator(".kd-expedition-quiz")
+            quiz.locator(f"[data-val='{key}|{1-correct}']").click()
+            expect(quiz.locator(".kd-expedition-feedback")).to_contain_text("もう一度考えよう")
+            quiz.locator(f"[data-val='{key}|{correct}']").click()
+            expect(quiz.locator(".kd-expedition-feedback")).to_contain_text("そのとおり")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            route_to(page,"micro-view/cell/2")
+            check_layout(page,"micro-expedition-view",report,screenshot=(width==390))
+            route_to(page,"micro-view/cell/finish")
+            check_layout(page,"micro-expedition-recap",report,screenshot=(width==390))
+        route_to(page,"collection")
+        expect(page.locator("[data-expedition-total]")).to_contain_text("29 / 29 地点")
+        expect(page.locator("[data-expedition-total]")).to_contain_text("9 / 9 コース達成")
+        assert storage_snapshot(page)==before_expedition
+        report["phases"].append({"name":"rc35-micro-expedition-passport","passed":True,"tracks":9,"locations":29,"questions":9,"storageUnchanged":True})
+        # RC36: solve all three stories through evidence gates, retry and an isolated reset.
+        before_story=storage_snapshot(page)
+        route_to(page,"body-story")
+        expect(page.locator(".kd-story-gallery-card")).to_have_count(3)
+        for key,answers in [("lunch",[0,1,2]),("catch",[2,0,1]),("defense",[0,2,1])]:
+            route_to(page,"body-story/"+key)
+            for i,correct in enumerate(answers):
+                expect(page.locator("[data-act='story-answer']")).to_have_count(0)
+                expect(page.locator("[data-act='story-next']")).to_have_count(0)
+                page.locator(f"[data-act='story-discover'][data-val='{key}|0']").click()
+                expect(page.locator("[data-act='story-answer']")).to_have_count(0)
+                page.locator(f"[data-act='story-discover'][data-val='{key}|1']").click()
+                expect(page.locator(".kd-story-count")).to_have_text(f"発見 {(i+1)*2} / 6 枚")
+                page.locator(f"[data-act='story-answer'][data-val='{key}|{(correct+1)%3}']").click()
+                expect(page.locator("#story-feedback")).to_contain_text("もう一度考えよう")
+                expect(page.locator("[data-act='story-next']")).to_have_count(0)
+                page.locator(f"[data-act='story-answer'][data-val='{key}|{correct}']").click()
+                expect(page.locator("#story-feedback")).to_contain_text("そのとおり")
+                if key=="lunch" and i==0:
+                    for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+                        page.set_viewport_size({"width":width,"height":height})
+                        check_layout(page,"body-story-scene",report,screenshot=(width==390))
+                page.locator("[data-act='story-next']").click()
+            expect(page.locator(".kd-story-finish h2")).to_have_text("ミッション解決！")
+            expect(page.locator(".kd-story-finish")).to_contain_text("最初の回答で正解：0 / 3 問")
+        route_to(page,"collection")
+        expect(page.locator("[data-story-total]")).to_contain_text("完了 3 / 3 ミッション · 発見 18 / 18 枚")
+        route_to(page,"body-story/lunch")
+        page.once("dialog",lambda dialog: dialog.accept())
+        page.locator("[data-act='story-reset']").click()
+        expect(page.locator(".kd-story-count")).to_have_text("発見 0 / 6 枚")
+        route_to(page,"body-story/catch")
+        expect(page.locator(".kd-story-finish")).to_be_visible()
+        assert storage_snapshot(page)==before_story
+        report["phases"].append({"name":"rc36-body-story-evidence-missions","passed":True,"missions":3,"scenes":9,"cards":18,"questions":9,"storageUnchanged":True})
+        # RC37: all exhibit assets, media availability, route checks and exact return context.
+        before_museum=storage_snapshot(page)
+        route_to(page,"museum")
+        expect(page.locator(".kd-museum-card")).to_have_count(14)
+        for value,count in [("precision",12),("video",7),("model",9),("all",14)]:
+            page.locator(f"[data-act='museum-filter'][data-val='{value}']").click()
+            expect(page.locator(".kd-museum-card")).to_have_count(count)
+            expect(page.locator(".kd-museum-count")).to_have_text(f"{count} / 14 展示")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"museum-gallery",report,screenshot=(width==390))
+        keys=["heart","alveoli","villi","synapse","muscle","bone","cell","kidney","mito","liver","islet","blood-cells","breath","peristalsis"]
+        for key in keys:
+            route_to(page,"museum/"+key)
+            expect(page.locator(".kd-museum-hero")).to_be_visible()
+            expect(page.locator(".kd-museum-media")).to_have_count(2)
+            decoded_images(page)
+            links=page.locator("a[data-museum-destination]").evaluate_all("els=>els.map(e=>e.dataset.museumDestination)")
+            assert len(links)>=3,(key,links)
+            for link in links:
+                assert link and not link.startswith("http"),(key,link)
+        route_to(page,"museum/heart")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"museum-heart",report,screenshot=(width==390))
+        for destination in ["detail-scan/heart","cinema/heart","motion/heart"]:
+            page.locator(f"a[data-museum-destination='{destination}']").click()
+            app_ready(page,destination)
+            expect(page.locator(".kd-museum-return a[href='#/museum/heart']")).to_be_visible()
+            page.locator(".kd-museum-return a").click()
+            app_ready(page,"museum/heart")
+        route_to(page,"museum/alveoli")
+        expect(page.locator(".kd-museum-media").first).to_contain_text("関連する別の観察テーマ")
+        page.locator("a[data-museum-destination='cinema/breath']").click()
+        app_ready(page,"cinema/breath")
+        expect(page.locator(".kd-museum-return a[href='#/museum/alveoli']")).to_be_visible()
+        route_to(page,"home")
+        route_to(page,"cinema/breath")
+        expect(page.locator(".kd-museum-return")).to_have_count(0)
+        route_to(page,"museum/mito")
+        expect(page.locator(".kd-museum-media").first).to_contain_text("専用MP4は未収録")
+        expect(page.locator("a[data-museum-destination^='cinema/']")).to_have_count(0)
+        assert storage_snapshot(page)==before_museum
+        report["phases"].append({"name":"rc37-media-museum","passed":True,"exhibits":14,"precisionArt":12,"uniqueClips":6,"storageUnchanged":True})
+        # RC38: teacher stage clock, projection privacy, resource return and no learner writes.
+        before_teach=storage_snapshot(page)
+        route_to(page,"teach")
+        expect(page.locator(".kd-exhibit-card")).to_have_count(3)
+        for lesson in ["food","breathing","blood"]:
+            route_to(page,"teach/"+lesson)
+            expect(page.locator(".kd-teach-timeline li")).to_have_count(5)
+            expect(page.locator(f"a[href='#/classroom/{lesson}/answers']")).to_have_count(1)
+            for i,minutes in enumerate([5,10,15,10,5]):
+                route_to(page,f"teach/{lesson}/{i}")
+                expect(page.locator("[data-teach-clock-time]")).to_have_text(f"{minutes:02d}:00")
+                expect(page.locator(".kd-teach-resources a[data-teach-origin]")).to_have_count(2)
+                expect(page.locator(".kd-teach-slide .kd-reveal:not(.kd-teacher-note)")).not_to_have_attribute("open","")
+        route_to(page,"teach/food/0")
+        page.locator("[data-act='teach-clock'][data-val='start']").click()
+        expect(page.locator("[data-teach-clock-state]")).to_have_text("計測中")
+        page.wait_for_function("()=>document.querySelector('[data-teach-clock-time]').textContent!=='05:00'")
+        page.locator("[data-act='teach-clock'][data-val='pause']").click()
+        paused=page.locator("[data-teach-clock-time]").inner_text()
+        page.wait_for_timeout(1100)
+        expect(page.locator("[data-teach-clock-time]")).to_have_text(paused)
+        page.locator("[data-act='teach-clock'][data-val='start']").click()
+        route_to(page,"teach/food/1")
+        expect(page.locator("[data-teach-clock-time]")).to_have_text("10:00")
+        route_to(page,"teach/food/0")
+        expect(page.locator("[data-teach-clock-state]")).to_have_text("停止中")
+        page.locator("[data-act='teach-clock'][data-val='reset']").click()
+        expect(page.locator("[data-teach-clock-time]")).to_have_text("05:00")
+        route_to(page,"teach/food/2")
+        page.locator("[data-act='teach-project']").click()
+        expect(page.locator("body")).to_have_class(__import__("re").compile(r"kd-projection-mode"))
+        expect(page.locator(".kd-teach-resources")).to_be_hidden()
+        expect(page.locator(".kd-teacher-note")).to_be_hidden()
+        expect(page.locator(".kd-teach-slide .kd-reveal:not(.kd-teacher-note)")).not_to_have_attribute("open","")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"teacher-projection",report,screenshot=(width==1440))
+        page.locator("[data-act='teach-project']").click()
+        expect(page.locator(".kd-teach-resources")).to_be_visible()
+        page.locator("[data-teach-destination='detail-scan/villi']").click()
+        app_ready(page,"detail-scan/villi")
+        expect(page.locator(".kd-teach-return a[href='#/teach/food/2']")).to_be_visible()
+        page.locator(".kd-teach-return a").click()
+        app_ready(page,"teach/food/2")
+        expect(page.locator(".kd-teach-slide .kd-reveal:not(.kd-teacher-note)")).not_to_have_attribute("open","")
+        route_to(page,"teach/food")
+        expect(page.locator("a[href='#/teach/food/2']").filter(has_text="前回の発問から再開")).to_be_visible()
+        assert storage_snapshot(page)==before_teach
+        report["phases"].append({"name":"rc38-classroom-studio","passed":True,"lessons":3,"stages":15,"projectionPrivacy":True,"storageUnchanged":True})
+        # RC39: grouped catalogue keeps every old entrance, storage scope is explicit.
+        before_catalogue=storage_snapshot(page)
+        route_to(page,"home")
+        expected_groups={"observe":["museum","observe","micro","cinema"],"explore":["journeys","delivery","body-story","cross"],"think":["body-flow","motion","compare-lab","reasoning"],"support":["review","teach"]}
+        for group,ids in expected_groups.items():
+            cards=page.locator(f"[data-activity-group='{group}'] [data-cta]")
+            assert cards.evaluate_all("els=>els.map(e=>e.dataset.cta)")==ids
+        expect(page.locator(".kd-activity-catalog [data-cta]")).to_have_count(14)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"rc39-grouped-home",report,screenshot=(width==390))
+        for key in ["museum","body-story","body-flow","teach"]:
+            page.locator(f".kd-activity-catalog [data-cta='{key}']").click()
+            app_ready(page,key)
+            route_to(page,"home")
+        route_to(page,"collection")
+        expect(page.locator(".kd-record-scope")).to_contain_text("JSONには含まれません")
+        route_to(page,"settings")
+        expect(page.locator(".kd-record-scope")).to_contain_text("再読み込みすると初期化")
+        expect(page.locator(".offline-panel a[href='#/museum']")).to_be_visible()
+        assert storage_snapshot(page)==before_catalogue
+        report["phases"].append({"name":"rc39-grouped-catalogue-and-record-scope","passed":True,"groups":4,"entries":14,"storageUnchanged":True})
+        assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
         context.set_offline(True)
@@ -431,6 +768,50 @@ def main():
         assert storage_snapshot(recovery_page)==records
         recovery_context.close()
         report["phases"].append({"name":"corrupt-synthetic-save-keeps-raw-protected-staging","passed":True})
+        # RC40: a stale tab cannot overwrite a newer valid main record.
+        conflict_context=browser.new_context(viewport={"width":390,"height":844},locale="ja-JP",reduced_motion="reduce",service_workers="allow",accept_downloads=True)
+        conflict_context.set_default_timeout(15000)
+        conflict_context.on("page",lambda p:p.on("pageerror",lambda error:report["pageErrors"].append(str(error))))
+        writer=conflict_context.new_page()
+        writer.goto(base+"#/home",wait_until="domcontentloaded");app_ready(writer)
+        writer.evaluate(SEED);writer.reload(wait_until="domcontentloaded");app_ready(writer)
+        route_to(writer,"settings")
+        stale=conflict_context.new_page()
+        stale.goto(base+"#/settings",wait_until="domcontentloaded");app_ready(stale,"settings")
+        original=storage_snapshot(writer)
+        writer.locator("[data-act='toggle'][data-val='colorMode']").click()
+        writer.wait_for_function("()=>KE.read(localStorage).data.settings.colorMode===true")
+        latest=storage_snapshot(writer)
+        assert latest!=original
+        expect(stale.locator(".kd-record-warning")).to_contain_text("別のタブで記録が更新")
+        for selector in ["[data-act='restore']","[data-act='restorestage']","[data-act='reset']","#import"]:
+            expect(stale.locator(selector)).to_be_disabled()
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            stale.set_viewport_size({"width":width,"height":height})
+            check_layout(stale,"stale-record-warning",report,screenshot=(width==390))
+        with stale.expect_download() as result:
+            stale.locator("[data-act='record-export-tab']").click()
+        exported=json.loads(Path(result.value.path()).read_text(encoding="utf-8"))
+        assert exported==json.loads(original["main"])
+        with stale.expect_download() as result:
+            stale.locator(".kd-record-warning [data-act='exportraw']").click()
+        assert Path(result.value.path()).read_text(encoding="utf-8")==latest["main"]
+        # A stale action already queued before the warning must not bypass the guard.
+        stale.evaluate("()=>{const b=document.querySelector('[data-act=reset]');b.disabled=false;}")
+        stale.once("dialog",lambda d:d.accept())
+        stale.locator("[data-act='reset']").click()
+        assert storage_snapshot(stale)==latest==storage_snapshot(writer)
+        stale.once("dialog",lambda d:d.dismiss())
+        stale.locator("[data-act='record-reload']").click()
+        expect(stale.locator(".kd-record-warning")).to_be_visible()
+        stale.once("dialog",lambda d:d.accept())
+        stale.locator("[data-act='record-reload']").click()
+        app_ready(stale,"settings")
+        expect(stale.locator(".kd-record-warning")).to_have_count(0)
+        expect(stale.locator("[data-act='reset']")).to_be_enabled()
+        assert storage_snapshot(stale)==latest==storage_snapshot(writer)
+        conflict_context.close()
+        report["phases"].append({"name":"rc40-stale-tab-save-restore-protection","passed":True,"separateExports":2,"saveKeysUnchanged":True})
         assert not report["pageErrors"],report["pageErrors"]
         report["status"]="passed"
         context.close();context=None
