@@ -112,10 +112,10 @@ def guided_state(page, journey):
     return page.evaluate("id=>KE.read(localStorage).data.guided?.[id]||null", journey)
 
 
-def wait_guided(page, journey, stage, index=None):
+def wait_guided(page, journey, stage, index):
     page.wait_for_function("""({id,stage,index})=>{
       const s=KE.read(localStorage).data.guided?.[id];
-      return !!s&&s.stage===stage&&(index===null||s.index===index);
+      return !!s&&s.stage===stage&&s.index===index;
     }""", arg={"id": journey, "stage": stage, "index": index})
 
 
@@ -237,8 +237,23 @@ def finish_guided(page, journey, report):
     for node in nodes:
         page.locator(f"[data-act='guided-order'][data-val='{journey}|{node['id']}']").click()
     page.locator(f"[data-act='guided-check'][data-val='{journey}']").click()
-    wait_guided(page,journey,"done")
+    completion=page.evaluate("()=>KE.read(localStorage)")
+    saved=completion["data"].get("guided",{}).get(journey)
+    report.setdefault("completionDiagnostics",[]).append({"id":journey,"blocked":completion["blocked"],"error":completion.get("error"),"state":saved})
+    assert not completion["blocked"], completion
+    assert saved and saved["stage"]=="done" and saved["index"]==len(nodes)-1, saved
+    assert saved["order"]==[node["id"] for node in nodes], saved
+    wait_guided(page,journey,"done",len(nodes)-1)
     expect(page.locator(".kd-guided-complete")).to_be_visible()
+    before_reload=storage_snapshot(page)
+    page.reload(wait_until="domcontentloaded")
+    app_ready(page,"guided/"+journey)
+    expect(page.locator(".kd-guided-complete")).to_be_visible()
+    reloaded=page.evaluate("()=>KE.read(localStorage)")
+    assert not reloaded["blocked"], reloaded
+    assert reloaded["data"]==completion["data"], {"before":completion,"after":reloaded}
+    assert storage_snapshot(page)==before_reload
+    wait_guided(page,journey,"done",len(nodes)-1)
     page.locator(".kd-guided-recap summary").click()
     expect(page.locator(".kd-guided-records > li")).to_have_count(len(nodes))
     expect(page.locator(f".kd-guided-next-card[href='#/classroom/{journey}']")).to_be_visible()
@@ -371,6 +386,15 @@ def main():
     except Exception as error:
         report["status"]="failed";report["error"]=str(error);report["traceback"]=traceback.format_exc()
         if page is not None:
+            try:
+                report["failureState"]=page.evaluate("""keys=>({
+                  url:location.href,route:document.querySelector('#main')?.dataset.route||null,
+                  controller:!!navigator.serviceWorker?.controller,
+                  rawStorage:Object.fromEntries(Object.entries(keys).map(([k,v])=>[k,localStorage.getItem(v)])),
+                  read:typeof KE==='undefined'?null:KE.read(localStorage)
+                })""",KEYS)
+            except Exception as diagnostic_error:
+                report["failureDiagnosticError"]=str(diagnostic_error)
             try:
                 page.screenshot(path=str(OUTPUT/"failure.png"),full_page=True)
                 report["failureUrl"]=page.url
