@@ -26,7 +26,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       pages: read
@@ -90,6 +90,13 @@ jobs:
         run: |
           python _baseline_rc29/tools/check-release.py --output "$KARADA_BASELINE_ROOT"
           python dev/tests/upgrade-browser-v100rc39.py
+      - name: Install additional browser engines
+        run: python -m playwright install --with-deps firefox webkit
+      - name: Verify Firefox and WebKit compatibility and offline use
+        env:
+          KARADA_APP_ROOT: ${{ github.workspace }}/_site
+          KARADA_QA_OUTPUT: ${{ github.workspace }}/qa-artifacts/browser
+        run: python dev/tests/cross-browser-v100rc41.py
       - name: Keep verification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

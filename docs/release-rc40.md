@@ -23,7 +23,7 @@ RC39コミット 5f94b96d9ece84dc2ca03158d3ad9e61c95efc2e / [Actions #4896375164
 | 項目 | 状態 |
 |---|---|
 | RC39 自動検証・更新ライフサイクル | 成功 |
-| RC40 自動検証・更新ライフサイクル | 実行結果確認待ち |
+| RC40 自動検証・更新ライフサイクル | 成功（[Actions #48964333447](https://github.com/Kou-no1/karada-daibouken/actions/runs/48964333447)） |
 | iOS Safari/PWA・Android Chrome/PWAの実機試験 | 未実施 |
 | 学校の電子黒板での投影・操作 | 未実施 |
 | 人体図版・科学的説明の専門査読 | 未実施 |
