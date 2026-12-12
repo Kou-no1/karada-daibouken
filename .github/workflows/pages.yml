@@ -55,6 +55,7 @@ jobs:
             dev/tests/atlas-discovery-v100rc30.cjs \
             dev/tests/body-flow-v100rc34.cjs \
             dev/tests/micro-expedition-v100rc35.cjs \
+            dev/tests/body-story-v100rc36.cjs \
             dev/tests/atlas-activities-v100rc24.cjs \
             dev/tests/journey-map-v100rc25.cjs \
             dev/tests/journey-answers-v100rc26.cjs \

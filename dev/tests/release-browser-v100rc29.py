@@ -538,6 +538,41 @@ def main():
         expect(page.locator("[data-expedition-total]")).to_contain_text("9 / 9 コース達成")
         assert storage_snapshot(page)==before_expedition
         report["phases"].append({"name":"rc35-micro-expedition-passport","passed":True,"tracks":9,"locations":29,"questions":9,"storageUnchanged":True})
+        # RC36: solve all three stories through evidence gates, retry and an isolated reset.
+        before_story=storage_snapshot(page)
+        route_to(page,"body-story")
+        expect(page.locator(".kd-story-gallery-card")).to_have_count(3)
+        for key,answers in [("lunch",[0,1,2]),("catch",[2,0,1]),("defense",[0,2,1])]:
+            route_to(page,"body-story/"+key)
+            for i,correct in enumerate(answers):
+                expect(page.locator("[data-act='story-answer']")).to_have_count(0)
+                expect(page.locator("[data-act='story-next']")).to_have_count(0)
+                page.locator(f"[data-act='story-discover'][data-val='{key}|0']").click()
+                expect(page.locator("[data-act='story-answer']")).to_have_count(0)
+                page.locator(f"[data-act='story-discover'][data-val='{key}|1']").click()
+                expect(page.locator(".kd-story-count")).to_have_text(f"発見 {(i+1)*2} / 6 枚")
+                page.locator(f"[data-act='story-answer'][data-val='{key}|{(correct+1)%3}']").click()
+                expect(page.locator("#story-feedback")).to_contain_text("もう一度考えよう")
+                expect(page.locator("[data-act='story-next']")).to_have_count(0)
+                page.locator(f"[data-act='story-answer'][data-val='{key}|{correct}']").click()
+                expect(page.locator("#story-feedback")).to_contain_text("そのとおり")
+                if key=="lunch" and i==0:
+                    for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+                        page.set_viewport_size({"width":width,"height":height})
+                        check_layout(page,"body-story-scene",report,screenshot=(width==390))
+                page.locator("[data-act='story-next']").click()
+            expect(page.locator(".kd-story-finish h2")).to_have_text("ミッション解決！")
+            expect(page.locator(".kd-story-finish")).to_contain_text("最初の回答で正解：0 / 3 問")
+        route_to(page,"collection")
+        expect(page.locator("[data-story-total]")).to_contain_text("完了 3 / 3 ミッション · 発見 18 / 18 枚")
+        route_to(page,"body-story/lunch")
+        page.once("dialog",lambda dialog: dialog.accept())
+        page.locator("[data-act='story-reset']").click()
+        expect(page.locator(".kd-story-count")).to_have_text("発見 0 / 6 枚")
+        route_to(page,"body-story/catch")
+        expect(page.locator(".kd-story-finish")).to_be_visible()
+        assert storage_snapshot(page)==before_story
+        report["phases"].append({"name":"rc36-body-story-evidence-missions","passed":True,"missions":3,"scenes":9,"cards":18,"questions":9,"storageUnchanged":True})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
