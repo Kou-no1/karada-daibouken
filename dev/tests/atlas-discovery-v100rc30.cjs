@@ -35,3 +35,41 @@ test('RC32 system summary reports existing observations only and all represented
  for(const id of systems)assert.ok(html.includes('data-val="'+id+'"'),id);
  assert.equal((html.match(/data-act="collection-jump-system"/g)||[]).length,systems.size);
 });
+
+function scanHarness(){
+ const ranges=app.slice(app.indexOf('const detailScanRows='),app.indexOf('const scanBridgeRows='));
+ const concepts=app.slice(app.indexOf('const detailConceptRows='),app.indexOf('function detailComparePage('));
+ const helpers=app.slice(app.indexOf('const scanDiscoveries='),app.indexOf('function detailScanPage('));
+ const ctx=vm.createContext({esc:String,rubyText:String,A:(t,r)=>'<a href="#/'+r+'">'+t+'</a>',B:(t,a,v)=>'<button data-act="'+a+'" data-val="'+v+'">'+t+'</button>',main:{dataset:{route:'detail-scan/heart'}}});
+ vm.runInContext(ranges+concepts+helpers,ctx);return ctx;
+}
+test('RC33 all 11 illustration pairs reveal exactly 22 explicit ranges and unlock existing questions only after both discoveries',()=>{
+ const h=scanHarness(),rows=vm.runInContext('detailScanRows',h);
+ assert.equal(rows.length,11);assert.equal(h.scanFoundCount(),0);
+ for(const row of rows){
+  const key=row[0];h.main.dataset.route='detail-scan/'+key;
+  assert.equal(h.scanFound(key).length,0);
+  assert.equal(h.scanDiscoveryAction('scan-quiz',key+'|0|0'),false);
+  assert.equal((h.scanDiscoveryMarkers(key,row).match(/data-act="scan-discover"/g)||[]).length,2);
+  assert.equal(h.scanDiscoveryAction('scan-discover',key+'|0'),true);
+  assert.equal(h.scanDiscoveryAction('scan-discover',key+'|0'),true);
+  assert.equal(h.scanFound(key).length,1);
+  assert.equal(h.scanDiscoveryAction('scan-quiz',key+'|0|0'),false);
+  assert.doesNotMatch(h.scanDiscoveryPanel(key),/data-act="scan-quiz"/);
+  assert.equal(h.scanDiscoveryAction('detail-scan-select',key+'|1'),true);
+  assert.equal(h.scanFound(key).length,2);
+  assert.equal((h.scanDiscoveryPanel(key).match(/data-act="scan-quiz"/g)||[]).length,6);
+  for(const [i,q] of h.detailConceptData(key)[2].entries()){
+   assert.equal(h.scanDiscoveryAction('scan-quiz',key+'|'+i+'|'+((q[2]+1)%3)),true);
+   assert.match(h.scanDiscoveryPanel(key),/もう一度考えよう/);
+   assert.equal(h.scanDiscoveryAction('scan-quiz',key+'|'+i+'|'+q[2]),true);
+  }
+  assert.match(h.scanDiscoveryPanel(key),/2問クリア/);
+  assert.equal(h.scanDiscoveryAction('scan-discover',key+'|2'),false);
+  assert.equal(h.scanDiscoveryAction('scan-quiz',key+'|0|3'),false);
+ }
+ assert.equal(h.scanFoundCount(),22);
+ assert.match(h.scanCollectionPanel(),/22 \/ 22 か所/);
+ h.main.dataset.route='home';assert.equal(h.scanDiscoveryAction('scan-discover','heart|0'),false);
+ assert.equal(h.scanFoundCount(),22);
+});

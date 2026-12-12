@@ -414,6 +414,40 @@ def main():
         assert page.locator(".collection-card").evaluate_all("els=>els.map(el=>el.dataset.collectionId)")==expected
         assert storage_snapshot(page)==before_collection
         report["phases"].append({"name":"rc32-discovery-gallery-and-system-filter","passed":True,"storageUnchanged":True,"screenWidths":[320,390,768,1440]})
+        # RC33: native image marker taps, duplicate prevention, concept checks and storage isolation.
+        before_scan=storage_snapshot(page)
+        scan_keys=["villi","heart","alveoli","synapse","muscle","bone","cell","kidney","mito","liver","islet"]
+        answer_keys=[[1,2],[0,1],[2,0],[1,2],[0,1],[2,0],[1,2],[0,1],[2,0],[1,2],[0,1]]
+        page.set_viewport_size({"width":390,"height":844})
+        for key,answers in zip(scan_keys,answer_keys):
+            route_to(page,"detail-scan/"+key)
+            panel=page.locator(".kd-scan-discovery")
+            expect(panel.locator(".kd-scan-discovery-count")).to_have_text("発見 0 / 2 か所")
+            expect(panel.locator("[data-act='scan-quiz']")).to_have_count(0)
+            for i in range(2):
+                button=page.locator(f".kd-scan-hotspot[data-val='{key}|{i}']")
+                box=button.bounding_box()
+                assert box and box["width"]>=44 and box["height"]>=44,(key,i,box)
+                button.click()
+                expect(panel.locator(".kd-scan-discovery-count")).to_have_text(f"発見 {i+1} / 2 か所")
+                button.click()
+                expect(panel.locator(".kd-scan-discovery-count")).to_have_text(f"発見 {i+1} / 2 か所")
+            for i,correct in enumerate(answers):
+                panel.locator(f"[data-val='{key}|{i}|{(correct+1)%3}']").click()
+                expect(panel.locator(f"[data-scan-question='{i}']")).to_contain_text("もう一度考えよう")
+                panel.locator(f"[data-val='{key}|{i}|{correct}']").click()
+                expect(panel.locator(f"[data-scan-question='{i}']")).to_contain_text("そのとおり")
+            expect(panel.locator(".kd-scan-quiz-score")).to_have_text("正解 2 / 2")
+        route_to(page,"detail-scan/heart")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"scan-discovery",report,screenshot=(width==390))
+            expect(page.locator(".kd-scan-discovery-count")).to_have_text("発見 2 / 2 か所")
+            page.locator(".kd-scan-hotspot").first.click()
+        route_to(page,"collection")
+        expect(page.locator("[data-scan-collection-count]")).to_contain_text("22 / 22 か所")
+        assert storage_snapshot(page)==before_scan
+        report["phases"].append({"name":"rc33-illustration-hotspots-and-concept-checks","passed":True,"illustrations":11,"regions":22,"questions":22,"storageUnchanged":True})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)

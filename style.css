@@ -545,3 +545,19 @@ body.kd-projection-mode[data-projection-view="visual"] .kd-teach-picture{align-s
 .contrast .kd-collection-metrics>div,.contrast .kd-collection-next,.contrast .kd-collection-found,.contrast .kd-collection-system-card{color:#10283f;background:#fff;border-color:#10283f}
 .contrast .kd-collection-system-card[aria-pressed=true]{border-width:4px}
 @media(max-width:390px){.kd-collection-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.kd-collection-metrics>div:last-child{grid-column:1/-1}.kd-collection-system-grid{grid-template-columns:1fr}.kd-collection-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* RC33: interactive markers on existing illustration observation ranges. */
+.kd-scan-hotspot{position:absolute;z-index:3;transform:translate(-50%,-50%);width:48px;height:48px;min-width:48px;min-height:48px;border:3px solid #fff;border-radius:50%;background:#10283f;color:#fff;box-shadow:0 0 0 2px #10283f;display:grid;place-items:center;font-size:1.15rem;font-weight:800;cursor:pointer;padding:0}
+.kd-scan-hotspot.is-found{background:#ffe259;color:#10283f;border-color:#10283f}
+.kd-scan-hotspot:focus-visible{outline:3px solid #ffb200;outline-offset:4px;z-index:4}
+.kd-scan-discovery,.kd-scan-collection{margin:1rem 0;min-width:0}
+.kd-scan-discovery-count,.kd-scan-quiz-score{font-weight:800;font-size:1.15rem}
+.kd-scan-discovery>progress,.kd-scan-collection>progress{width:100%}
+.kd-scan-discovery-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:1rem 0}
+.kd-scan-discovery-card{padding:12px;border:2px dashed #7998a6;border-radius:12px;min-width:0;overflow-wrap:anywhere;background:#fff}
+.kd-scan-discovery-card.is-found{border-style:solid;border-color:#147380;background:#f1f8fa}
+.kd-scan-discovery-card h3{font-size:1.1rem;margin:0 0 .5rem}
+.kd-scan-quiz{border-top:1px solid #7998a6;padding-top:1rem;margin-top:1rem}
+.kd-scan-quiz .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.contrast .kd-scan-discovery-card,.contrast .kd-scan-discovery-card.is-found{background:#fff;color:#10283f;border-color:#10283f}
+@media(max-width:620px){.kd-scan-discovery-cards{grid-template-columns:1fr}}
