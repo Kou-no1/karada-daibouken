@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import socket
 from pathlib import Path
 import traceback
 
@@ -144,19 +145,66 @@ def check_engine(pw, engine, result):
         thread.join(timeout=5)
         assert not thread.is_alive()
         server = None
-        context.set_offline(True)
-        response = page.reload(wait_until="domcontentloaded")
+        # Use physical origin shutdown as the common cross-engine offline
+        # condition. Network emulation plus reload produced a WebKit internal
+        # error in the first gate; do not attribute that to the app without
+        # separating these conditions. There must be no live HTTP origin.
+        try:
+            with socket.create_connection(("127.0.0.1", int(base.split(":")[2].split("/")[0])), timeout=2):
+                pass
+        except OSError:
+            result["originReachable"] = False
+        else:
+            raise AssertionError("HTTP origin still reachable")
+        # Fetch a known verified asset using the existing controlled page.
+        # It must be served by the actual service worker with the origin down.
+        probe = page.evaluate("""async()=>{
+          const r=await fetch('src/engine.js?rc41=offline-probe');
+          const bytes=await r.arrayBuffer();
+          const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+          return {status:r.status,sha,controlled:!!navigator.serviceWorker.controller};
+        }""")
+        assert probe["status"] == 200 and probe["controlled"] and probe["sha"] == qa.HASHES["./src/engine.js"],probe
+        phase(result, "offline-origin-stopped-asset-integrity", probe=probe)
+        # A fresh page proves navigation from scratch, not just the previously
+        # rendered DOM. Use a real navigation rather than WebKit's reload IPC.
+        old_page = page
+        page = context.new_page()
+        response = page.goto(base + "#/home", wait_until="domcontentloaded")
         qa.app_ready(page)
         assert response is not None and response.status == 200
-        # Some engines expose service-worker response attribution differently.
-        # With the disposable HTTP server stopped, successful image decoding
-        # and a controlled navigation demonstrate the offline behavior itself.
-        assert page.evaluate("()=>!!navigator.serviceWorker.controller")
+        page.wait_for_function("()=>!!navigator.serviceWorker.controller", timeout=30000)
+        assert qa.storage_snapshot(page) == saved
+        old_page.close()
         for route in ("museum/heart", "detail-scan/heart", "body-flow", "teach/food/2"):
             qa.route_to(page, route)
             qa.decoded_images(page)
             assert qa.storage_snapshot(page) == saved
-        phase(result, "offline-reload-with-real-origin-stopped", routes=4, fromServiceWorker=response.from_service_worker)
+        phase(result, "offline-fresh-navigation-with-real-origin-stopped", routes=4, fromServiceWorker=response.from_service_worker)
+        # Independently verify a reload with the real origin still stopped.
+        # No exception is ignored: both cold navigation and reload are gates.
+        qa.route_to(page, "home")
+        reload_response = page.reload(wait_until="domcontentloaded")
+        qa.app_ready(page)
+        assert reload_response is not None and reload_response.status == 200
+        assert page.evaluate("()=>!!navigator.serviceWorker.controller")
+        qa.decoded_images(page)
+        assert qa.storage_snapshot(page) == saved
+        phase(result, "offline-reload-with-real-origin-stopped", fromServiceWorker=reload_response.from_service_worker)
+        # The additional Playwright offline-emulation behavior is recorded
+        # separately, not silently treated as passing. The real-origin test
+        # above is the cross-engine release gate.
+        try:
+            context.set_offline(True)
+            emulated = page.reload(wait_until="domcontentloaded")
+            qa.app_ready(page)
+            assert emulated is not None and emulated.status == 200
+            assert qa.storage_snapshot(page) == saved
+            result["offlineEmulation"] = {"status":"passed"}
+        except Exception as exc:
+            result["offlineEmulation"] = {"status":"failed","error":str(exc)}
+        finally:
+            context.set_offline(False)
         assert not result["pageErrors"], result["pageErrors"]
         result["status"] = "passed"
     except Exception as error:
@@ -201,7 +249,7 @@ def main():
     )
     print(json.dumps({
         "status": report["status"], "version": qa.VERSION,
-        "engines": {k: {"status": v["status"], "layouts": len(v["layouts"]), "error": v.get("error")} for k,v in report["engines"].items()}
+        "engines": {k: {"status": v["status"], "layouts": len(v["layouts"]), "phases": v["phases"], "offlineEmulation": v.get("offlineEmulation"), "error": v.get("error")} for k,v in report["engines"].items()}
     }, ensure_ascii=False), flush=True)
     if report["status"] != "passed":
         raise SystemExit(1)

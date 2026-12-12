@@ -19,3 +19,11 @@ RC40コミット bcb9faea5b6b7d7edb1eb638767ac4508afbdc72 の [Actions #48964333
 ## 検証範囲の限界
 
 Playwright WebKitはiPhone/iPad実機のSafariまたはホーム画面PWAそのものではない。FirefoxもLinuxでの試験である。iOS/Android実機、電子黒板、音声読み上げ、実際の授業運用、科学的専門査読、素材権利の確認は別工程。CI成功後も自動でmainにマージしない。公開判断を受けた場合のみ、検証済みの候補をmainへ反映し、配信バイトのチェックを実行する。
+
+## 初回結果と再検証方針
+
+[Actions #48964816546](https://github.com/Kou-no1/karada-daibouken/actions/runs/48964816546) は全体として失敗。Chromiumの総合検証・更新検証、Firefoxの32画面とオフライン検証は成功。WebKitは32画面の検証後、オフライン再読込で `Page.reload: WebKit encountered an internal error`。これだけではアプリの不具合かブラウザーの通信エミュレーションとの組み合わせか断定できない。
+
+再検証では、全エンジン共通で実HTTP配信元を停止し、TCP接続できないこと、制御済みページからのオフライン取得とSHA-256照合、新規タブのオフライン起動、その後の再読込を別々に確認する。これらはすべて必須。Playwrightの追加オフライン設定を重ねる検証は別途成功・失敗を記録し、実配信元停止の試験と混同しない。実機の機内モード確認は未実施。
+
+実行結果はJSONとログで確認するまで未判定。RC40の配信ファイルは変更しない。
