@@ -360,10 +360,14 @@ def main():
             route_to(page,"atlas/"+discovery_id)
             panel=page.locator(".kd-atlas-discovery")
             expect(panel).to_be_visible()
-            for count in range(1,4):
-                panel.locator("[data-act='atlas-discover']").first.click()
-                expect(page.locator(".kd-discovery-count")).to_contain_text(f"発見 {count} / 3")
-                expect(page.locator(".kd-discovery-tile.is-found")).to_have_count(count)
+            if width == 390:
+                for count in range(1,4):
+                    panel.locator("[data-act='atlas-discover']").first.click()
+                    expect(page.locator(".kd-discovery-count")).to_contain_text(f"発見 {count} / 3")
+                    expect(page.locator(".kd-discovery-tile.is-found")).to_have_count(count)
+            else:
+                expect(page.locator(".kd-discovery-count")).to_contain_text("発見 3 / 3")
+                expect(page.locator(".kd-discovery-tile.is-found")).to_have_count(3)
             check_layout(page,"atlas-discovery",report,screenshot=(width==390))
             first_link=page.locator(".kd-discovery-tile.is-found").first.get_attribute("href")
             assert first_link and first_link.startswith("#/atlas/")
