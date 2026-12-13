@@ -369,7 +369,7 @@
       "version": "0.1",
       "priority": "P2",
       "format": "2D-first",
-      "status": "deferred",
+      "status": "implemented_candidate",
       "original": null,
       "runtime": null,
       "thumbnail": null,
@@ -390,7 +390,106 @@
         "physicalDevice": "pending",
         "rightsReview": "pending"
       },
-      "published": false
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "runtime": "src/three/sensory-scene.js",
+        "model": "src/three/sensory-model.js",
+        "scale": "細胞の役割連携の模式図。すべての免疫反応に共通する時系列ではない。",
+        "source": [
+          "https://openstax.org/books/anatomy-and-physiology-2e/pages/21-introduction"
+        ],
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending"
+        },
+        "published": false
+      }
+    },
+    {
+      "id": "S02-3D-NERVE-001",
+      "version": "0.1",
+      "priority": "P1",
+      "format": "GLB + code",
+      "status": "implemented_candidate",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "代表的神経細胞の模式形状。実寸・活動電位速度は再現しない。",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "runtime": "src/three/sensory-scene.js",
+        "model": "src/three/sensory-model.js",
+        "scale": "代表的神経細胞の模式形状。実寸・活動電位速度は再現しない。",
+        "source": [
+          "https://openstax.org/books/anatomy-and-physiology-2e/pages/12-3-the-function-of-nervous-tissue",
+          "https://openstax.org/books/anatomy-and-physiology-2e/pages/12-4-the-action-potential"
+        ],
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending"
+        },
+        "published": false
+      }
+    },
+    {
+      "id": "S02-3D-SENSE-001",
+      "version": "0.1",
+      "priority": "P1",
+      "format": "GLB + code",
+      "status": "implemented_candidate",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "眼球・耳の通り道の模式形状。実測縮尺・光学/音響特性は再現しない。",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "runtime": "src/three/sensory-scene.js",
+        "model": "src/three/sensory-model.js",
+        "scale": "眼球・耳の通り道の模式形状。実測縮尺・光学/音響特性は再現しない。",
+        "source": [
+          "https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception"
+        ],
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending"
+        },
+        "published": false
+      }
     }
   ]
 }

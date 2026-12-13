@@ -116,6 +116,15 @@ def surface_task(page,r,answer,base,goal,ratio):
     surface_click(page,"explain")
     expect(r.locator("[data-surface-explanation]")).to_contain_text("予想と観察が一致")
 
+
+def sensory_click(page,action,value=""):
+    page.locator(f"[data-kd-sensory3d] button[data-sensory-action='{action}'][data-sensory-value='{value}']").click()
+def sensory_mount(page,kind):
+    app_ready(page,"body-3d/"+kind);r=page.locator("[data-kd-sensory3d]")
+    expect(r).to_have_attribute("data-sensory-mounted","true")
+    expect(r).to_have_attribute("data-sensory-id",kind)
+    return r
+
 def main():
     OUTPUT.mkdir(parents=True,exist_ok=True)
     report = {"status":"running","environment":"Chromium with SwiftShader WebGL2, not physical device coverage","layouts":[],"pageErrors":[],"checks":[]}
@@ -252,6 +261,19 @@ def main():
             assert storage_snapshot(page)==before
             route_to(page,"home");expect(page.locator("canvas.kd-three-canvas")).to_have_count(0)
             report["checks"].append("surface area: equal volume / fixed base, both experiments and shared 2D/3D state")
+            for kind,part,count in [("nerve","axon",7),("eye","retina",6),("ear","cochlea",7)]:
+                route_to(page,"body-3d/"+kind);sr=sensory_mount(page,kind)
+                expect(sr.locator("[data-sensory-action='select']")).to_have_count(count)
+                sensory_click(page,"select",part);sensory_click(page,"3d")
+                expect(sr).to_have_attribute("data-sensory-mode","ready",timeout=30000)
+                expect(sr.locator("canvas")).to_be_visible()
+                sensory_click(page,"camera","side");sensory_click(page,"2d")
+                expect(sr).to_have_attribute("data-sensory-mode","fallback")
+            route_to(page,"body-3d/immune");sr=sensory_mount(page,"immune")
+            expect(sr.locator("[data-sensory-action='3d']")).to_have_count(0)
+            sensory_click(page,"select","dendritic");expect(sr.locator("[data-sensory-detail]")).to_contain_text("抗原")
+            assert storage_snapshot(page)==before
+            report["checks"].append("RC9 neuron, eye, ear 3D and immune 2D-first")
             no=browser.new_context(viewport={"width":320,"height":740},service_workers="block")
             no.add_init_script("""(()=>{const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^webgl|experimental-webgl/.test(type)?null:old.call(this,type,...args)}})()""")
             other=no.new_page();other.goto(base+"#/body-3d",wait_until="domcontentloaded");otherroot=mount(other)
@@ -270,6 +292,10 @@ def main():
                 route_to(other,"body-3d/"+kind);sr=surface_mount(other,kind)
                 surface_click(other,"3d");expect(sr.locator("[data-surface-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
                 surface_task(other,sr,answer,base_count,goal,ratio)
+            for kind,part in [("nerve","axon"),("eye","retina"),("ear","cochlea")]:
+                route_to(other,"body-3d/"+kind);sr=sensory_mount(other,kind)
+                sensory_click(other,"3d");expect(sr.locator("[data-sensory-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
+                sensory_click(other,"select",part);expect(sr.locator("[data-sensory-detail]")).not_to_be_empty()
             no.close();report["checks"].append("WebGL unavailable; identical 2D learning")
             ctx.set_offline(True)
             server.shutdown();server.server_close();thread.join(timeout=5);server=None
@@ -297,6 +323,13 @@ def main():
                 surface_open(offline,sr);surface_task(offline,sr,answer,base_count,goal,ratio)
                 assert storage_snapshot(offline)==before
             report["checks"].append("both surface experiments run in 3D offline")
+            for kind,part in [("nerve","axon"),("eye","retina"),("ear","cochlea"),("immune","antibody")]:
+                route_to(offline,"body-3d/"+kind);sr=sensory_mount(offline)
+                if kind!="immune":
+                    sensory_click(offline,"3d");expect(sr).to_have_attribute("data-sensory-mode","ready",timeout=30000)
+                sensory_click(offline,"select",part);expect(sr.locator("[data-sensory-detail]")).not_to_be_empty()
+                assert storage_snapshot(offline)==before
+            report["checks"].append("RC9 sensory lessons available offline")
             assert not report["pageErrors"],report["pageErrors"]
             ctx.close();browser.close()
             report["status"]="passed"
