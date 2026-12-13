@@ -62,7 +62,26 @@
         "physicalDevice": "pending",
         "rightsReview": "pending"
       },
-      "published": false
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "format": "programmatic",
+        "status": "implemented_candidate",
+        "runtime": "src/three/body-scene.js",
+        "model": "src/three/body-model.js",
+        "scale": "無次元・14代表部位の配置模式、実形状・実測寸法・血管接続なし",
+        "source": [
+          "既存src/content.js器官IDと解説",
+          "OpenStax Anatomy and Physiology 2e（既存ANAT出典）"
+        ],
+        "sourceCheckedOn": null,
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending",
+          "automated": "pending"
+        },
+        "published": false
+      }
     },
     {
       "id": "S02-3D-HEART-001",

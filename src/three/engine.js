@@ -24,7 +24,7 @@ export function createViewport(host,root,onError){
  function safeDraw(){try{draw();}catch(e){if(!ready)throw e;if(!failed&&!destroyed){failed=true;onError("3Dの描画を続けられないため2D表示に切り替えました。");}}}
  function move(x,y){az+=x;el=clamp(el+y,-1.25,1.25);safeDraw();}
  function zoom(f){dist=clamp(dist*f,3.2,9.5);safeDraw();}
- function view(name){if(name==="front"){az=0;el=0;}else if(name==="side"){az=Math.PI/2;el=0;}else if(name==="top"){az=0;el=1.15;}else reset();safeDraw();}
+ function view(name){if(name==="front"){az=0;el=0;}else if(name==="back"){az=Math.PI;el=0;}else if(name==="side"){az=Math.PI/2;el=0;}else if(name==="top"){az=0;el=1.15;}else reset();safeDraw();}
  function cleanup(){
   if(destroyed)return;destroyed=true;events.abort();observer?.disconnect();points.clear();
   if(renderer){renderer.domElement.remove();renderer.dispose();try{renderer.forceContextLoss();}catch{}}

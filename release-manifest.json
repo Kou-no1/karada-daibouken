@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.5",
-  "runtimeCount": 147,
-  "precacheCount": 145,
+  "version": "v1.1.0-rc.6",
+  "runtimeCount": 150,
+  "precacheCount": 148,
   "files": [
     {
       "path": ".nojekyll",
@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1721,
-      "sha256": "fc28c45036b52d394a2a9e8c98f56bff257ad18cd6495a5621d7cd2095820549"
+      "sha256": "588585cad4e1d56bb389476b298543da0b22a458c134ad527549fc5d845e5e34"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,8 +657,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 724239,
-      "sha256": "1cdf2b7f98b0b92a3168fe77a73c2324e84f6e19685810dc2ee877cafb1c549d"
+      "bytes": 726451,
+      "sha256": "37cc5866520a4e70f3adad545fdc2ae5ad38d609ac829fe7f9d4922d74081a2d"
     },
     {
       "path": "src/content.js",
@@ -671,14 +671,29 @@
       "sha256": "33f867b439eddd523c89fb02548d8ac5dbec49f02680b57b064db0e7ac70443e"
     },
     {
+      "path": "src/three/body-model.js",
+      "bytes": 11646,
+      "sha256": "d41bfbf0fb278c4284d3c32aa611d1cbdb6e4d5bd5246e771315cb2a67e37fe2"
+    },
+    {
+      "path": "src/three/body-scene.js",
+      "bytes": 1405,
+      "sha256": "4b319fc5d3ee48c3c91652e8f1193a2cfc9c486657ec8ca95911320393ed9b30"
+    },
+    {
+      "path": "src/three/body-ui.js",
+      "bytes": 9820,
+      "sha256": "8e110dee206b4e5bafdbc3f41d0f4af05c7d6f26dc844be191517589f9cb9375"
+    },
+    {
       "path": "src/three/elbow-scene.js",
       "bytes": 2547,
       "sha256": "5177c7e6e61f405bb6caaa54e0a35a952e69e8faf3163eab63a9b51c8108150a"
     },
     {
       "path": "src/three/engine.js",
-      "bytes": 4200,
-      "sha256": "f1325f775e684b10fc52d2bbe0f29c8bf40563883ee25b4ab328e3c578ba7da2"
+      "bytes": 4240,
+      "sha256": "df9bd71b8c8d1d46672a7b61c0b6a2ca95a78170dc8ae21e3445649c4e79e923"
     },
     {
       "path": "src/three/heart-model.js",
@@ -732,13 +747,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 271425,
-      "sha256": "e871500c95906a2f672583dccfeebd5ce8d2a92d310f78a0769939e693d63ad0"
+      "bytes": 273039,
+      "sha256": "336acbc3901acd45a02ff904d492c16dafe75c5b12e11ddc6bce50901c7f389c"
     },
     {
       "path": "sw.js",
-      "bytes": 28516,
-      "sha256": "b8815a0206465b9ab7a639b6c63f7ef58c438072817b90943d9500ee20049896"
+      "bytes": 28879,
+      "sha256": "28a7e16e34819b38e57cced50b9e5ecdd9c15a4fa6643fb629e3010a2cd2ff51"
     }
   ]
 }

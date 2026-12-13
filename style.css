@@ -808,3 +808,23 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .kd-heart-reference{display:block;width:min(100%,720px);height:auto;object-fit:contain;margin:10px auto}
 [data-heart-explanation]{border:1px solid currentColor;border-radius:10px;padding:12px}
 @media(max-width:360px){.kd-heart-side{padding:6px}.kd-heart-side h3{font-size:.85rem}}
+
+/* RC6: independent body layers and shared-coordinate 2D projections. */
+[data-kd-fullbody3d]{min-width:0;overflow-wrap:anywhere}
+[data-kd-fullbody3d] [hidden]{display:none!important}
+.kd-fullbody-card{margin:12px 0;min-width:0}
+.kd-fullbody-card .btn{min-width:48px;min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.kd-fullbody-card [aria-pressed=true]{outline:3px solid currentColor;outline-offset:-3px;font-weight:700}
+.kd-fullbody-planar{position:relative;width:min(100%,440px);aspect-ratio:1;margin:12px auto;border:1px solid #7896a8;border-radius:12px;background:#eaf3f7;overflow:hidden;color:#10283f}
+.kd-fullbody-shape{position:absolute;display:block;border:1px solid #53636b;border-radius:50%;box-sizing:border-box}
+.kd-fullbody-shape.line{border-radius:999px;transform-origin:0 50%}
+.kd-fullbody-shape.selected{outline:2px solid #6b4910;outline-offset:2px}
+.kd-fullbody-canvas{height:clamp(290px,72vw,470px)}
+.kd-fullbody-part-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}
+.kd-fullbody-part-groups section{border:1px solid currentColor;border-radius:10px;padding:10px;min-width:0}
+.kd-fullbody-part-groups h4{margin:0}
+.kd-fullbody-info,[data-body3d-explanation]{border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0}
+.kd-fullbody-info figure{margin:12px 0}
+.kd-fullbody-info img{display:block;width:min(100%,420px);height:auto;object-fit:contain}
+.kd-fullbody-info figcaption{font-size:.85rem}
+@media(prefers-reduced-motion:reduce){.kd-fullbody-shape{transition:none!important;animation:none!important}}

@@ -60,6 +60,35 @@ def heart_cycle(page,r,start=0):
     heart_click(page,"explain")
     expect(r.locator("[data-heart-explanation]")).to_be_visible()
 
+
+def body_click(page,action,value=""):
+    page.locator(f"[data-kd-fullbody3d] button[data-body3d-action='{action}'][data-body3d-value='{value}']").click()
+
+def body_mount(page):
+    app_ready(page,"body-3d/full")
+    r=page.locator("[data-kd-fullbody3d]")
+    expect(r).to_have_attribute("data-body3d-mounted","true")
+    expect(r).to_have_attribute("data-body3d-mode","fallback")
+    return r
+
+def body_open(page,r):
+    body_click(page,"3d")
+    expect(r).to_have_attribute("data-body3d-mode","ready",timeout=30000)
+    expect(r.locator("canvas")).to_be_visible()
+    return r.locator("[data-body3d-canvas]")
+
+def body_task(page,r,task,answer,ids,view):
+    body_click(page,"task",task);body_click(page,"predict",str(answer))
+    expect(r.locator("[data-body3d-action='explain']")).to_be_disabled()
+    for part_id in ids:
+        body_click(page,"select",part_id)
+        expect(r).to_have_attribute("data-body3d-selected",part_id)
+        expect(r.locator("[data-body3d-atlas]")).to_have_attribute("href","#/atlas/"+part_id)
+    expect(r.locator("[data-body3d-action='explain']")).to_be_disabled()
+    body_click(page,"view",view)
+    body_click(page,"explain")
+    expect(r.locator("[data-body3d-explanation]")).to_contain_text("予想と観察が一致")
+
 def main():
     OUTPUT.mkdir(parents=True,exist_ok=True)
     report = {"status":"running","environment":"Chromium with SwiftShader WebGL2, not physical device coverage","layouts":[],"pageErrors":[],"checks":[]}
@@ -145,6 +174,32 @@ def main():
             assert storage_snapshot(page)==before
             route_to(page,"home");expect(page.locator("canvas.kd-three-canvas")).to_have_count(0)
             report["checks"].append("heart canonical route, four valves, cutaway, 3D/2D shared state and complete cycle")
+            route_to(page,"body-3d/full");br=body_mount(page)
+            expect(br.locator("[data-body3d-action='select']")).to_have_count(14)
+            expect(br.locator("[data-body3d-action='layer']")).to_have_count(4)
+            body_click(page,"preset","all")
+            expect(br).to_have_attribute("data-body3d-layers","bones,muscles,vessels,organs")
+            body_task(page,br,"heart-spine",0,["circ-heart","bone-spine"],"side")
+            bh=body_open(page,br)
+            expect(br).to_have_attribute("data-body3d-selected","bone-spine")
+            expect(br.locator("[data-body3d-explanation]")).to_be_visible()
+            body_click(page,"view","back");assert abs(float(bh.get_attribute("data-azimuth"))-3.14159265)<.01
+            body_task(page,br,"kidney-depth",1,["ex-kidney","digest-small-intestine"],"side")
+            body_click(page,"layer","organs");expect(br).to_have_attribute("data-body3d-selected","")
+            body_task(page,br,"liver-side",2,["digest-liver","digest-stomach"],"front")
+            body_click(page,"preset","all");body_click(page,"quality","low")
+            for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+                page.set_viewport_size({"width":width,"height":height})
+                check_layout(page,"fullbody-3d",report,screenshot=width==390)
+            report["bodyTriangles"]=int(bh.get_attribute("data-triangles"))
+            report["bodyDrawCalls"]=int(bh.get_attribute("data-draw-calls"))
+            assert 0<report["bodyTriangles"]<=18000 and report["bodyDrawCalls"]<=100
+            body_click(page,"2d");expect(br).to_have_attribute("data-body3d-mode","fallback")
+            expect(br.locator("canvas")).to_have_count(0)
+            expect(br.locator("[data-body3d-explanation]")).to_be_visible()
+            assert storage_snapshot(page)==before
+            route_to(page,"home");expect(page.locator("canvas.kd-three-canvas")).to_have_count(0)
+            report["checks"].append("full body four layers, 14 parts, 3 spatial tasks, shared state")
             no=browser.new_context(viewport={"width":320,"height":740},service_workers="block")
             no.add_init_script("""(()=>{const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^webgl|experimental-webgl/.test(type)?null:old.call(this,type,...args)}})()""")
             other=no.new_page();other.goto(base+"#/body-3d",wait_until="domcontentloaded");otherroot=mount(other)
@@ -156,6 +211,9 @@ def main():
             heart_click(other,"3d");expect(hr.locator("[data-heart-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
             heart_click(other,"predict","pa");heart_cycle(other,hr)
             expect(hr.locator("[data-heart-explanation]")).to_contain_text("予想と観察が一致")
+            route_to(other,"body-3d/full");br=body_mount(other)
+            body_click(other,"3d");expect(br.locator("[data-body3d-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
+            body_task(other,br,"heart-spine",0,["circ-heart","bone-spine"],"side")
             no.close();report["checks"].append("WebGL unavailable; identical 2D learning")
             ctx.set_offline(True)
             server.shutdown();server.server_close();thread.join(timeout=5);server=None
@@ -174,6 +232,10 @@ def main():
             heart_open(offline,hr);heart_click(offline,"predict","pa");heart_cycle(offline,hr)
             assert storage_snapshot(offline)==before
             report["checks"].append("heart modules and complete 3D cycle offline")
+            route_to(offline,"body-3d/full");br=body_mount(offline)
+            body_open(offline,br);body_task(offline,br,"liver-side",2,["digest-liver","digest-stomach"],"front")
+            assert storage_snapshot(offline)==before
+            report["checks"].append("full body 3D modules and spatial task offline")
             assert not report["pageErrors"],report["pageErrors"]
             ctx.close();browser.close()
             report["status"]="passed"

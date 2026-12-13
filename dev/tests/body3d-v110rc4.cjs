@@ -88,3 +88,29 @@ test('heart modules are local, independent of saved records and lazily loaded',(
  }
  assert.match(txt('src/three/heart-ui.js'),/import\("\.\/engine\.js"\)/);assert.match(txt('src/app.js'),/import\("\.\/three\/heart-ui\.js"\)/);
 });
+
+const bodyPromise=import('data:text/javascript;base64,'+read('src/three/body-model.js').toString('base64'));
+test('body layer catalogue uses existing atlas IDs, art and consistent front/back/side coordinates',async()=>{
+ const b=await bodyPromise;assert.equal(b.LAYERS.length,4);assert.equal(b.PARTS.length,14);assert.equal(new Set(b.PARTS.map(p=>p.id)).size,14);
+ assert.ok(b.validateCatalogue(require(path.join(root,'src/content.js')).organs));
+ for(const p of b.PARTS){assert.ok(b.LAYERS.some(l=>l.id===p.layer));assert.ok(manifest.files.some(f=>f.path===p.art));assert.ok(p.shapes.length>0);
+ for(const sh of p.shapes){const coords=sh.kind==='ellipsoid'?[...sh.c,...sh.s]:[...sh.a,...sh.b,sh.r];assert.ok(coords.every(Number.isFinite));assert.ok(sh.kind==='ellipsoid'?sh.s.every(x=>x>0):sh.r>0);}}
+ const heart=b.getPart('circ-heart').shapes[0].c,spine=b.getPart('bone-spine').shapes[0].a;
+ assert.ok(heart[2]>spine[2]);assert.ok(b.getPart('ex-kidney').shapes.every(s=>s.c[2]<b.getPart('digest-small-intestine').shapes[0].c[2]));
+ assert.ok(b.getPart('digest-liver').shapes[0].c[0]<0);
+ assert.deepEqual(b.project([-.2,.3,.1],'front'),[-.2,.3]);assert.deepEqual(b.project([-.2,.3,.1],'back'),[.2,.3]);assert.deepEqual(b.project([-.2,.3,.1],'side'),[-.1,.3]);
+ assert.throws(()=>b.validateCatalogue([]));
+});
+test('body tasks require prediction, both parts and reference view; layer toggles preserve learning',async()=>{
+ const b=await bodyPromise;
+ for(const task of b.TASKS){let s=b.initialBodyState();s=b.transitionBody(s,{type:'task',value:task.id});assert.equal(b.canExplain(s),false);
+ s=b.transitionBody(s,{type:'predict',value:task.correct});s=b.transitionBody(s,{type:'select',value:task.required[0]});assert.equal(b.canExplain(s),false);
+ s=b.transitionBody(s,{type:'select',value:task.required[1]});assert.equal(b.canExplain(s),false);s=b.transitionBody(s,{type:'view',value:task.view});assert.ok(b.canExplain(s));
+ s=b.transitionBody(s,{type:'explain'});assert.ok(s.revealed);s=b.transitionBody(s,{type:'preset',value:'all'});assert.equal(b.visibleParts(s).length,14);assert.ok(s.revealed);
+ const layer=b.getPart(s.selected).layer;s=b.transitionBody(s,{type:'layer',value:layer});assert.equal(s.selected,null);assert.ok(!s.layers.includes(layer));assert.ok(s.revealed);
+ assert.equal(b.transitionBody(s,{type:'select',value:'__proto__'}),s);assert.deepEqual(b.transitionBody(s,{type:'reset'}),b.initialBodyState());}
+});
+test('body scene/UI load locally without learner storage; reuse the viewport',()=>{
+ for(const p of ['src/three/body-model.js','src/three/body-scene.js','src/three/body-ui.js']){assert.ok(manifest.files.some(f=>f.path===p));assert.doesNotMatch(txt(p),/localStorage|sessionStorage|fetch\s*\(|https?:\/\//);}
+ assert.match(txt('src/three/body-ui.js'),/import\("\.\/engine\.js"\)/);assert.match(txt('src/app.js'),/import\("\.\/three\/body-ui\.js"\)/);
+});
