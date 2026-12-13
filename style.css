@@ -683,3 +683,20 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .kd-product-notice{min-width:0;overflow-wrap:anywhere}
 @media(max-width:760px){.kd-paper-product-grid{grid-template-columns:minmax(0,1fr)}.kd-paper-product-copy{padding:12px}}
 @media print{.kd-paper-product-entry{display:none!important}}
+
+/* Optional adult-only previews: original free mini activities, no purchase files. */
+.kd-paper-compare,.kd-paper-sample-note,.kd-paper-preview{min-width:0;overflow-wrap:anywhere}
+.kd-paper-compare ul{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.kd-paper-compare li{display:grid;gap:4px;padding:10px 12px;border:1px solid #829bab;border-radius:10px;min-width:0}
+.kd-paper-compare li span{font-size:.9rem;line-height:1.6}
+.kd-paper-format dl{margin:0;display:grid;grid-template-columns:minmax(4em,auto) minmax(0,1fr);gap:6px 10px;font-size:.9rem}
+.kd-paper-format dt{font-weight:700}.kd-paper-format dd{margin:0}
+.kd-paper-preview{padding:12px;border:1px solid #829bab;border-radius:10px;display:grid;gap:9px}
+.kd-paper-preview h3{font-size:1rem;line-height:1.5;margin:0}
+.kd-paper-preview details{border:1px solid #9db0bc;border-radius:8px;padding:0 10px}
+.kd-paper-preview summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700;line-height:1.5}
+.kd-paper-preview details p{margin:0 0 10px}
+.kd-paper-preview .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere;justify-content:center;text-align:center}
+.kd-paper-preview summary:focus-visible,.kd-paper-preview a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.contrast .kd-paper-preview,.contrast .kd-paper-compare li,.contrast .kd-paper-preview details{border-width:2px;border-color:currentColor}
+@media(max-width:360px){.kd-paper-format dl{grid-template-columns:minmax(0,1fr)}}

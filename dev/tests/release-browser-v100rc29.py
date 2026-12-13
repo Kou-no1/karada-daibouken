@@ -696,6 +696,17 @@ def main():
         expect(page.locator("[data-paper-product]")).to_have_count(5)
         expect(page.locator(".kd-paper-product a[target='_blank']")).to_have_count(0)
         assert page.locator(".kd-product-status").all_text_contents()==["販売準備中"]*5
+        expect(page.locator("[data-paper-preview]")).to_have_count(5)
+        expect(page.locator(".kd-paper-compare li")).to_have_count(5)
+        for preview_id, free_route in [("atlas","detail-sheet/villi"),("poster","detail-compare/heart"),("cards","observe/blood-cells"),("classroom","classroom/food"),("complete","pack")]:
+            preview=page.locator(f"[data-paper-preview='{preview_id}']")
+            expect(preview.locator(f"a[href='#/{free_route}']")).to_have_count(1)
+            expect(preview.locator("details")).not_to_have_attribute("open","")
+            preview.locator("summary").click()
+            expect(preview.locator("details")).to_have_attribute("open","")
+            expect(preview.get_by_text("答えの例：",exact=True)).to_be_visible()
+            preview.locator("summary").click()
+        assert storage_snapshot(page)==before_materials
         for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
             page.set_viewport_size({"width":width,"height":height})
             check_layout(page,"optional-paper-materials",report,screenshot=(width==390))

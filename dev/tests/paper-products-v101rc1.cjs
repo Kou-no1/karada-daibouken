@@ -17,3 +17,22 @@ test('only explicitly configured HTTPS note article with confirmed integer price
  assert.equal(ctx.paperProductOffer({noteUrl:url,price:780}).url,url);
  for(const [noteUrl,price] of [[url,null],[url,0],[url,780.2],['http://note.com/example/n/n0123',780],['https://note.com/example',780],['https://note.com.evil.invalid/example/n/n0123',780],['https://evil.invalid/note.com/example/n/n0123',780],['https://note.com/example/n/n0123?redirect=1',780],['javascript:alert(1)',780]])assert.equal(ctx.paperProductOffer({noteUrl,price}),null,noteUrl);
 });
+
+test('five independent free mini activities with matching routes and accessible disclosure',()=>{
+ const previews=vm.runInContext('paperProductPreviews',ctx);
+ assert.deepEqual(Object.keys(previews),['atlas','poster','cards','classroom','complete']);
+ const routes=['detail-sheet/villi','detail-compare/heart','observe/blood-cells','classroom/food','pack'];
+ const html=ctx.paperProductsPage();
+ assert.equal((html.match(/data-paper-preview=/g)||[]).length,5);
+ assert.equal((html.match(/<summary>ヒント・答えを見る<\/summary>/g)||[]).length,5);
+ assert.equal((html.match(/答えの例：/g)||[]).length,5);
+ assert.match(html,/学び方で選ぶ/);assert.match(html,/独立した無料の問題/);
+ for(const [i,p] of products.entries()){
+   const v=previews[p.id],rendered=ctx.paperProductPreview(p);
+   assert.equal(v.route,routes[i]);
+   for(const k of ['title','audience','format','prompt','hint','answer','link'])assert.ok(v[k].length>3,k);
+   assert.ok(rendered.includes('href="#/'+v.route+'"'));
+   assert.doesNotMatch(rendered,/https?:|data-act=|localStorage|<input|<form/);
+ }
+ assert.doesNotMatch(html,/href="https?:/);
+});
