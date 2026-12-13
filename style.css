@@ -700,3 +700,24 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .kd-paper-preview summary:focus-visible,.kd-paper-preview a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .contrast .kd-paper-preview,.contrast .kd-paper-compare li,.contrast .kd-paper-preview details{border-width:2px;border-color:currentColor}
 @media(max-width:360px){.kd-paper-format dl{grid-template-columns:minmax(0,1fr)}}
+
+/* v1.1: read-only body layer explorer. Images are not overlaid or cropped. */
+.kd-body-explorer-entry,.kd-body-explorer-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;min-width:0;overflow-wrap:anywhere}
+.kd-body-explorer-entry img,.kd-body-explorer-view img{display:block;width:100%;height:auto;max-height:540px;object-fit:contain;background:#eef4f8;border-radius:12px}
+.kd-body-explorer-entry h2,.kd-body-explorer-view h2{margin:0 0 10px}
+.kd-body-explorer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:12px 0}
+.kd-body-explorer-card,.kd-body-explorer-step{min-width:0;overflow-wrap:anywhere;display:block;text-decoration:none;color:inherit}
+.kd-body-explorer-card img,.kd-body-explorer-step img{display:block;width:100%;height:clamp(90px,16vw,180px);object-fit:contain;background:#eef4f8;border-radius:8px}
+.kd-body-explorer-card h2{font-size:1.2rem;margin:8px 0}.kd-body-explorer-card p{line-height:1.65}
+.kd-body-explorer-layers,.kd-body-explorer-modes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.kd-body-explorer-layers .btn,.kd-body-explorer-modes .btn,.kd-body-explorer-next .btn,.kd-body-explorer-entry .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center}
+.kd-body-explorer-layers [aria-current],.kd-body-explorer-modes [aria-current],.kd-body-explorer-step.current{outline:3px solid #2e6880;outline-offset:-3px;font-weight:700}
+.kd-body-explorer-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.kd-body-explorer-step{padding:9px;display:grid;gap:4px}.kd-body-explorer-step strong,.kd-body-explorer-step span{line-height:1.5}
+.kd-body-explorer-view figure{margin:0;min-width:0}.kd-body-explorer-view figcaption{font-size:.85rem;margin-top:6px}
+.kd-body-explorer-question{border:1px solid currentColor;border-radius:10px;padding:12px;margin:14px 0}.kd-body-explorer-question h3{margin:0 0 8px}
+.kd-body-explorer-question summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+.kd-body-explorer-grid a:focus-visible,.kd-body-explorer-steps a:focus-visible,.kd-body-explorer-question summary:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.contrast .kd-body-explorer-layers [aria-current],.contrast .kd-body-explorer-modes [aria-current],.contrast .kd-body-explorer-step.current{outline-color:currentColor}
+@media(max-width:760px){.kd-body-explorer-entry,.kd-body-explorer-view{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.kd-body-explorer-steps{gap:5px}.kd-body-explorer-step{padding:6px;font-size:.8rem}.kd-body-explorer-step img{height:66px}.kd-body-explorer-layers .btn,.kd-body-explorer-modes .btn{flex:1 1 auto}}

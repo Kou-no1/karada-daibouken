@@ -61,6 +61,7 @@ jobs:
             dev/tests/release-hardening-v100rc39.cjs \
             dev/tests/save-conflict-v100rc40.cjs \
             dev/tests/paper-products-v101rc1.cjs \
+            dev/tests/body-explorer-v110rc1.cjs \
             dev/tests/atlas-activities-v100rc24.cjs \
             dev/tests/journey-map-v100rc25.cjs \
             dev/tests/journey-answers-v100rc26.cjs \

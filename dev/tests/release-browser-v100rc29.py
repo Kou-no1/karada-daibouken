@@ -715,6 +715,40 @@ def main():
         click_to(page,".kd-paper-product-entry a[href='#/materials']","materials")
         assert storage_snapshot(page)==before_materials
         report["phases"].append({"name":"v101-adult-paper-product-catalogue","passed":True,"products":5,"paidLinks":0,"storageUnchanged":True})
+
+        # V1.1: six independent 2D layers, 18 stages, local explanation mode.
+        route_to(page,"home")
+        before_explorer=storage_snapshot(page)
+        click_to(page,".kd-body-explorer-entry a[href='#/body-explorer']","body-explorer")
+        expect(page.locator("[data-body-track]")).to_have_count(6)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-explorer-gallery",report,screenshot=(width==390))
+        for system in ["bone","muscle","circulation","respiration","digestion","urinary"]:
+            route_to(page,"body-explorer")
+            click_to(page,f"[data-body-track='{system}']",f"body-explorer/{system}/0/basic")
+            for index in range(3):
+                basic=f"body-explorer/{system}/{index}/basic"
+                advanced=f"body-explorer/{system}/{index}/advanced"
+                expect(page.locator("[data-body-stage]")).to_have_attribute("data-body-stage",str(index))
+                expect(page.locator("[data-body-mode]")).to_have_attribute("data-body-mode","basic")
+                decoded_images(page)
+                click_to(page,f".kd-body-explorer-modes a[href='#/{advanced}']",advanced)
+                expect(page.locator("[data-body-mode]")).to_have_attribute("data-body-mode","advanced")
+                page.locator(".kd-body-explorer-question summary").click()
+                expect(page.locator(".kd-body-explorer-question details")).to_have_attribute("open","")
+                click_to(page,f".kd-body-explorer-modes a[href='#/{basic}']",basic)
+                if index<2:
+                    target=f"body-explorer/{system}/{index+1}/basic"
+                    click_to(page,f".kd-body-explorer-next a[href='#/{target}']",target)
+            assert storage_snapshot(page)==before_explorer
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-explorer-detail",report,screenshot=(width==390))
+        route_to(page,"body-explorer/not-a-system/99/unknown")
+        expect(page.locator("[data-body-track]")).to_have_count(6)
+        assert storage_snapshot(page)==before_explorer
+        report["phases"].append({"name":"v110-body-layer-explorer","passed":True,"systems":6,"stages":18,"storageUnchanged":True})
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
@@ -738,6 +772,12 @@ def main():
         decoded_images(page)
         assert storage_snapshot(page)==before
         report["phases"].append({"name":"offline-app-reload-preserves-native-storage","passed":True,"originStopped":True})
+        route_to(page,"body-explorer/respiration/2/advanced")
+        decoded_images(page)
+        expect(page.locator("[data-body-stage]")).to_have_attribute("data-body-stage","2")
+        assert storage_snapshot(page)==before
+        route_to(page,"home")
+        report["phases"].append({"name":"offline-body-layer-explorer","passed":True,"storageUnchanged":True})
         asset_page=context.new_page()
         asset="assets/art/renal-corpuscle-rc18.webp"
         response=asset_page.goto(base+asset+"?native-test=1",wait_until="load")
