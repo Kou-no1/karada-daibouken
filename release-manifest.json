@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1721,
-      "sha256": "8e57bb042a7f22e9852df1c1c3b03ab81aabb59f267f02a36816c112a26b4afb"
+      "sha256": "e209c00fa12619e57b69df9edd3cd677d6c8c6fbe1d8a28deeb3ffed145a378f"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,8 +657,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 731363,
-      "sha256": "9452454eb324888ea2204596a3f7ea5af8d2ee03be6a2be922bd3def0b9c6d6e"
+      "bytes": 728945,
+      "sha256": "e8b313813dbd7c868f6c659b2d0d549616a5870c94b8489801f4a91f1547c2bc"
     },
     {
       "path": "src/content.js",
@@ -712,8 +712,8 @@
     },
     {
       "path": "src/three/internal-model.js",
-      "bytes": 3615,
-      "sha256": "48869db54a0507283e5c0ff159357c6e2543ab5dfa3c90351587a994dc20c1ef"
+      "bytes": 3622,
+      "sha256": "54f24481889a4f4aed7c4cd8047b8e04e7cc8eee0d44d521f1ee5a7ba38c259c"
     },
     {
       "path": "src/three/internal-scene.js",
@@ -722,8 +722,8 @@
     },
     {
       "path": "src/three/internal-ui.js",
-      "bytes": 6291,
-      "sha256": "8da813ce3628496756c144f0f6d2c88beb9996abbb9a61c60d8b52f15473f749"
+      "bytes": 6449,
+      "sha256": "f34f10279cb1aa943a9b5e4015ad3566f29b4627412dc28839c9c01dd4f72742"
     },
     {
       "path": "src/three/lesson-ui.js",
@@ -777,13 +777,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 275578,
-      "sha256": "5636c0ef63d8bdf8b19a0cf6a394c8dd71bf5537f54ccee971e12f1c2613bb39"
+      "bytes": 274772,
+      "sha256": "0f3b6464973ab14801faac906199a0516f301adeef397a046abfae030abca9d6"
     },
     {
       "path": "sw.js",
       "bytes": 29647,
-      "sha256": "e570d62dfbc7f55a939ab8c85c30afd6362e642af6713d2cf27d9f528081f317"
+      "sha256": "91edfa4794255f788caa28f1f3bb8f680be6d934309426184d3c7f49c11b5f72"
     }
   ]
 }
