@@ -90,7 +90,26 @@
         "physicalDevice": "pending",
         "rightsReview": "pending"
       },
-      "published": false
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "format": "programmatic",
+        "status": "implemented_candidate",
+        "runtime": "src/three/heart-scene.js",
+        "model": "src/three/heart-model.js",
+        "scale": "独立した無次元経路模式、解剖形状・位置・厚み非再現",
+        "source": [
+          "https://www.nhlbi.nih.gov/health/heart/blood-flow",
+          "https://www.nhlbi.nih.gov/health/heart/anatomy"
+        ],
+        "sourceCheckedOn": "2026-12-13",
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending",
+          "automated": "pending"
+        },
+        "published": false
+      }
     },
     {
       "id": "S02-3D-LUNG-001",

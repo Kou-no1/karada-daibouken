@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.4",
-  "runtimeCount": 144,
-  "precacheCount": 142,
+  "version": "v1.1.0-rc.5",
+  "runtimeCount": 147,
+  "precacheCount": 145,
   "files": [
     {
       "path": ".nojekyll",
@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1721,
-      "sha256": "dcdb8665327454ead2b655506d36627c1216ffbf344c4bc676dd5e497b8c1dee"
+      "sha256": "fc28c45036b52d394a2a9e8c98f56bff257ad18cd6495a5621d7cd2095820549"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,8 +657,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 721961,
-      "sha256": "cefe4e3c633e9af5b085adc76fd4180fb94746803fdcd99237e50d430c9e477f"
+      "bytes": 724239,
+      "sha256": "1cdf2b7f98b0b92a3168fe77a73c2324e84f6e19685810dc2ee877cafb1c549d"
     },
     {
       "path": "src/content.js",
@@ -679,6 +679,21 @@
       "path": "src/three/engine.js",
       "bytes": 4200,
       "sha256": "f1325f775e684b10fc52d2bbe0f29c8bf40563883ee25b4ab328e3c578ba7da2"
+    },
+    {
+      "path": "src/three/heart-model.js",
+      "bytes": 4102,
+      "sha256": "402fe177b39412b6cba5e130ccea3e36f9c567f2308531eba04af027e82c8d37"
+    },
+    {
+      "path": "src/three/heart-scene.js",
+      "bytes": 3251,
+      "sha256": "059c7424e45fc5ff7be6deeb0f19dd8f30c2b192e0f32f2af4c76fe2c9657bc9"
+    },
+    {
+      "path": "src/three/heart-ui.js",
+      "bytes": 9426,
+      "sha256": "7ef34b25cf834afdbbc3269bd42dbce84ccd7c0b5c75984083fc04dd29d31c9f"
     },
     {
       "path": "src/three/lesson-ui.js",
@@ -717,13 +732,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 269689,
-      "sha256": "07b396701ed8e82567571505e5048ea5fc8eb0c54871a0247ed4849451bc2f8e"
+      "bytes": 271425,
+      "sha256": "e871500c95906a2f672583dccfeebd5ce8d2a92d310f78a0769939e693d63ad0"
     },
     {
       "path": "sw.js",
-      "bytes": 28147,
-      "sha256": "742962f8097f9604552ab175a627cc7a81ac56234c3bb0ed6845c839e0ab66bf"
+      "bytes": 28516,
+      "sha256": "b8815a0206465b9ab7a639b6c63f7ef58c438072817b90943d9500ee20049896"
     }
   ]
 }

@@ -35,6 +35,31 @@ def open_3d(page, root):
     assert float(host.get_attribute("data-dpr")) <= 1
     return canvas, host
 
+
+def heart_click(page, action, value=""):
+    page.locator(f"[data-kd-heart3d] button[data-heart-action='{action}'][data-heart-value='{value}']").click()
+
+def heart_mount(page):
+    app_ready(page,"body-3d/heart")
+    r=page.locator("[data-kd-heart3d]")
+    expect(r).to_have_attribute("data-heart-mounted","true")
+    expect(r).to_have_attribute("data-heart-mode","fallback")
+    return r
+
+def heart_open(page,r):
+    heart_click(page,"3d")
+    expect(r).to_have_attribute("data-heart-mode","ready",timeout=30000)
+    expect(r.locator("canvas")).to_be_visible()
+    return r.locator("[data-heart-canvas]")
+
+def heart_cycle(page,r,start=0):
+    for i in range(start,12):
+        heart_click(page,"next")
+        expect(r).to_have_attribute("data-heart-step",str(i+1))
+    expect(r).to_have_attribute("data-heart-current","vena")
+    heart_click(page,"explain")
+    expect(r.locator("[data-heart-explanation]")).to_be_visible()
+
 def main():
     OUTPUT.mkdir(parents=True,exist_ok=True)
     report = {"status":"running","environment":"Chromium with SwiftShader WebGL2, not physical device coverage","layouts":[],"pageErrors":[],"checks":[]}
@@ -94,6 +119,32 @@ def main():
             route_to(page,"body-3d");root=mount(page);expect(root).to_have_attribute("data-kd-angle","0")
             assert storage_snapshot(page)==before
             report["checks"].append("real WebGL2, camera/keyboard/quality, context loss, cleanup, no record change")
+            route_to(page,"body-3d/heart");hr=heart_mount(page)
+            expect(hr.locator("[data-heart-route-node]")).to_have_count(12)
+            expect(hr.locator("[data-heart-action='next']")).to_be_disabled()
+            heart_click(page,"predict","aorta")
+            heart_click(page,"next");expect(hr).to_have_attribute("data-heart-current","ra")
+            expect(hr.locator("[data-heart-valve]")).to_contain_text("三尖弁")
+            hh=heart_open(page,hr)
+            expect(hr).to_have_attribute("data-heart-step","1")
+            heart_click(page,"cut","false");expect(hr).to_have_attribute("data-heart-cut","false")
+            heart_click(page,"cut","true");heart_click(page,"part","mitral")
+            expect(hr.locator("[data-heart-part-info]")).to_contain_text("僧帽弁")
+            heart_click(page,"camera","side")
+            heart_click(page,"camera","reset")
+            for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+                page.set_viewport_size({"width":width,"height":height})
+                check_layout(page,"heart-3d",report,screenshot=width==390)
+            report["heartTriangles"]=int(hh.get_attribute("data-triangles"))
+            report["heartDrawCalls"]=int(hh.get_attribute("data-draw-calls"))
+            assert 0<report["heartTriangles"]<=15000 and report["heartDrawCalls"]<=60
+            heart_click(page,"2d");expect(hr).to_have_attribute("data-heart-mode","fallback")
+            expect(hr.locator("canvas")).to_have_count(0)
+            heart_cycle(page,hr,1)
+            expect(hr.locator("[data-heart-explanation]")).to_contain_text("予想と観察の違い")
+            assert storage_snapshot(page)==before
+            route_to(page,"home");expect(page.locator("canvas.kd-three-canvas")).to_have_count(0)
+            report["checks"].append("heart canonical route, four valves, cutaway, 3D/2D shared state and complete cycle")
             no=browser.new_context(viewport={"width":320,"height":740},service_workers="block")
             no.add_init_script("""(()=>{const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^webgl|experimental-webgl/.test(type)?null:old.call(this,type,...args)}})()""")
             other=no.new_page();other.goto(base+"#/body-3d",wait_until="domcontentloaded");otherroot=mount(other)
@@ -101,6 +152,10 @@ def main():
             expect(otherroot.locator("[data-kd-planar]")).to_be_visible()
             click(other,"predict","flexor");click(other,"pose","0");click(other,"pose","90");click(other,"explain")
             expect(otherroot.locator("[data-kd-explanation]")).to_be_visible()
+            route_to(other,"body-3d/heart");hr=heart_mount(other)
+            heart_click(other,"3d");expect(hr.locator("[data-heart-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
+            heart_click(other,"predict","pa");heart_cycle(other,hr)
+            expect(hr.locator("[data-heart-explanation]")).to_contain_text("予想と観察が一致")
             no.close();report["checks"].append("WebGL unavailable; identical 2D learning")
             ctx.set_offline(True)
             server.shutdown();server.server_close();thread.join(timeout=5);server=None
@@ -115,6 +170,10 @@ def main():
             expect(offline_root.locator("[data-kd-explanation]")).to_be_visible()
             assert storage_snapshot(offline)==before
             report["checks"].append("origin-down cold module load and 3D learning with unchanged record")
+            route_to(offline,"body-3d/heart");hr=heart_mount(offline)
+            heart_open(offline,hr);heart_click(offline,"predict","pa");heart_cycle(offline,hr)
+            assert storage_snapshot(offline)==before
+            report["checks"].append("heart modules and complete 3D cycle offline")
             assert not report["pageErrors"],report["pageErrors"]
             ctx.close();browser.close()
             report["status"]="passed"

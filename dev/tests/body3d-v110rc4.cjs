@@ -56,3 +56,35 @@ test('pinned Three r180 MIT files match upstream Git blobs and runtime inventory
  assert.match(txt('src/three/engine.js'),/renderer\.dispose\(\)/);
  assert.match(txt('src/three/elbow-scene.js'),/g\.dispose\(\)/);
 });
+
+const heartPromise=import('data:text/javascript;base64,'+read('src/three/heart-model.js').toString('base64'));
+const bloodJourney=require(path.join(root,'src/content.js')).journeys.find(j=>j.id==='blood');
+test('heart route derives from existing blood journey, preserves directed cycle and valve adjacency',async()=>{
+ const h=await heartPromise,route=h.makeCircuit(bloodJourney);
+ assert.deepEqual(route.map(n=>n.id),h.REQUIRED_IDS);assert.equal(route.length,12);
+ for(let i=0;i<12;i++)assert.ok(bloodJourney.edges.some(e=>e.from===route[i].id&&e.to===route[(i+1)%12].id));
+ assert.equal(h.VALVES.length,4);for(const v of h.VALVES)assert.ok(bloodJourney.edges.some(e=>e.from===v.from&&e.to===v.to));
+ for(const n of route){assert.equal(h.POSITIONS[n.id].length,3);assert.ok(h.POSITIONS[n.id].every(Number.isFinite));}
+ const invalid={...bloodJourney,edges:bloodJourney.edges.map(e=>e.from==='rv'?{...e,to:'aorta'}:e)};
+ assert.throws(()=>h.makeCircuit(invalid));
+ assert.equal(route.find(n=>n.id==='pa').oxygen,'low');assert.equal(route.find(n=>n.id==='pv').oxygen,'high');
+});
+test('heart prediction and full loop; toggles preserve progress; no invalid advance',async()=>{
+ const h=await heartPromise,r=h.makeCircuit(bloodJourney);let s=h.initialHeartState();
+ assert.equal(h.transitionHeart(r,s,{type:'next'}),s);assert.equal(h.transitionHeart(r,s,{type:'explain'}),s);
+ s=h.transitionHeart(r,s,{type:'predict',value:'aorta'});
+ for(let i=0;i<12;i++){assert.equal(h.currentNode(r,s).id,r[i].id);s=h.transitionHeart(r,s,{type:'next'});}
+ assert.equal(s.steps,12);assert.equal(h.currentNode(r,s).id,'vena');assert.ok(h.canExplain(r,s));
+ s=h.transitionHeart(r,s,{type:'cut',value:false});s=h.transitionHeart(r,s,{type:'part',value:'mitral'});
+ assert.equal(s.steps,12);assert.equal(s.cut,false);assert.equal(s.part,'mitral');
+ s=h.transitionHeart(r,s,{type:'explain'});assert.equal(s.revealed,true);
+ s=h.transitionHeart(r,s,{type:'previous'});assert.equal(s.steps,11);assert.equal(s.revealed,false);
+ assert.equal(h.transitionHeart(r,s,{type:'part',value:'__proto__'}),s);
+ assert.deepEqual(h.transitionHeart(r,s,{type:'reset'}),h.initialHeartState());
+});
+test('heart modules are local, independent of saved records and lazily loaded',()=>{
+ for(const p of ['src/three/heart-model.js','src/three/heart-scene.js','src/three/heart-ui.js']){
+  assert.ok(manifest.files.some(f=>f.path===p));assert.doesNotMatch(txt(p),/localStorage|sessionStorage|fetch\s*\(|https?:\/\//);
+ }
+ assert.match(txt('src/three/heart-ui.js'),/import\("\.\/engine\.js"\)/);assert.match(txt('src/app.js'),/import\("\.\/three\/heart-ui\.js"\)/);
+});
