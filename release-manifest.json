@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.8",
-  "runtimeCount": 156,
-  "precacheCount": 154,
+  "version": "v1.1.0-rc.9",
+  "runtimeCount": 159,
+  "precacheCount": 157,
   "files": [
     {
       "path": ".nojekyll",
@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1721,
-      "sha256": "8e57bb042a7f22e9852df1c1c3b03ab81aabb59f267f02a36816c112a26b4afb"
+      "sha256": "0cb61ab410ba20ab1392a82130ba6a866b11537b0facff4e7b214e63291d84b8"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,8 +657,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 728945,
-      "sha256": "e8b313813dbd7c868f6c659b2d0d549616a5870c94b8489801f4a91f1547c2bc"
+      "bytes": 731665,
+      "sha256": "1080c7aa4600a4123c60f6f9da719c0d59f747348f6bba64933e368efedae6aa"
     },
     {
       "path": "src/content.js",
@@ -736,6 +736,21 @@
       "sha256": "705179a887eb2841b484d58e4660bbdd33bd0577c7c341f8e3e63d3721d90b73"
     },
     {
+      "path": "src/three/sensory-model.js",
+      "bytes": 5395,
+      "sha256": "552310a22cc74d5cc8734179b8b26031256d35a1af0735315a3f5913edfa7358"
+    },
+    {
+      "path": "src/three/sensory-scene.js",
+      "bytes": 3064,
+      "sha256": "59caceace9616cff541e912bcb5e2c1d98bbc456e730f8b185c285b7551a66c5"
+    },
+    {
+      "path": "src/three/sensory-ui.js",
+      "bytes": 5287,
+      "sha256": "242cf8c6a7ad2deab345359c7dd9330807430c376afc3ad57584ba19c4d11afb"
+    },
+    {
       "path": "src/three/surface-model.js",
       "bytes": 3774,
       "sha256": "b8dc40587fa0dbb0125334d2d9e59db0bdbe8c221a9e52eeb92e6f64b9b643ee"
@@ -777,13 +792,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 274772,
-      "sha256": "0f3b6464973ab14801faac906199a0516f301adeef397a046abfae030abca9d6"
+      "bytes": 275674,
+      "sha256": "6ddb89a88f07437a556ab5551f82d758066581966f89ee45e4a9322cb1390d9b"
     },
     {
       "path": "sw.js",
-      "bytes": 29647,
-      "sha256": "a0c2b478748cb32444132ee63546dd38bdd820bab487d6056d6fcba5f3f763dc"
+      "bytes": 30028,
+      "sha256": "9300e532472dcd6df674c9a5aadabdb9c46aecbb951456ce93f54453fe5709b8"
     }
   ]
 }
