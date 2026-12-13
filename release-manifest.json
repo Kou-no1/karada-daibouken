@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.3",
-  "runtimeCount": 136,
-  "precacheCount": 134,
+  "version": "v1.1.0-rc.4",
+  "runtimeCount": 144,
+  "precacheCount": 142,
   "files": [
     {
       "path": ".nojekyll",
@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1721,
-      "sha256": "0c3d640579541407816f4a089927364cf7845093462244e86334b5a73046d7d8"
+      "sha256": "dcdb8665327454ead2b655506d36627c1216ffbf344c4bc676dd5e497b8c1dee"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,8 +657,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 719050,
-      "sha256": "6d786b390d7e4955418328e30347b2f196b3f8a8caf1cc8e7121d5e19c921767"
+      "bytes": 721961,
+      "sha256": "cefe4e3c633e9af5b085adc76fd4180fb94746803fdcd99237e50d430c9e477f"
     },
     {
       "path": "src/content.js",
@@ -671,19 +671,59 @@
       "sha256": "33f867b439eddd523c89fb02548d8ac5dbec49f02680b57b064db0e7ac70443e"
     },
     {
+      "path": "src/three/elbow-scene.js",
+      "bytes": 2547,
+      "sha256": "5177c7e6e61f405bb6caaa54e0a35a952e69e8faf3163eab63a9b51c8108150a"
+    },
+    {
+      "path": "src/three/engine.js",
+      "bytes": 4200,
+      "sha256": "f1325f775e684b10fc52d2bbe0f29c8bf40563883ee25b4ab328e3c578ba7da2"
+    },
+    {
+      "path": "src/three/lesson-ui.js",
+      "bytes": 9906,
+      "sha256": "b52bf6fef6bdd2554a59b44feca1c88fa88afeda9e3ecf5395188747b7698da2"
+    },
+    {
+      "path": "src/three/model.js",
+      "bytes": 2874,
+      "sha256": "705179a887eb2841b484d58e4660bbdd33bd0577c7c341f8e3e63d3721d90b73"
+    },
+    {
+      "path": "src/three/vendor/LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    },
+    {
+      "path": "src/three/vendor/dependency-lock.json",
+      "bytes": 1029,
+      "sha256": "4d046090fbdac0cde86ab894a3cde36a7b84aa4175686f47bb5e5258d78d8323"
+    },
+    {
+      "path": "src/three/vendor/three.core.min.js",
+      "bytes": 381124,
+      "sha256": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de"
+    },
+    {
+      "path": "src/three/vendor/three.module.min.js",
+      "bytes": 338908,
+      "sha256": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6"
+    },
+    {
       "path": "src/visuals.js",
       "bytes": 12684,
       "sha256": "f1b536b1eb2ab286b9721456ea96df3c058eacfc860565332764f20965f6fe8f"
     },
     {
       "path": "style.css",
-      "bytes": 266221,
-      "sha256": "200beed243286f0628958ca7682dc8299f35c2ba9ccfdc294a2652729e2f24a4"
+      "bytes": 269689,
+      "sha256": "07b396701ed8e82567571505e5048ea5fc8eb0c54871a0247ed4849451bc2f8e"
     },
     {
       "path": "sw.js",
-      "bytes": 27095,
-      "sha256": "a0d1a4cf9c261e16f67c7ed384626aec75852d809566636b83c195fc96825df6"
+      "bytes": 28147,
+      "sha256": "742962f8097f9604552ab175a627cc7a81ac56234c3bb0ed6845c839e0ab66bf"
     }
   ]
 }

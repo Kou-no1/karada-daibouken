@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "projectId": "S02",
+  "master": "v2.9",
+  "updatedOn": "2026-12-13",
+  "briefs": "docs/3d-assets-briefs.md",
+  "models": [
+    {
+      "id": "S02-3D-ELBOW-001",
+      "version": "0.1",
+      "priority": "P0",
+      "format": "programmatic",
+      "status": "implemented_candidate",
+      "original": null,
+      "runtime": "src/three/elbow-scene.js",
+      "thumbnail": null,
+      "source": [
+        "https://openstax.org/books/anatomy-and-physiology-2e/pages/9-6-anatomy-of-selected-synovial-joints",
+        "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs"
+      ],
+      "sourceCheckedOn": "2026-12-13",
+      "author": "まなびたね・開発用独自コード",
+      "scale": "独自の寸法なし模式座標",
+      "license": "independent code; existing illustration references separately reviewed",
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-BODY-001",
+      "version": "0.1",
+      "priority": "P0",
+      "format": "GLB",
+      "status": "not_requested",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "代表成人同一座標系",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-HEART-001",
+      "version": "0.1",
+      "priority": "P0",
+      "format": "GLB",
+      "status": "not_requested",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "器官代表模型",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-LUNG-001",
+      "version": "0.1",
+      "priority": "P1",
+      "format": "GLB + code",
+      "status": "not_requested",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "全体と肺胞は別尺度",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-VILLI-001",
+      "version": "0.1",
+      "priority": "P1",
+      "format": "programmatic",
+      "status": "planned",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "理想化幾何",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-KIDNEY-001",
+      "version": "0.1",
+      "priority": "P1",
+      "format": "GLB + code",
+      "status": "not_requested",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "臓器とネフロンは別尺度",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-CELL-001",
+      "version": "0.1",
+      "priority": "P1",
+      "format": "GLB",
+      "status": "not_requested",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "代表細胞・実測倍率なし",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-EYE-001",
+      "version": "0.1",
+      "priority": "P2",
+      "format": "GLB",
+      "status": "not_requested",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "代表器官模型",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-EAR-001",
+      "version": "0.1",
+      "priority": "P2",
+      "format": "GLB",
+      "status": "not_requested",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "代表器官模型",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-NEURON-001",
+      "version": "0.1",
+      "priority": "P2",
+      "format": "programmatic",
+      "status": "planned",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "模式形状",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    },
+    {
+      "id": "S02-3D-IMMUNE-001",
+      "version": "0.1",
+      "priority": "P2",
+      "format": "2D-first",
+      "status": "deferred",
+      "original": null,
+      "runtime": null,
+      "thumbnail": null,
+      "source": [],
+      "sourceCheckedOn": null,
+      "author": null,
+      "scale": "未決定",
+      "license": null,
+      "rights": {
+        "commercial": null,
+        "modify": null,
+        "redistribute": null,
+        "attribution": null,
+        "derivativePrint": null
+      },
+      "qa": {
+        "scientific": "pending",
+        "physicalDevice": "pending",
+        "rightsReview": "pending"
+      },
+      "published": false
+    }
+  ]
+}

@@ -762,3 +762,30 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .kd-link-mission-recap article{min-width:0;border:1px solid currentColor;padding:10px;border-radius:10px}
 .kd-link-mission-card:focus-visible,.kd-link-mission-steps a:focus-visible,.kd-link-mission-hint summary:focus-visible,.kd-link-mission-choices a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 @media(max-width:700px){.kd-link-mission-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.kd-link-mission-observation,.kd-link-mission-recap{grid-template-columns:minmax(0,1fr)}}
+
+/* v2.9: explicit 3D/2D modes, the same canonical exercise and large HTML controls. */
+.kd-body3d-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;min-width:0;overflow-wrap:anywhere;margin:14px 0}
+.kd-body3d-entry img{width:100%;height:clamp(150px,25vw,280px);object-fit:contain;background:#eef4f8;border-radius:10px}
+[data-kd-elbow3d]{min-width:0;overflow-wrap:anywhere}
+[data-kd-elbow3d] [hidden]{display:none!important}
+.kd-elbow-question,.kd-elbow-experiment,.kd-elbow-reflect{margin:12px 0;min-width:0}
+.kd-elbow-options,.kd-elbow-display-switch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.kd-elbow-options .btn,.kd-elbow-display-switch .btn,.kd-elbow-reflect .btn,.kd-body3d-entry .btn{min-height:48px;min-width:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center}
+.kd-elbow-options [aria-pressed=true],.kd-elbow-display-switch [aria-pressed=true]{outline:3px solid currentColor;outline-offset:-3px;font-weight:700}
+.kd-elbow-options .btn:focus-visible,.kd-three-canvas:focus-visible{outline:3px solid #10283f;outline-offset:3px}
+.kd-elbow-observation-status,[data-kd-progress]{font-weight:700;line-height:1.7}
+.kd-elbow-diagram{position:relative;width:min(100%,430px);aspect-ratio:1;background:#eaf3f7;border:1px solid #7896a8;border-radius:12px;overflow:hidden;margin:12px auto;color:#10283f}
+.kd-elbow-line{position:absolute;transform-origin:0 50%;border:2px solid #283d4a;border-radius:999px;height:4%;box-sizing:border-box}
+.kd-elbow-bone{height:6%;background:#e8d5a3}.kd-elbow-flexor{background:#b44735;border-style:solid}.kd-elbow-extensor{background:#286c85;border-style:dashed}
+.kd-elbow-pivot{position:absolute;left:45%;top:50%;width:7%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #283d4a;border-radius:50%;background:#66839a}
+.kd-elbow-highlight{outline:3px solid #10283f;outline-offset:3px}
+.kd-elbow-diagram-label{position:absolute;bottom:2%;left:3%;font-size:.8rem}
+.kd-elbow-canvas-host{width:100%;height:clamp(265px,62vw,470px);position:relative;border:1px solid #7896a8;border-radius:12px;background:#eaf3f7;overflow:hidden}
+.kd-three-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}.kd-three-canvas:active{cursor:grabbing}
+.kd-elbow-camera{margin:10px 0}.kd-elbow-camera p{font-size:.9rem}
+.kd-elbow-legend{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0;font-size:.9rem}.kd-elbow-legend span{display:inline-flex;align-items:center;gap:5px}
+.kd-elbow-legend i{display:inline-block;width:22px;height:12px;border:2px solid #283d4a;border-radius:3px}.kd-legend-bone{background:#e8d5a3}.kd-legend-flexor{background:#b44735}.kd-elbow-legend .kd-legend-extensor{background:#286c85;border-style:dashed}
+.kd-elbow-reflect [data-kd-explanation]{border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0;line-height:1.7}
+.kd-elbow-ref-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kd-elbow-ref-grid figure{margin:0;min-width:0}.kd-elbow-ref-grid img{width:100%;height:auto;object-fit:contain}.kd-elbow-reference summary{cursor:pointer;min-height:48px;padding:10px 0;font-weight:700}
+@media(max-width:650px){.kd-body3d-entry{grid-template-columns:minmax(0,1fr)}.kd-elbow-options .btn,.kd-elbow-display-switch .btn{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.kd-elbow-line,.kd-three-canvas{transition:none!important;animation:none!important}}
