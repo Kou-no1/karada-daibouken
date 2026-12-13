@@ -114,3 +114,38 @@ test('body scene/UI load locally without learner storage; reuse the viewport',()
  for(const p of ['src/three/body-model.js','src/three/body-scene.js','src/three/body-ui.js']){assert.ok(manifest.files.some(f=>f.path===p));assert.doesNotMatch(txt(p),/localStorage|sessionStorage|fetch\s*\(|https?:\/\//);}
  assert.match(txt('src/three/body-ui.js'),/import\("\.\/engine\.js"\)/);assert.match(txt('src/app.js'),/import\("\.\/three\/body-ui\.js"\)/);
 });
+
+const surfacePromise=import('data:text/javascript;base64,'+read('src/three/surface-model.js').toString('base64'));
+test('sphere analogy preserves combined volume and exactly scales area with cube root of count',async()=>{
+ const s=await surfacePromise,base=s.measure('alveoli',1);
+ for(const n of [1,8,27]){
+  const m=s.measure('alveoli',n),p=s.placements('alveoli',n);
+  assert.ok(Math.abs(m.volume-base.volume)<1e-10);assert.ok(Math.abs(m.ratio-Math.cbrt(n))<1e-10);
+  assert.equal(p.length,n);
+  for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++)assert.ok(Math.hypot(...p[i].center.map((v,k)=>v-p[j].center[k]))>2*m.radius);
+ }
+ assert.throws(()=>s.measure('alveoli',0));assert.throws(()=>s.measure('unknown',1));
+});
+test('posts add side area only, preserve base area and remain separated inside base',async()=>{
+ const s=await surfacePromise,base=s.BASE_SIDE**2;
+ for(const n of [0,4,9,16]){
+  const m=s.measure('villi',n),p=s.placements('villi',n);
+  assert.equal(m.baseArea,base);assert.equal(m.covered,m.topArea);assert.ok(Math.abs(m.area-(base+n*2*Math.PI*s.RADIUS*s.HEIGHT))<1e-10);
+  assert.equal(p.length,n);
+  for(let i=0;i<p.length;i++){assert.ok(Math.abs(p[i].center[0])+s.RADIUS<=s.BASE_SIDE/2);assert.ok(Math.abs(p[i].center[2])+s.RADIUS<=s.BASE_SIDE/2);
+   for(let j=i+1;j<p.length;j++)assert.ok(Math.hypot(p[i].center[0]-p[j].center[0],p[i].center[2]-p[j].center[2])>2*s.RADIUS);}
+ }
+});
+test('surface inquiry requires prediction and both endpoint observations; invalid actions and reset are safe',async()=>{
+ const m=await surfacePromise;
+ for(const ex of Object.values(m.EXPERIMENTS)){let s=m.initialSurfaceState(ex.id);
+ s=m.transitionSurface(s,{type:'condition',value:ex.goal});assert.equal(m.canExplain(s),false);
+ s=m.transitionSurface(s,{type:'predict',value:ex.correct});s=m.transitionSurface(s,{type:'condition',value:ex.goal});assert.equal(m.canExplain(s),false);
+ assert.equal(m.transitionSurface(s,{type:'condition',value:-1}),s);
+ s=m.transitionSurface(s,{type:'condition',value:ex.base});assert.equal(m.canExplain(s),true);s=m.transitionSurface(s,{type:'explain'});assert.ok(s.revealed);
+ assert.deepEqual(m.transitionSurface(s,{type:'reset'}),m.initialSurfaceState(ex.id));assert.ok(manifest.files.some(f=>f.path===ex.art));}
+});
+test('surface modules are local and independent of saved records; renderer is lazy',()=>{
+ for(const p of ['src/three/surface-model.js','src/three/surface-scene.js','src/three/surface-ui.js']){assert.ok(manifest.files.some(f=>f.path===p));assert.doesNotMatch(txt(p),/localStorage|sessionStorage|fetch\s*\(|https?:\/\//);}
+ assert.match(txt('src/three/surface-ui.js'),/import\("\.\/engine\.js"\)/);assert.match(txt('src/app.js'),/import\("\.\/three\/surface-ui\.js"\)/);
+});

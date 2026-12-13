@@ -828,3 +828,22 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .kd-fullbody-info img{display:block;width:min(100%,420px);height:auto;object-fit:contain}
 .kd-fullbody-info figcaption{font-size:.85rem}
 @media(prefers-reduced-motion:reduce){.kd-fullbody-shape{transition:none!important;animation:none!important}}
+
+/* RC7: fixed-volume spheres and fixed-base posts. */
+[data-kd-surface3d]{min-width:0;overflow-wrap:anywhere}
+[data-kd-surface3d] [hidden]{display:none!important}
+.kd-surface-card{margin:12px 0;min-width:0}
+.kd-surface-card .btn{min-width:48px;min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.kd-surface-card [aria-pressed=true]{outline:3px solid currentColor;outline-offset:-3px;font-weight:700}
+.kd-surface-planar{min-width:0;border:1px solid #7896a8;border-radius:12px;padding:12px;margin:12px 0;background:#eaf3f7;color:#10283f}
+.kd-surface-planar-label{font-size:.9rem;margin:0 0 12px}
+.kd-surface-discs{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:center;gap:5px;min-height:180px;max-width:540px;margin:auto}
+.kd-surface-disc{display:block;flex:none;border:2px solid #92514d;border-radius:50%;background:#d79b97;box-sizing:border-box}
+.kd-surface-slab{position:relative;width:min(100%,290px);aspect-ratio:1;border:2px solid #805a3f;background:#e2c4a1;border-radius:4px;margin:12px auto}
+.kd-surface-post{position:absolute;aspect-ratio:1;border-radius:50%;background:#b77651;border:2px solid #805a3f;transform:translate(-50%,-50%);box-sizing:border-box}
+.kd-surface-metrics,[data-surface-explanation]{border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0}
+.kd-surface-metrics p{margin:6px 0;line-height:1.6}
+[data-surface-ratio]{font-weight:700;font-size:1.3rem}
+.kd-surface-bar-track{height:15px;border:1px solid currentColor;border-radius:6px;overflow:hidden}
+[data-surface-bar]{height:100%;background:#398a80}
+@media(prefers-reduced-motion:reduce){[data-surface-bar],.kd-surface-disc{transition:none!important;animation:none!important}}

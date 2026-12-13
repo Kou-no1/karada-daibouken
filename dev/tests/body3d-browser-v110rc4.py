@@ -89,6 +89,33 @@ def body_task(page,r,task,answer,ids,view):
     body_click(page,"explain")
     expect(r.locator("[data-body3d-explanation]")).to_contain_text("予想と観察が一致")
 
+
+def surface_click(page,action,value=""):
+    page.locator(f"[data-kd-surface3d] button[data-surface-action='{action}'][data-surface-value='{value}']").click()
+
+def surface_mount(page,kind):
+    app_ready(page,"body-3d/"+kind)
+    r=page.locator("[data-kd-surface3d]")
+    expect(r).to_have_attribute("data-surface-mounted","true")
+    expect(r).to_have_attribute("data-surface-id",kind)
+    expect(r).to_have_attribute("data-surface-mode","fallback")
+    return r
+
+def surface_open(page,r):
+    surface_click(page,"3d")
+    expect(r).to_have_attribute("data-surface-mode","ready",timeout=30000)
+    expect(r.locator("canvas")).to_be_visible()
+    return r.locator("[data-surface-canvas]")
+
+def surface_task(page,r,answer,base,goal,ratio):
+    surface_click(page,"predict",str(answer))
+    surface_click(page,"condition",str(base))
+    expect(r.locator("[data-surface-action='explain']")).to_be_disabled()
+    surface_click(page,"condition",str(goal))
+    assert abs(float(r.get_attribute("data-surface-ratio"))-ratio)<1e-9
+    surface_click(page,"explain")
+    expect(r.locator("[data-surface-explanation]")).to_contain_text("予想と観察が一致")
+
 def main():
     OUTPUT.mkdir(parents=True,exist_ok=True)
     report = {"status":"running","environment":"Chromium with SwiftShader WebGL2, not physical device coverage","layouts":[],"pageErrors":[],"checks":[]}
@@ -200,6 +227,31 @@ def main():
             assert storage_snapshot(page)==before
             route_to(page,"home");expect(page.locator("canvas.kd-three-canvas")).to_have_count(0)
             report["checks"].append("full body four layers, 14 parts, 3 spatial tasks, shared state")
+            route_to(page,"body-3d/alveoli");sr=surface_mount(page,"alveoli")
+            surface_task(page,sr,2,1,27,3)
+            expect(sr.locator(".kd-surface-disc")).to_have_count(27)
+            sh=surface_open(page,sr)
+            expect(sr).to_have_attribute("data-surface-count","27")
+            expect(sr.locator("[data-surface-explanation]")).to_be_visible()
+            surface_click(page,"camera","top");surface_click(page,"quality","low")
+            report["sphereTriangles"]=int(sh.get_attribute("data-triangles"))
+            assert 0<report["sphereTriangles"]<=18000
+            for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+                page.set_viewport_size({"width":width,"height":height})
+                check_layout(page,"surface-alveoli-3d",report,screenshot=width==390)
+            surface_click(page,"2d");expect(sr).to_have_attribute("data-surface-mode","fallback")
+            expect(sr.locator("[data-surface-explanation]")).to_be_visible()
+            route_to(page,"body-3d/villi");sr=surface_mount(page,"villi")
+            sh=surface_open(page,sr)
+            surface_task(page,sr,0,0,16,3.211681228127215)
+            report["villiTriangles"]=int(sh.get_attribute("data-triangles"))
+            assert 0<report["villiTriangles"]<=18000
+            surface_click(page,"camera","top")
+            surface_click(page,"2d");expect(sr.locator(".kd-surface-post")).to_have_count(16)
+            expect(sr.locator("[data-surface-explanation]")).to_be_visible()
+            assert storage_snapshot(page)==before
+            route_to(page,"home");expect(page.locator("canvas.kd-three-canvas")).to_have_count(0)
+            report["checks"].append("surface area: equal volume / fixed base, both experiments and shared 2D/3D state")
             no=browser.new_context(viewport={"width":320,"height":740},service_workers="block")
             no.add_init_script("""(()=>{const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^webgl|experimental-webgl/.test(type)?null:old.call(this,type,...args)}})()""")
             other=no.new_page();other.goto(base+"#/body-3d",wait_until="domcontentloaded");otherroot=mount(other)
@@ -214,6 +266,10 @@ def main():
             route_to(other,"body-3d/full");br=body_mount(other)
             body_click(other,"3d");expect(br.locator("[data-body3d-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
             body_task(other,br,"heart-spine",0,["circ-heart","bone-spine"],"side")
+            for kind,answer,base_count,goal,ratio in [("alveoli",2,1,27,3),("villi",0,0,16,3.211681228127215)]:
+                route_to(other,"body-3d/"+kind);sr=surface_mount(other,kind)
+                surface_click(other,"3d");expect(sr.locator("[data-surface-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
+                surface_task(other,sr,answer,base_count,goal,ratio)
             no.close();report["checks"].append("WebGL unavailable; identical 2D learning")
             ctx.set_offline(True)
             server.shutdown();server.server_close();thread.join(timeout=5);server=None
@@ -236,6 +292,11 @@ def main():
             body_open(offline,br);body_task(offline,br,"liver-side",2,["digest-liver","digest-stomach"],"front")
             assert storage_snapshot(offline)==before
             report["checks"].append("full body 3D modules and spatial task offline")
+            for kind,answer,base_count,goal,ratio in [("alveoli",2,1,27,3),("villi",0,0,16,3.211681228127215)]:
+                route_to(offline,"body-3d/"+kind);sr=surface_mount(offline,kind)
+                surface_open(offline,sr);surface_task(offline,sr,answer,base_count,goal,ratio)
+                assert storage_snapshot(offline)==before
+            report["checks"].append("both surface experiments run in 3D offline")
             assert not report["pageErrors"],report["pageErrors"]
             ctx.close();browser.close()
             report["status"]="passed"

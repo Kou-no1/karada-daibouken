@@ -156,7 +156,26 @@
         "physicalDevice": "pending",
         "rightsReview": "pending"
       },
-      "published": false
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "format": "programmatic",
+        "status": "implemented_candidate",
+        "runtime": "src/three/surface-scene.js",
+        "model": "src/three/surface-model.js",
+        "scale": "合計体積一定の独立球、肺胞の実測形状・表面積ではない",
+        "source": [
+          "既存RESP/DIG解説",
+          "幾何学の球・円柱表面積式"
+        ],
+        "sourceCheckedOn": null,
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending",
+          "automated": "pending"
+        },
+        "published": false
+      }
     },
     {
       "id": "S02-3D-VILLI-001",
@@ -184,7 +203,26 @@
         "physicalDevice": "pending",
         "rightsReview": "pending"
       },
-      "published": false
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "format": "programmatic",
+        "status": "implemented_candidate",
+        "runtime": "src/three/surface-scene.js",
+        "model": "src/three/surface-model.js",
+        "scale": "固定底面・円柱突起の理想幾何、絨毛の実測形状ではない",
+        "source": [
+          "既存RESP/DIG解説",
+          "幾何学の球・円柱表面積式"
+        ],
+        "sourceCheckedOn": null,
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending",
+          "automated": "pending"
+        },
+        "published": false
+      }
     },
     {
       "id": "S02-3D-KIDNEY-001",
