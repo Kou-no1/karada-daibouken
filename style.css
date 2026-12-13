@@ -847,10 +847,3 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .kd-surface-bar-track{height:15px;border:1px solid currentColor;border-radius:6px;overflow:hidden}
 [data-surface-bar]{height:100%;background:#398a80}
 @media(prefers-reduced-motion:reduce){[data-surface-bar],.kd-surface-disc{transition:none!important;animation:none!important}}
-
-[data-kd-internal3d]{min-width:0;overflow-wrap:anywhere}[data-kd-internal3d] [hidden]{display:none!important}
-.kd-internal-card{margin:12px 0;min-width:0}.kd-internal-card .btn{min-width:48px;min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.kd-internal-card [aria-pressed=true]{outline:3px solid currentColor;outline-offset:-3px;font-weight:700}
-.kd-internal-planar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin:12px 0}
-.kd-internal-row{border:1px solid currentColor;border-radius:9px;border-left:8px solid #7896a8;padding:10px;min-width:0}.kd-internal-row p{margin:5px 0 0;line-height:1.6;font-size:.9rem}
-.kd-internal-info,[data-internal-explanation]{border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0}

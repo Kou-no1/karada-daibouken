@@ -717,8 +717,8 @@
     },
     {
       "path": "src/three/internal-scene.js",
-      "bytes": 3478,
-      "sha256": "666698b0bbe587b7843efc05f3fcaa2192f492604f2e5ea62b1f3f2819b3a075"
+      "bytes": 3594,
+      "sha256": "09dd4576bb192e75e58f3cb1d55ed18c421e65b8e6937206b8573fff3e49b1df"
     },
     {
       "path": "src/three/internal-ui.js",
@@ -751,14 +751,14 @@
       "sha256": "671a768ad11a860040846a58505885590e14cfa66bc0d8d2616e70d2c3a0197e"
     },
     {
-      "path": "src/three/vendor/dependency-lock.json",
-      "bytes": 1029,
-      "sha256": "4d046090fbdac0cde86ab894a3cde36a7b84aa4175686f47bb5e5258d78d8323"
-    },
-    {
       "path": "src/three/vendor/LICENSE.txt",
       "bytes": 1081,
       "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    },
+    {
+      "path": "src/three/vendor/dependency-lock.json",
+      "bytes": 1029,
+      "sha256": "4d046090fbdac0cde86ab894a3cde36a7b84aa4175686f47bb5e5258d78d8323"
     },
     {
       "path": "src/three/vendor/three.core.min.js",
@@ -783,7 +783,7 @@
     {
       "path": "sw.js",
       "bytes": 29647,
-      "sha256": "777876f83915130a88b928bd9cbfeac1f0028f64d66671f432123ccb5028df15"
+      "sha256": "e570d62dfbc7f55a939ab8c85c30afd6362e642af6713d2cf27d9f528081f317"
     }
   ]
 }
