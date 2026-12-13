@@ -783,6 +783,44 @@ def main():
         expect(page.locator("[data-body-pair]")).to_have_count(6)
         assert storage_snapshot(page)==before_explorer
         report["phases"].append({"name":"v110-body-comparison","passed":True,"pairs":6,"storageUnchanged":True})
+        # RC3: actual links, different answer feedback, review, no record writes.
+        route_to(page,"body-compare")
+        click_to(page,".kd-link-mission-entry a[href='#/body-link-mission']","body-link-mission")
+        expect(page.locator("[data-link-mission]")).to_have_count(4)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-link-mission-gallery",report,screenshot=(width==390))
+        for mission,corrects in [("lunch",[0,1,2]),("stairs",[2,0,1]),("breath",[1,2,0]),("water",[0,1,2])]:
+            route_to(page,"body-link-mission")
+            click_to(page,f"[data-link-mission='{mission}']",f"body-link-mission/{mission}/0")
+            for i,c in enumerate(corrects):
+                prefix=f"body-link-mission/{mission}/{i}"
+                expect(page.locator("[data-link-step]")).to_have_attribute("data-link-step",str(i))
+                expect(page.locator("[data-link-result]")).to_have_count(0)
+                page.locator(".kd-link-mission-hint summary").click()
+                expect(page.locator(".kd-link-mission-hint")).to_have_attribute("open","")
+                wrong=(c+1)%3
+                click_to(page,f"[data-link-choice='{wrong}']",prefix+f"/{wrong}")
+                expect(page.locator("[data-link-result]")).to_have_attribute("data-link-result","retry")
+                expect(page.get_by_role("link",name="次の発問へ →",exact=True)).to_have_count(0)
+                click_to(page,".kd-link-mission-question a[href='#/"+prefix+"']",prefix)
+                click_to(page,f"[data-link-choice='{c}']",prefix+f"/{c}")
+                expect(page.locator("[data-link-result]")).to_have_attribute("data-link-result","correct")
+                decoded_images(page)
+                dest=f"body-link-mission/{mission}/"+("review" if i==2 else str(i+1))
+                click_to(page,".kd-link-mission-question a[href='#/"+dest+"']",dest)
+            expect(page.locator("[data-link-review]")).to_have_attribute("data-link-review",mission)
+            decoded_images(page)
+            assert storage_snapshot(page)==before_explorer
+        route_to(page,"body-link-mission/stairs/1/0")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-link-mission-feedback",report,screenshot=(width==390))
+        route_to(page,"body-link-mission/invalid/99/99")
+        expect(page.locator("[data-link-mission]")).to_have_count(4)
+        assert storage_snapshot(page)==before_explorer
+        report["phases"].append({"name":"v110-body-link-missions","passed":True,"missions":4,"questions":12,"storageUnchanged":True})
+
 
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
@@ -819,6 +857,14 @@ def main():
         assert storage_snapshot(page)==before
         route_to(page,"home")
         report["phases"].append({"name":"offline-body-comparison","passed":True,"storageUnchanged":True})
+        route_to(page,"body-link-mission/breath/0")
+        click_to(page,"[data-link-choice='1']","body-link-mission/breath/0/1")
+        expect(page.locator("[data-link-result]")).to_have_attribute("data-link-result","correct")
+        decoded_images(page)
+        assert storage_snapshot(page)==before
+        route_to(page,"home")
+        report["phases"].append({"name":"offline-body-link-mission","passed":True,"storageUnchanged":True})
+
 
         asset_page=context.new_page()
         asset="assets/art/renal-corpuscle-rc18.webp"

@@ -738,3 +738,27 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .kd-body-compare-relation{margin-top:14px}.kd-body-compare-relation .kd-body-explorer-question details+details{margin-top:8px}
 .kd-body-compare-card:focus-visible,.kd-body-compare-panel a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 @media(max-width:680px){.kd-body-compare-panels{grid-template-columns:minmax(0,1fr)}.kd-body-compare-panel img{height:clamp(170px,57vw,300px)}}
+
+/* RC3: causal-role mission links and independent observation feedback. */
+.kd-link-mission-entry{margin:14px 0;min-width:0;overflow-wrap:anywhere}
+.kd-link-mission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:12px 0}
+.kd-link-mission-card{min-width:0;overflow-wrap:anywhere;display:block;color:inherit;text-decoration:none}
+.kd-link-mission-card img{display:block;width:100%;height:clamp(130px,22vw,230px);object-fit:contain;background:#eef4f8;border-radius:10px}
+.kd-link-mission-card h2{font-size:1.2rem;margin:10px 0 6px}
+.kd-link-mission-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.kd-link-mission-steps .btn,.kd-link-mission-choices .btn,.kd-link-mission-entry .btn,.kd-link-mission-question .btn,.kd-link-mission-review .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center}
+.kd-link-mission-steps [aria-current],.kd-link-mission-choices [aria-current]{outline:3px solid currentColor;outline-offset:-3px;font-weight:700}
+.kd-link-mission-question,.kd-link-mission-review{min-width:0;overflow-wrap:anywhere}
+.kd-link-mission-choices{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.kd-link-mission-choices .btn{text-align:left;justify-content:flex-start;padding:12px}
+.kd-link-mission-hint{margin:14px 0;padding:0 12px;border:1px solid currentColor;border-radius:10px}
+.kd-link-mission-hint summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+.kd-link-mission-feedback{border:2px solid currentColor;border-radius:10px;padding:12px;margin:12px 0}
+.kd-link-mission-feedback h3,.kd-link-mission-feedback p{margin:0 0 6px}
+.kd-link-mission-observation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:12px;margin:14px 0}
+.kd-link-mission-observation figure{margin:0;min-width:0}.kd-link-mission-observation img,.kd-link-mission-recap img{display:block;width:100%;height:clamp(140px,25vw,300px);object-fit:contain;background:#eef4f8;border-radius:10px}
+.kd-link-mission-observation figcaption{font-size:.85rem;margin-top:6px}
+.kd-link-mission-recap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.kd-link-mission-recap article{min-width:0;border:1px solid currentColor;padding:10px;border-radius:10px}
+.kd-link-mission-card:focus-visible,.kd-link-mission-steps a:focus-visible,.kd-link-mission-hint summary:focus-visible,.kd-link-mission-choices a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media(max-width:700px){.kd-link-mission-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.kd-link-mission-observation,.kd-link-mission-recap{grid-template-columns:minmax(0,1fr)}}

@@ -68,3 +68,41 @@ test('comparison navigation is bounded, read-only and offers relevant pairs',()=
  assert.doesNotMatch(h.bodyCompareEntry('respiration','advanced'),/bone-muscle/);
  assert.doesNotMatch(compareCode,/localStorage|sessionStorage|persist\(|https?:|data-act=/);
 });
+
+const missionCode=app.slice(app.indexOf('const bodyLinkMissions='),app.indexOf('// end body link mission'));
+vm.runInContext(missionCode,h);
+const missions=vm.runInContext('bodyLinkMissions',h);
+test('four missions contain twelve questions, valid related observation and comparison routes',()=>{
+ assert.deepEqual([...missions.map(m=>m.id)],['lunch','stairs','breath','water']);
+ for(const m of missions){
+  assert.equal(m.steps.length,3);assert.ok(pairs.some(p=>p.id===m.compare));
+  assert.deepEqual([...m.steps.map(q=>q.correct)].sort(),[0,1,2]);
+  for(const q of m.steps){assert.equal(q.choices.length,3);assert.equal(new Set(q.choices.map(c=>c.label)).size,3);assert.ok(manifest.files.some(f=>f.path===h.bodyCompareSide(q).step.art));for(const c of q.choices){assert.ok(c.label.trim());assert.ok(c.feedback.trim());}assert.ok(q.hint.trim());}
+ }
+});
+test('unanswered, correct and incorrect choices display distinct feedback and appropriate navigation',()=>{
+ for(const m of missions)for(let i=0;i<3;i++){
+  const initial=h.bodyLinkMissionPage(m.id,String(i));
+  assert.equal((initial.match(/data-link-choice=/g)||[]).length,3);
+  assert.doesNotMatch(initial,/data-link-result=/);
+  for(let c=0;c<3;c++){
+   const html=h.bodyLinkMissionPage(m.id,String(i),String(c));
+   assert.ok(html.includes(qLabel(m.steps[i],c)));
+   assert.ok(html.includes(m.steps[i].choices[c].feedback));
+   assert.ok(html.includes('data-link-result="'+(c===m.steps[i].correct?'correct':'retry')+'"'));
+   assert.ok(html.includes('#/body-explorer/'+m.steps[i].track+'/'+m.steps[i].stage+'/basic'));
+   if(c===m.steps[i].correct)assert.ok(html.includes(i===2?'まとめへ →':'次の発問へ →'));
+   else {assert.ok(html.includes('選び直す'));assert.doesNotMatch(html,/次の発問へ →|まとめへ →/);}
+  }
+ }
+ function qLabel(q,c){return q.choices[c].label}
+});
+test('summary is reviewable and route input is bounded; no stored score or external links',()=>{
+ for(const m of missions){const html=h.bodyLinkMissionPage(m.id,'review');assert.ok(html.includes(m.summary));assert.ok(html.includes(m.reflection));assert.ok(html.includes('#/body-compare/'+m.compare+'/basic'));assert.ok(html.includes('#/'+m.follow));}
+ assert.equal(h.bodyLinkMissionState('__proto__','0','0').mission,null);
+ assert.equal(h.bodyLinkMissionState('lunch','99','0').choice,null);
+ assert.equal(h.bodyLinkMissionState('lunch','1','99').choice,null);
+ assert.equal(h.bodyLinkMissionState('lunch','review','0').choice,null);
+ assert.equal((h.bodyLinkMissionPage('bad').match(/data-link-mission=/g)||[]).length,4);
+ assert.doesNotMatch(missionCode,/localStorage|sessionStorage|persist\(|https?:|data-act=/);
+});
