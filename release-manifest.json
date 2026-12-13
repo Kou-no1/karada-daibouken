@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.7",
-  "runtimeCount": 153,
-  "precacheCount": 151,
+  "version": "v1.1.0-rc.8",
+  "runtimeCount": 156,
+  "precacheCount": 154,
   "files": [
     {
       "path": ".nojekyll",
@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1721,
-      "sha256": "e209c00fa12619e57b69df9edd3cd677d6c8c6fbe1d8a28deeb3ffed145a378f"
+      "sha256": "8e57bb042a7f22e9852df1c1c3b03ab81aabb59f267f02a36816c112a26b4afb"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,8 +657,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 728945,
-      "sha256": "e8b313813dbd7c868f6c659b2d0d549616a5870c94b8489801f4a91f1547c2bc"
+      "bytes": 731363,
+      "sha256": "9452454eb324888ea2204596a3f7ea5af8d2ee03be6a2be922bd3def0b9c6d6e"
     },
     {
       "path": "src/content.js",
@@ -711,6 +711,21 @@
       "sha256": "7ef34b25cf834afdbbc3269bd42dbce84ccd7c0b5c75984083fc04dd29d31c9f"
     },
     {
+      "path": "src/three/internal-model.js",
+      "bytes": 3615,
+      "sha256": "48869db54a0507283e5c0ff159357c6e2543ab5dfa3c90351587a994dc20c1ef"
+    },
+    {
+      "path": "src/three/internal-scene.js",
+      "bytes": 3478,
+      "sha256": "666698b0bbe587b7843efc05f3fcaa2192f492604f2e5ea62b1f3f2819b3a075"
+    },
+    {
+      "path": "src/three/internal-ui.js",
+      "bytes": 6291,
+      "sha256": "8da813ce3628496756c144f0f6d2c88beb9996abbb9a61c60d8b52f15473f749"
+    },
+    {
       "path": "src/three/lesson-ui.js",
       "bytes": 9906,
       "sha256": "b52bf6fef6bdd2554a59b44feca1c88fa88afeda9e3ecf5395188747b7698da2"
@@ -736,14 +751,14 @@
       "sha256": "671a768ad11a860040846a58505885590e14cfa66bc0d8d2616e70d2c3a0197e"
     },
     {
-      "path": "src/three/vendor/LICENSE.txt",
-      "bytes": 1081,
-      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
-    },
-    {
       "path": "src/three/vendor/dependency-lock.json",
       "bytes": 1029,
       "sha256": "4d046090fbdac0cde86ab894a3cde36a7b84aa4175686f47bb5e5258d78d8323"
+    },
+    {
+      "path": "src/three/vendor/LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
     },
     {
       "path": "src/three/vendor/three.core.min.js",
@@ -762,13 +777,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 274772,
-      "sha256": "0f3b6464973ab14801faac906199a0516f301adeef397a046abfae030abca9d6"
+      "bytes": 275578,
+      "sha256": "5636c0ef63d8bdf8b19a0cf6a394c8dd71bf5537f54ccee971e12f1c2613bb39"
     },
     {
       "path": "sw.js",
-      "bytes": 29260,
-      "sha256": "a7c8b868ebb4b33c754dc58afda59f672fc56b38902d4b09618d02a5169c6749"
+      "bytes": 29647,
+      "sha256": "777876f83915130a88b928bd9cbfeac1f0028f64d66671f432123ccb5028df15"
     }
   ]
 }

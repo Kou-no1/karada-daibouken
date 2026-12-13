@@ -116,6 +116,15 @@ def surface_task(page,r,answer,base,goal,ratio):
     surface_click(page,"explain")
     expect(r.locator("[data-surface-explanation]")).to_contain_text("予想と観察が一致")
 
+
+def internal_click(page,action,value=""):
+    page.locator(f"[data-kd-internal3d] button[data-internal-action='{action}'][data-internal-value='{value}']").click()
+def internal_mount(page,kind):
+    app_ready(page,"body-3d/"+kind);r=page.locator("[data-kd-internal3d]")
+    expect(r).to_have_attribute("data-internal-mounted","true");expect(r).to_have_attribute("data-internal-id",kind);expect(r).to_have_attribute("data-internal-mode","fallback");return r
+def internal_open(page,r):
+    internal_click(page,"3d");expect(r).to_have_attribute("data-internal-mode","ready",timeout=30000);expect(r.locator("canvas")).to_be_visible();return r.locator("[data-internal-canvas]")
+
 def main():
     OUTPUT.mkdir(parents=True,exist_ok=True)
     report = {"status":"running","environment":"Chromium with SwiftShader WebGL2, not physical device coverage","layouts":[],"pageErrors":[],"checks":[]}
@@ -252,6 +261,25 @@ def main():
             assert storage_snapshot(page)==before
             route_to(page,"home");expect(page.locator("canvas.kd-three-canvas")).to_have_count(0)
             report["checks"].append("surface area: equal volume / fixed base, both experiments and shared 2D/3D state")
+            route_to(page,"body-3d/kidney");ir=internal_mount(page)
+            internal_click(page,"stage","nephron");internal_click(page,"select","glomerulus")
+            expect(ir.locator("[data-internal-name]")).to_contain_text("糸球体")
+            ih=internal_open(page,ir);internal_click(page,"select","tubule")
+            expect(ir.locator("[data-internal-detail]")).to_contain_text("再吸収")
+            internal_click(page,"stage","flow")
+            for i in range(6):
+                internal_click(page,"step",str(i));expect(ir).to_have_attribute("data-internal-step",str(i))
+            internal_click(page,"explain");expect(ir.locator("[data-internal-explanation]")).to_be_visible()
+            internal_click(page,"2d");expect(ir.locator("canvas")).to_have_count(0)
+            route_to(page,"body-3d/cell");ir=internal_mount(page)
+            expect(ir.locator("[data-internal-action='select']")).to_have_count(9)
+            internal_click(page,"select","mitochondria");internal_click(page,"explode","true")
+            expect(ir).to_have_attribute("data-internal-exploded","true")
+            ih=internal_open(page,ir);internal_click(page,"select","golgi")
+            expect(ir.locator("[data-internal-detail]")).to_contain_text("仕分け")
+            internal_click(page,"explode","false");expect(ir).to_have_attribute("data-internal-exploded","false")
+            assert storage_snapshot(page)==before
+            report["checks"].append("kidney/nephron stages and animal-cell exploded view; unchanged learner data")
             no=browser.new_context(viewport={"width":320,"height":740},service_workers="block")
             no.add_init_script("""(()=>{const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^webgl|experimental-webgl/.test(type)?null:old.call(this,type,...args)}})()""")
             other=no.new_page();other.goto(base+"#/body-3d",wait_until="domcontentloaded");otherroot=mount(other)
@@ -270,6 +298,10 @@ def main():
                 route_to(other,"body-3d/"+kind);sr=surface_mount(other,kind)
                 surface_click(other,"3d");expect(sr.locator("[data-surface-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
                 surface_task(other,sr,answer,base_count,goal,ratio)
+            for kind,part in [("kidney","glomerulus"),("cell","nucleus")]:
+                route_to(other,"body-3d/"+kind);ir=internal_mount(other);internal_click(other,"3d")
+                expect(ir.locator("[data-internal-status]")).to_contain_text("3Dを利用できないため",timeout=30000)
+                internal_click(other,"select",part);expect(ir.locator("[data-internal-detail]")).not_to_be_empty()
             no.close();report["checks"].append("WebGL unavailable; identical 2D learning")
             ctx.set_offline(True)
             server.shutdown();server.server_close();thread.join(timeout=5);server=None
@@ -297,6 +329,11 @@ def main():
                 surface_open(offline,sr);surface_task(offline,sr,answer,base_count,goal,ratio)
                 assert storage_snapshot(offline)==before
             report["checks"].append("both surface experiments run in 3D offline")
+            for kind,part in [("kidney","glomerulus"),("cell","mitochondria")]:
+                route_to(offline,"body-3d/"+kind);ir=internal_mount(offline);internal_open(offline,ir)
+                internal_click(offline,"select",part);expect(ir.locator("[data-internal-detail]")).not_to_be_empty()
+                assert storage_snapshot(offline)==before
+            report["checks"].append("kidney and cell modules available offline")
             assert not report["pageErrors"],report["pageErrors"]
             ctx.close();browser.close()
             report["status"]="passed"

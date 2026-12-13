@@ -250,7 +250,25 @@
         "physicalDevice": "pending",
         "rightsReview": "pending"
       },
-      "published": false
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "format": "programmatic",
+        "status": "implemented_candidate",
+        "runtime": "src/three/internal-scene.js",
+        "model": "src/three/internal-model.js",
+        "scale": "腎臓とネフロンは別尺度の模式図。実測縮尺ではない。",
+        "source": [
+          "https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work"
+        ],
+        "sourceCheckedOn": "2026-12-13",
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending",
+          "automated": "pending"
+        },
+        "published": false
+      }
     },
     {
       "id": "S02-3D-CELL-001",
@@ -278,7 +296,25 @@
         "physicalDevice": "pending",
         "rightsReview": "pending"
       },
-      "published": false
+      "published": false,
+      "prototype": {
+        "version": "0.1",
+        "format": "programmatic",
+        "status": "implemented_candidate",
+        "runtime": "src/three/internal-scene.js",
+        "model": "src/three/internal-model.js",
+        "scale": "代表的な動物細胞。細胞ごとの違いや実測倍率は表さない。",
+        "source": [
+          "https://openstax.org/books/anatomy-and-physiology-2e/pages/3-2-the-cytoplasm-and-cellular-organelles"
+        ],
+        "sourceCheckedOn": "2026-12-13",
+        "qa": {
+          "scientific": "pending",
+          "physicalDevice": "pending",
+          "automated": "pending"
+        },
+        "published": false
+      }
     },
     {
       "id": "S02-3D-EYE-001",
