@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1721,
-      "sha256": "e209c00fa12619e57b69df9edd3cd677d6c8c6fbe1d8a28deeb3ffed145a378f"
+      "sha256": "8e57bb042a7f22e9852df1c1c3b03ab81aabb59f267f02a36816c112a26b4afb"
     },
     {
       "path": "manifest.webmanifest",
@@ -783,7 +783,7 @@
     {
       "path": "sw.js",
       "bytes": 29647,
-      "sha256": "91edfa4794255f788caa28f1f3bb8f680be6d934309426184d3c7f49c11b5f72"
+      "sha256": "a0c2b478748cb32444132ee63546dd38bdd820bab487d6056d6fcba5f3f763dc"
     }
   ]
 }
