@@ -721,3 +721,20 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .contrast .kd-body-explorer-layers [aria-current],.contrast .kd-body-explorer-modes [aria-current],.contrast .kd-body-explorer-step.current{outline-color:currentColor}
 @media(max-width:760px){.kd-body-explorer-entry,.kd-body-explorer-view{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.kd-body-explorer-steps{gap:5px}.kd-body-explorer-step{padding:6px;font-size:.8rem}.kd-body-explorer-step img{height:66px}.kd-body-explorer-layers .btn,.kd-body-explorer-modes .btn{flex:1 1 auto}}
+
+/* v1.1 RC2: curated side-by-side comparison, not a scale or overlay view. */
+.kd-body-compare-entry{margin:14px 0;min-width:0;overflow-wrap:anywhere}
+.kd-body-compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:12px 0}
+.kd-body-compare-card{display:block;color:inherit;text-decoration:none;min-width:0;overflow-wrap:anywhere}
+.kd-body-compare-thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.kd-body-compare-thumbs img{width:100%;height:clamp(88px,15vw,160px);object-fit:contain;display:block;background:#eef4f8;border-radius:8px}
+.kd-body-compare-card h2{margin:10px 0 5px;font-size:1.18rem}.kd-body-compare-card p{margin:6px 0}
+.kd-body-compare-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.kd-body-compare-panel,.kd-body-compare-relation{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:9px}
+.kd-body-compare-panel h2,.kd-body-compare-relation h2{margin:0}.kd-body-compare-panel figure{margin:0;min-width:0}
+.kd-body-compare-panel img{width:100%;height:clamp(160px,30vw,380px);object-fit:contain;display:block;background:#eef4f8;border-radius:8px}
+.kd-body-compare-panel figcaption{font-size:.85rem;margin-top:5px}.kd-body-compare-panel p{margin:0}.kd-body-compare-panel .btn{margin-top:auto}
+.kd-body-compare-panel .btn,.kd-body-compare-entry .btn,.kd-body-compare-relation .btn{min-height:48px;white-space:normal;text-align:center;justify-content:center;overflow-wrap:anywhere}
+.kd-body-compare-relation{margin-top:14px}.kd-body-compare-relation .kd-body-explorer-question details+details{margin-top:8px}
+.kd-body-compare-card:focus-visible,.kd-body-compare-panel a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media(max-width:680px){.kd-body-compare-panels{grid-template-columns:minmax(0,1fr)}.kd-body-compare-panel img{height:clamp(170px,57vw,300px)}}

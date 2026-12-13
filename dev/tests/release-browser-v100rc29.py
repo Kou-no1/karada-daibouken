@@ -749,6 +749,41 @@ def main():
         expect(page.locator("[data-body-track]")).to_have_count(6)
         assert storage_snapshot(page)==before_explorer
         report["phases"].append({"name":"v110-body-layer-explorer","passed":True,"systems":6,"stages":18,"storageUnchanged":True})
+        # RC2: curated organ comparison, no new storage writes.
+        route_to(page,"body-explorer")
+        click_to(page,".kd-body-compare-entry a[href='#/body-compare']","body-compare")
+        expect(page.locator("[data-body-pair]")).to_have_count(6)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-compare-gallery",report,screenshot=(width==390))
+        for pair in ["bone-muscle","lung-heart","gut-blood","kidney-blood","lung-gut","muscle-blood"]:
+            route_to(page,"body-compare")
+            click_to(page,f"[data-body-pair='{pair}']",f"body-compare/{pair}/basic")
+            expect(page.locator("[data-compare-side]")).to_have_count(2)
+            expect(page.locator("[data-compare-mode]")).to_have_attribute("data-compare-mode","basic")
+            decoded_images(page)
+            for selector in ("[data-compare-hint]","[data-compare-answer]"):
+                page.locator(selector+" summary").click()
+                expect(page.locator(selector)).to_have_attribute("open","")
+            advanced=f"body-compare/{pair}/advanced"
+            click_to(page,f".kd-body-compare-modes a[href='#/{advanced}']",advanced)
+            expect(page.locator("[data-compare-mode]")).to_have_attribute("data-compare-mode","advanced")
+            for side in range(2):
+                link=page.locator(f"[data-compare-side='{side}'] a[href^='#/body-explorer/']")
+                href=link.get_attribute("href")
+                link.click()
+                app_ready(page,href[2:])
+                expect(page.locator("[data-body-mode]")).to_have_attribute("data-body-mode","advanced")
+                route_to(page,advanced)
+            assert storage_snapshot(page)==before_explorer
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-compare-detail",report,screenshot=(width==390))
+        route_to(page,"body-compare/invalid/unknown")
+        expect(page.locator("[data-body-pair]")).to_have_count(6)
+        assert storage_snapshot(page)==before_explorer
+        report["phases"].append({"name":"v110-body-comparison","passed":True,"pairs":6,"storageUnchanged":True})
+
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
@@ -778,6 +813,13 @@ def main():
         assert storage_snapshot(page)==before
         route_to(page,"home")
         report["phases"].append({"name":"offline-body-layer-explorer","passed":True,"storageUnchanged":True})
+        route_to(page,"body-compare/lung-heart/advanced")
+        decoded_images(page)
+        expect(page.locator("[data-compare-side]")).to_have_count(2)
+        assert storage_snapshot(page)==before
+        route_to(page,"home")
+        report["phases"].append({"name":"offline-body-comparison","passed":True,"storageUnchanged":True})
+
         asset_page=context.new_page()
         asset="assets/art/renal-corpuscle-rc18.webp"
         response=asset_page.goto(base+asset+"?native-test=1",wait_until="load")
