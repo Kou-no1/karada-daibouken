@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import traceback
+import time
 from playwright.sync_api import sync_playwright, expect
 
 spec=importlib.util.spec_from_file_location("native_qa",Path(__file__).with_name("release-browser-v100rc29.py"))
@@ -22,6 +23,15 @@ def inventory(root):
     for name,digest in hashes.items():
         assert hashlib.sha256((root/name.removeprefix("./")).read_bytes()).hexdigest()==digest,(version,name)
     return version,hashes
+
+def wait_for_worker(page, predicate, arg=None):
+    # Explicitly await each async result, never the truthiness of a pending Promise.
+    deadline=time.monotonic()+120
+    while time.monotonic()<deadline:
+        if page.evaluate(predicate,arg) is True:
+            return
+        page.wait_for_timeout(150)
+    raise AssertionError("Timed out waiting for the worker lifecycle and cache inventory")
 
 def main():
     newroot=qa.ROOT
@@ -38,7 +48,7 @@ def main():
         origin=f"http://127.0.0.1:{server.server_address[1]}"
         base=origin+qa.MOUNT
         with sync_playwright() as pw:
-            browser=pw.chromium.launch()
+            browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or None)
             context=browser.new_context(viewport={"width":390,"height":844},locale="ja-JP",reduced_motion="reduce",service_workers="allow")
             context.set_default_timeout(20000)
             context.on("page",lambda p:p.on("pageerror",lambda e:report["pageErrors"].append(str(e))))
@@ -57,7 +67,7 @@ def main():
             # Swap the actual HTTP runtime, not the clients or their storage.
             qa.ROOT=newroot;qa.PUBLIC_FILES={n.removeprefix("./") for n in newhash}|{"sw.js",".nojekyll"}
             old.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}")
-            old.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r?.waiting && r.waiting.state==='installed'}",timeout=120000)
+            wait_for_worker(old,"async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r?.waiting && r.waiting.state==='installed'}")
             assert qa.cache_status(old)["version"]==oldversion
             assert qa.cache_status(second)["version"]==oldversion
             names=old.evaluate("()=>caches.keys()")
@@ -71,10 +81,10 @@ def main():
             probe=context.new_page();probe.goto(origin+"/",wait_until="domcontentloaded")
             assert probe.evaluate("()=>navigator.serviceWorker.controller===null")
             old.close();second.close()
-            probe.wait_for_function("""async ({base,oldversion,newversion})=>{
+            wait_for_worker(probe,"""async ({base,oldversion,newversion})=>{
               const r=await navigator.serviceWorker.getRegistration(base),keys=await caches.keys();
               return r?.active?.state==='activated'&&!r.waiting&&keys.some(k=>k.endsWith('-'+newversion))&&!keys.some(k=>k.endsWith('-'+oldversion));
-            }""",arg={"base":base,"oldversion":oldversion,"newversion":newversion},timeout=120000)
+            }""",arg={"base":base,"oldversion":oldversion,"newversion":newversion})
             probe.goto(base+"#/home",wait_until="domcontentloaded");qa.app_ready(probe)
             probe.wait_for_function("()=>!!navigator.serviceWorker.controller")
             status=qa.cache_status(probe)

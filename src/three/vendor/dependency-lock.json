@@ -1,0 +1,31 @@
+{
+  "name": "three",
+  "version": "0.180.0",
+  "tag": "r180",
+  "commit": "0af9729d0c143a86a1d725d6e2c3ad83301f3f34",
+  "license": "MIT",
+  "source": "https://github.com/mrdoob/three.js",
+  "files": [
+    {
+      "path": "src/three/vendor/three.module.min.js",
+      "bytes": 338908,
+      "sha256": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6",
+      "upstreamPath": "build/three.module.min.js",
+      "gitBlob": "20d3c112761a519c7780a5ccc9f72a40937fa83b"
+    },
+    {
+      "path": "src/three/vendor/three.core.min.js",
+      "bytes": 381124,
+      "sha256": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de",
+      "upstreamPath": "build/three.core.min.js",
+      "gitBlob": "70c40977daa0f6e1e312c6b58e9bfe49cb5a87a4"
+    },
+    {
+      "path": "src/three/vendor/LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601",
+      "upstreamPath": "LICENSE",
+      "gitBlob": "cf781430404b0ae0ba7d8dea3457a3515dd7c9b9"
+    }
+  ]
+}

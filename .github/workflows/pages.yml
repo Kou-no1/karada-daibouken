@@ -60,6 +60,9 @@ jobs:
             dev/tests/classroom-studio-v100rc38.cjs \
             dev/tests/release-hardening-v100rc39.cjs \
             dev/tests/save-conflict-v100rc40.cjs \
+            dev/tests/paper-products-v101rc1.cjs \
+            dev/tests/body-explorer-v110rc1.cjs \
+            dev/tests/body3d-v110rc4.cjs \
             dev/tests/atlas-activities-v100rc24.cjs \
             dev/tests/journey-map-v100rc25.cjs \
             dev/tests/journey-answers-v100rc26.cjs \
@@ -76,6 +79,11 @@ jobs:
           KARADA_APP_ROOT: ${{ github.workspace }}/_site
           KARADA_QA_OUTPUT: ${{ github.workspace }}/qa-artifacts/browser
         run: python dev/tests/release-browser-v100rc29.py
+      - name: Verify optional 3D, fallback and offline in isolated native Chromium
+        env:
+          KARADA_APP_ROOT: ${{ github.workspace }}/_site
+          KARADA_QA_OUTPUT: ${{ github.workspace }}/qa-artifacts/browser
+        run: python dev/tests/body3d-browser-v110rc4.py
       - name: Check out pinned RC29 runtime for upgrade regression
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

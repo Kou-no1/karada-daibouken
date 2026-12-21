@@ -315,7 +315,7 @@ def main():
         server,thread=start_origin()
         base=f"http://127.0.0.1:{server.server_address[1]}{MOUNT}"
         playwright=sync_playwright().start()
-        browser=playwright.chromium.launch()
+        browser=playwright.chromium.launch(executable_path=os.getenv("CHROMIUM") or None)
         report["browserVersion"]=browser.version
         context=browser.new_context(viewport={"width":390,"height":844},locale="ja-JP",reduced_motion="reduce",service_workers="allow")
         context.set_default_timeout(15000);context.set_default_navigation_timeout(30000)
@@ -338,10 +338,11 @@ def main():
         assert page.evaluate("()=>document.activeElement.id==='main'")
         assert page.url.endswith("#/home")
         report["keyboardChecks"] += 1
+        click_to(page,"#header a[href='#/menu']","menu")
         click_to(page,".kd-quick-card[href='#/guided/food']","guided/food")
         check_layout(page,"guided-food-predict",report,screenshot=True)
         finish_guided(page,"food",report)
-        route_to(page,"home")
+        route_to(page,"menu")
         click_to(page,"[data-act='learn-band'][data-val='g6']","learn/g6")
         click_to(page,"[data-act='learn-unit'][data-val='g6|blood']","learn/g6/blood")
         click_to(page,".kd-learn-feature a[href='#/guided/blood']","guided/blood")
@@ -668,7 +669,7 @@ def main():
         report["phases"].append({"name":"rc38-classroom-studio","passed":True,"lessons":3,"stages":15,"projectionPrivacy":True,"storageUnchanged":True})
         # RC39: grouped catalogue keeps every old entrance, storage scope is explicit.
         before_catalogue=storage_snapshot(page)
-        route_to(page,"home")
+        route_to(page,"menu")
         expected_groups={"observe":["museum","observe","micro","cinema"],"explore":["journeys","delivery","body-story","cross"],"think":["body-flow","motion","compare-lab","reasoning"],"support":["review","teach"]}
         for group,ids in expected_groups.items():
             cards=page.locator(f"[data-activity-group='{group}'] [data-cta]")
@@ -680,7 +681,7 @@ def main():
         for key in ["museum","body-story","body-flow","teach"]:
             page.locator(f".kd-activity-catalog [data-cta='{key}']").click()
             app_ready(page,key)
-            route_to(page,"home")
+            route_to(page,"menu")
         route_to(page,"collection")
         expect(page.locator(".kd-record-scope")).to_contain_text("JSONには含まれません")
         route_to(page,"settings")
@@ -688,6 +689,140 @@ def main():
         expect(page.locator(".offline-panel a[href='#/museum']")).to_be_visible()
         assert storage_snapshot(page)==before_catalogue
         report["phases"].append({"name":"rc39-grouped-catalogue-and-record-scope","passed":True,"groups":4,"entries":14,"storageUnchanged":True})
+        # V1.0.1: adult-facing optional paper catalogue; no live purchase links.
+        before_materials=storage_snapshot(page)
+        route_to(page,"menu")
+        expect(page.locator(".kd-adults a[href='#/materials']")).to_have_count(1)
+        click_to(page,".kd-adults a[href='#/materials']","materials")
+        expect(page.locator("[data-paper-product]")).to_have_count(5)
+        expect(page.locator(".kd-paper-product a[target='_blank']")).to_have_count(0)
+        assert page.locator(".kd-product-status").all_text_contents()==["販売準備中"]*5
+        expect(page.locator("[data-paper-preview]")).to_have_count(5)
+        expect(page.locator(".kd-paper-compare li")).to_have_count(5)
+        for preview_id, free_route in [("atlas","detail-sheet/villi"),("poster","detail-compare/heart"),("cards","observe/blood-cells"),("classroom","classroom/food"),("complete","pack")]:
+            preview=page.locator(f"[data-paper-preview='{preview_id}']")
+            expect(preview.locator(f"a[href='#/{free_route}']")).to_have_count(1)
+            expect(preview.locator("details")).not_to_have_attribute("open","")
+            preview.locator("summary").click()
+            expect(preview.locator("details")).to_have_attribute("open","")
+            expect(preview.get_by_text("答えの例：",exact=True)).to_be_visible()
+            preview.locator("summary").click()
+        assert storage_snapshot(page)==before_materials
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"optional-paper-materials",report,screenshot=(width==390))
+        click_to(page,".kd-product-notice a[href='#/pack']","pack")
+        route_to(page,"guide")
+        click_to(page,".kd-paper-product-entry a[href='#/materials']","materials")
+        assert storage_snapshot(page)==before_materials
+        report["phases"].append({"name":"v101-adult-paper-product-catalogue","passed":True,"products":5,"paidLinks":0,"storageUnchanged":True})
+
+        # V1.1: six independent 2D layers, 18 stages, local explanation mode.
+        route_to(page,"menu")
+        before_explorer=storage_snapshot(page)
+        click_to(page,".kd-body-explorer-entry a[href='#/body-explorer']","body-explorer")
+        expect(page.locator("[data-body-track]")).to_have_count(6)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-explorer-gallery",report,screenshot=(width==390))
+        for system in ["bone","muscle","circulation","respiration","digestion","urinary"]:
+            route_to(page,"body-explorer")
+            click_to(page,f"[data-body-track='{system}']",f"body-explorer/{system}/0/basic")
+            for index in range(3):
+                basic=f"body-explorer/{system}/{index}/basic"
+                advanced=f"body-explorer/{system}/{index}/advanced"
+                expect(page.locator("[data-body-stage]")).to_have_attribute("data-body-stage",str(index))
+                expect(page.locator("[data-body-mode]")).to_have_attribute("data-body-mode","basic")
+                decoded_images(page)
+                click_to(page,f".kd-body-explorer-modes a[href='#/{advanced}']",advanced)
+                expect(page.locator("[data-body-mode]")).to_have_attribute("data-body-mode","advanced")
+                page.locator(".kd-body-explorer-question summary").click()
+                expect(page.locator(".kd-body-explorer-question details")).to_have_attribute("open","")
+                click_to(page,f".kd-body-explorer-modes a[href='#/{basic}']",basic)
+                if index<2:
+                    target=f"body-explorer/{system}/{index+1}/basic"
+                    click_to(page,f".kd-body-explorer-next a[href='#/{target}']",target)
+            assert storage_snapshot(page)==before_explorer
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-explorer-detail",report,screenshot=(width==390))
+        route_to(page,"body-explorer/not-a-system/99/unknown")
+        expect(page.locator("[data-body-track]")).to_have_count(6)
+        assert storage_snapshot(page)==before_explorer
+        report["phases"].append({"name":"v110-body-layer-explorer","passed":True,"systems":6,"stages":18,"storageUnchanged":True})
+        # RC2: curated organ comparison, no new storage writes.
+        route_to(page,"body-explorer")
+        click_to(page,".kd-body-compare-entry a[href='#/body-compare']","body-compare")
+        expect(page.locator("[data-body-pair]")).to_have_count(6)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-compare-gallery",report,screenshot=(width==390))
+        for pair in ["bone-muscle","lung-heart","gut-blood","kidney-blood","lung-gut","muscle-blood"]:
+            route_to(page,"body-compare")
+            click_to(page,f"[data-body-pair='{pair}']",f"body-compare/{pair}/basic")
+            expect(page.locator("[data-compare-side]")).to_have_count(2)
+            expect(page.locator("[data-compare-mode]")).to_have_attribute("data-compare-mode","basic")
+            decoded_images(page)
+            for selector in ("[data-compare-hint]","[data-compare-answer]"):
+                page.locator(selector+" summary").click()
+                expect(page.locator(selector)).to_have_attribute("open","")
+            advanced=f"body-compare/{pair}/advanced"
+            click_to(page,f".kd-body-compare-modes a[href='#/{advanced}']",advanced)
+            expect(page.locator("[data-compare-mode]")).to_have_attribute("data-compare-mode","advanced")
+            for side in range(2):
+                link=page.locator(f"[data-compare-side='{side}'] a[href^='#/body-explorer/']")
+                href=link.get_attribute("href")
+                link.click()
+                app_ready(page,href[2:])
+                expect(page.locator("[data-body-mode]")).to_have_attribute("data-body-mode","advanced")
+                route_to(page,advanced)
+            assert storage_snapshot(page)==before_explorer
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-compare-detail",report,screenshot=(width==390))
+        route_to(page,"body-compare/invalid/unknown")
+        expect(page.locator("[data-body-pair]")).to_have_count(6)
+        assert storage_snapshot(page)==before_explorer
+        report["phases"].append({"name":"v110-body-comparison","passed":True,"pairs":6,"storageUnchanged":True})
+        # RC3: actual links, different answer feedback, review, no record writes.
+        route_to(page,"body-compare")
+        click_to(page,".kd-link-mission-entry a[href='#/body-link-mission']","body-link-mission")
+        expect(page.locator("[data-link-mission]")).to_have_count(4)
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-link-mission-gallery",report,screenshot=(width==390))
+        for mission,corrects in [("lunch",[0,1,2]),("stairs",[2,0,1]),("breath",[1,2,0]),("water",[0,1,2])]:
+            route_to(page,"body-link-mission")
+            click_to(page,f"[data-link-mission='{mission}']",f"body-link-mission/{mission}/0")
+            for i,c in enumerate(corrects):
+                prefix=f"body-link-mission/{mission}/{i}"
+                expect(page.locator("[data-link-step]")).to_have_attribute("data-link-step",str(i))
+                expect(page.locator("[data-link-result]")).to_have_count(0)
+                page.locator(".kd-link-mission-hint summary").click()
+                expect(page.locator(".kd-link-mission-hint")).to_have_attribute("open","")
+                wrong=(c+1)%3
+                click_to(page,f"[data-link-choice='{wrong}']",prefix+f"/{wrong}")
+                expect(page.locator("[data-link-result]")).to_have_attribute("data-link-result","retry")
+                expect(page.get_by_role("link",name="次の発問へ →",exact=True)).to_have_count(0)
+                click_to(page,".kd-link-mission-question a[href='#/"+prefix+"']",prefix)
+                click_to(page,f"[data-link-choice='{c}']",prefix+f"/{c}")
+                expect(page.locator("[data-link-result]")).to_have_attribute("data-link-result","correct")
+                decoded_images(page)
+                dest=f"body-link-mission/{mission}/"+("review" if i==2 else str(i+1))
+                click_to(page,".kd-link-mission-question a[href='#/"+dest+"']",dest)
+            expect(page.locator("[data-link-review]")).to_have_attribute("data-link-review",mission)
+            decoded_images(page)
+            assert storage_snapshot(page)==before_explorer
+        route_to(page,"body-link-mission/stairs/1/0")
+        for width,height in [(320,740),(390,844),(768,1024),(1440,900)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_layout(page,"body-link-mission-feedback",report,screenshot=(width==390))
+        route_to(page,"body-link-mission/invalid/99/99")
+        expect(page.locator("[data-link-mission]")).to_have_count(4)
+        assert storage_snapshot(page)==before_explorer
+        report["phases"].append({"name":"v110-body-link-missions","passed":True,"missions":4,"questions":12,"storageUnchanged":True})
+
+
         assert_preserved(page,fixture["data"])
         route_to(page,"home")
         before=storage_snapshot(page)
@@ -711,6 +846,27 @@ def main():
         decoded_images(page)
         assert storage_snapshot(page)==before
         report["phases"].append({"name":"offline-app-reload-preserves-native-storage","passed":True,"originStopped":True})
+        route_to(page,"body-explorer/respiration/2/advanced")
+        decoded_images(page)
+        expect(page.locator("[data-body-stage]")).to_have_attribute("data-body-stage","2")
+        assert storage_snapshot(page)==before
+        route_to(page,"home")
+        report["phases"].append({"name":"offline-body-layer-explorer","passed":True,"storageUnchanged":True})
+        route_to(page,"body-compare/lung-heart/advanced")
+        decoded_images(page)
+        expect(page.locator("[data-compare-side]")).to_have_count(2)
+        assert storage_snapshot(page)==before
+        route_to(page,"home")
+        report["phases"].append({"name":"offline-body-comparison","passed":True,"storageUnchanged":True})
+        route_to(page,"body-link-mission/breath/0")
+        click_to(page,"[data-link-choice='1']","body-link-mission/breath/0/1")
+        expect(page.locator("[data-link-result]")).to_have_attribute("data-link-result","correct")
+        decoded_images(page)
+        assert storage_snapshot(page)==before
+        route_to(page,"home")
+        report["phases"].append({"name":"offline-body-link-mission","passed":True,"storageUnchanged":True})
+
+
         asset_page=context.new_page()
         asset="assets/art/renal-corpuscle-rc18.webp"
         response=asset_page.goto(base+asset+"?native-test=1",wait_until="load")
