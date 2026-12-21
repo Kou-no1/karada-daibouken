@@ -1,5 +1,5 @@
 """Real software WebGL2 in isolated Chromium; separate no-WebGL and origin-down checks."""
-import json
+import json, os
 from pathlib import Path
 import runpy
 from playwright.sync_api import sync_playwright, expect
@@ -132,14 +132,14 @@ def main():
     base = f"http://127.0.0.1:{server.server_address[1]}{MOUNT}"
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+            browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM") or None,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
             ctx = browser.new_context(viewport={"width":390,"height":844},reduced_motion="reduce",service_workers="allow")
             page=ctx.new_page()
             page.on("pageerror",lambda e:report["pageErrors"].append(str(e)))
-            page.goto(base+"#/home",wait_until="domcontentloaded")
-            app_ready(page); page.evaluate(SEED)
+            page.goto(base+"#/menu",wait_until="domcontentloaded")
+            app_ready(page,"menu"); page.evaluate(SEED)
             page.evaluate("async()=>{await navigator.serviceWorker.ready}")
-            page.reload(wait_until="domcontentloaded");app_ready(page)
+            page.reload(wait_until="domcontentloaded");app_ready(page,"menu")
             page.wait_for_function("()=>!!navigator.serviceWorker.controller",timeout=45000)
             before=storage_snapshot(page)
             page.locator(".kd-body-explorer-entry a[href='#/body-3d']").click()
@@ -324,12 +324,22 @@ def main():
                 assert storage_snapshot(offline)==before
             report["checks"].append("both surface experiments run in 3D offline")
             for kind,part in [("nerve","axon"),("eye","retina"),("ear","cochlea"),("immune","antibody")]:
-                route_to(offline,"body-3d/"+kind);sr=sensory_mount(offline)
+                route_to(offline,"body-3d/"+kind);sr=sensory_mount(offline,kind)
                 if kind!="immune":
                     sensory_click(offline,"3d");expect(sr).to_have_attribute("data-sensory-mode","ready",timeout=30000)
                 sensory_click(offline,"select",part);expect(sr.locator("[data-sensory-detail]")).not_to_be_empty()
                 assert storage_snapshot(offline)==before
             report["checks"].append("RC9 sensory lessons available offline")
+            route_to(offline,"atlas-tour")
+            expect(offline.locator('.at-loading')).to_be_hidden(timeout=30000)
+            for tab in ('whole','gut','blood'):
+                offline.locator(f'[data-at="{tab}"]').first.click()
+                offline.locator('[data-at="plus"]').click()
+                expect(offline.locator('.at-zoom span')).to_have_text('125%')
+                offline.locator('[data-at="minus"]').click()
+                expect(offline.locator('.at-zoom span')).to_have_text('100%')
+            assert storage_snapshot(offline)==before
+            report["checks"].append("offline atlas, gut and blood with zoom and preserved record")
             assert not report["pageErrors"],report["pageErrors"]
             ctx.close();browser.close()
             report["status"]="passed"

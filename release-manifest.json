@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.9",
-  "runtimeCount": 159,
-  "precacheCount": 157,
+  "version": "v1.1.0-rc.14",
+  "runtimeCount": 165,
+  "precacheCount": 163,
   "files": [
     {
       "path": ".nojekyll",
@@ -647,8 +647,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 1721,
-      "sha256": "0cb61ab410ba20ab1392a82130ba6a866b11537b0facff4e7b214e63291d84b8"
+      "bytes": 1903,
+      "sha256": "25a5b19dfc3aee0afb364174d807901da0261c8d968d27761fc69253a1a03858"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,8 +657,13 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 731665,
-      "sha256": "1080c7aa4600a4123c60f6f9da719c0d59f747348f6bba64933e368efedae6aa"
+      "bytes": 733740,
+      "sha256": "25fc55b6c1d096a2ea1dd91650fac5d5922a9c27b0d141a717e9594d87de50ce"
+    },
+    {
+      "path": "src/atlas-tour.js",
+      "bytes": 17967,
+      "sha256": "201553f8560d602e3a376676d7eebc519a3741236b7f69f17283020d0b454da5"
     },
     {
       "path": "src/content.js",
@@ -667,8 +672,23 @@
     },
     {
       "path": "src/engine.js",
-      "bytes": 14545,
-      "sha256": "33f867b439eddd523c89fb02548d8ac5dbec49f02680b57b064db0e7ac70443e"
+      "bytes": 14718,
+      "sha256": "7ef7fdd343ec81dddb26818f690ead29723643e0799daa99539c45e7eb0f01c1"
+    },
+    {
+      "path": "src/path-view.js",
+      "bytes": 6981,
+      "sha256": "7a68bde5efc5421c1894cc6f74e624ac7a5dd4d2a6601daf0626d4c0043f6635"
+    },
+    {
+      "path": "src/pathways.js",
+      "bytes": 2259,
+      "sha256": "95376f662f5bda2844f5acdd98347a0d5bbcca0df818a720171d57d5fc9e2159"
+    },
+    {
+      "path": "src/three/atlas-lab.js",
+      "bytes": 31758,
+      "sha256": "f3ddc8d70c363868054cca35d4a6dd0cc52be53d57780ea9605b504e10a40270"
     },
     {
       "path": "src/three/body-model.js",
@@ -682,8 +702,8 @@
     },
     {
       "path": "src/three/body-ui.js",
-      "bytes": 9820,
-      "sha256": "8e110dee206b4e5bafdbc3f41d0f4af05c7d6f26dc844be191517589f9cb9375"
+      "bytes": 9828,
+      "sha256": "752c460ad9346a8ca5fa6a2ab4b4875401c5b6bed84a6c37ef8f9c7e068d8fc8"
     },
     {
       "path": "src/three/elbow-scene.js",
@@ -707,8 +727,8 @@
     },
     {
       "path": "src/three/heart-ui.js",
-      "bytes": 9426,
-      "sha256": "7ef34b25cf834afdbbc3269bd42dbce84ccd7c0b5c75984083fc04dd29d31c9f"
+      "bytes": 9434,
+      "sha256": "02e12dcc419d0f9d2b3c844478bc6e44268e2a01537a0df6dba1ec060294049d"
     },
     {
       "path": "src/three/internal-model.js",
@@ -722,8 +742,8 @@
     },
     {
       "path": "src/three/internal-ui.js",
-      "bytes": 6449,
-      "sha256": "f34f10279cb1aa943a9b5e4015ad3566f29b4627412dc28839c9c01dd4f72742"
+      "bytes": 6562,
+      "sha256": "ebe1a125c8090a2e0b3415241e2c06eddd213f89112fae716f370b3dfadef84c"
     },
     {
       "path": "src/three/lesson-ui.js",
@@ -747,8 +767,8 @@
     },
     {
       "path": "src/three/sensory-ui.js",
-      "bytes": 5287,
-      "sha256": "242cf8c6a7ad2deab345359c7dd9330807430c376afc3ad57584ba19c4d11afb"
+      "bytes": 5396,
+      "sha256": "41fdcfe03e6cc3fcd3aea53b0050acb5d1a2bc94e8a74a05c1f787a059d178dc"
     },
     {
       "path": "src/three/surface-model.js",
@@ -762,8 +782,8 @@
     },
     {
       "path": "src/three/surface-ui.js",
-      "bytes": 9693,
-      "sha256": "671a768ad11a860040846a58505885590e14cfa66bc0d8d2616e70d2c3a0197e"
+      "bytes": 9701,
+      "sha256": "c440b16f3de12c2115dee9db20d85541afd87c3bbd31b8ab42d89b4e0738406c"
     },
     {
       "path": "src/three/vendor/LICENSE.txt",
@@ -786,19 +806,29 @@
       "sha256": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6"
     },
     {
+      "path": "src/three/voyage-scene.js",
+      "bytes": 5246,
+      "sha256": "998695d2f4ce2f6a38d936d2aa446aa257f4a632c54b296848ddcf948b61e31f"
+    },
+    {
       "path": "src/visuals.js",
       "bytes": 12684,
       "sha256": "f1b536b1eb2ab286b9721456ea96df3c058eacfc860565332764f20965f6fe8f"
     },
     {
+      "path": "src/voyage.js",
+      "bytes": 8641,
+      "sha256": "47d83b5f12be28c25c79ace85222e7e5d5374dd44d37628acfae539119676f90"
+    },
+    {
       "path": "style.css",
-      "bytes": 275674,
-      "sha256": "6ddb89a88f07437a556ab5551f82d758066581966f89ee45e4a9322cb1390d9b"
+      "bytes": 288021,
+      "sha256": "6c1318487d83ed7961c82abc3165463c97698266c9e19d0b93231ccc69ac165b"
     },
     {
       "path": "sw.js",
-      "bytes": 30028,
-      "sha256": "9300e532472dcd6df674c9a5aadabdb9c46aecbb951456ce93f54453fe5709b8"
+      "bytes": 30707,
+      "sha256": "35b487ff950eea96f21bf08e3e8437150ead065831c65aaa7659a5fcd49be9b3"
     }
   ]
 }

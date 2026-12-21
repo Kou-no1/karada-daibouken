@@ -315,7 +315,7 @@ def main():
         server,thread=start_origin()
         base=f"http://127.0.0.1:{server.server_address[1]}{MOUNT}"
         playwright=sync_playwright().start()
-        browser=playwright.chromium.launch()
+        browser=playwright.chromium.launch(executable_path=os.getenv("CHROMIUM") or None)
         report["browserVersion"]=browser.version
         context=browser.new_context(viewport={"width":390,"height":844},locale="ja-JP",reduced_motion="reduce",service_workers="allow")
         context.set_default_timeout(15000);context.set_default_navigation_timeout(30000)
@@ -338,10 +338,11 @@ def main():
         assert page.evaluate("()=>document.activeElement.id==='main'")
         assert page.url.endswith("#/home")
         report["keyboardChecks"] += 1
+        click_to(page,"#header a[href='#/menu']","menu")
         click_to(page,".kd-quick-card[href='#/guided/food']","guided/food")
         check_layout(page,"guided-food-predict",report,screenshot=True)
         finish_guided(page,"food",report)
-        route_to(page,"home")
+        route_to(page,"menu")
         click_to(page,"[data-act='learn-band'][data-val='g6']","learn/g6")
         click_to(page,"[data-act='learn-unit'][data-val='g6|blood']","learn/g6/blood")
         click_to(page,".kd-learn-feature a[href='#/guided/blood']","guided/blood")
@@ -668,7 +669,7 @@ def main():
         report["phases"].append({"name":"rc38-classroom-studio","passed":True,"lessons":3,"stages":15,"projectionPrivacy":True,"storageUnchanged":True})
         # RC39: grouped catalogue keeps every old entrance, storage scope is explicit.
         before_catalogue=storage_snapshot(page)
-        route_to(page,"home")
+        route_to(page,"menu")
         expected_groups={"observe":["museum","observe","micro","cinema"],"explore":["journeys","delivery","body-story","cross"],"think":["body-flow","motion","compare-lab","reasoning"],"support":["review","teach"]}
         for group,ids in expected_groups.items():
             cards=page.locator(f"[data-activity-group='{group}'] [data-cta]")
@@ -680,7 +681,7 @@ def main():
         for key in ["museum","body-story","body-flow","teach"]:
             page.locator(f".kd-activity-catalog [data-cta='{key}']").click()
             app_ready(page,key)
-            route_to(page,"home")
+            route_to(page,"menu")
         route_to(page,"collection")
         expect(page.locator(".kd-record-scope")).to_contain_text("JSONには含まれません")
         route_to(page,"settings")
@@ -690,7 +691,7 @@ def main():
         report["phases"].append({"name":"rc39-grouped-catalogue-and-record-scope","passed":True,"groups":4,"entries":14,"storageUnchanged":True})
         # V1.0.1: adult-facing optional paper catalogue; no live purchase links.
         before_materials=storage_snapshot(page)
-        route_to(page,"home")
+        route_to(page,"menu")
         expect(page.locator(".kd-adults a[href='#/materials']")).to_have_count(1)
         click_to(page,".kd-adults a[href='#/materials']","materials")
         expect(page.locator("[data-paper-product]")).to_have_count(5)
@@ -717,7 +718,7 @@ def main():
         report["phases"].append({"name":"v101-adult-paper-product-catalogue","passed":True,"products":5,"paidLinks":0,"storageUnchanged":True})
 
         # V1.1: six independent 2D layers, 18 stages, local explanation mode.
-        route_to(page,"home")
+        route_to(page,"menu")
         before_explorer=storage_snapshot(page)
         click_to(page,".kd-body-explorer-entry a[href='#/body-explorer']","body-explorer")
         expect(page.locator("[data-body-track]")).to_have_count(6)

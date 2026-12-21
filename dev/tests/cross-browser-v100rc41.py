@@ -65,6 +65,7 @@ def check_engine(pw, engine, result):
 
         # Persist one real learner action, then verify the entire stored record
         # remains exactly identical during read-only activities and a reload.
+        qa.click_to(page, "#header a[href='#/menu']", "menu")
         qa.click_to(page, ".kd-quick-card[href='#/guided/food']", "guided/food")
         expect(page.locator("[data-act='guided-answer']")).to_have_count(3)
         page.locator("[data-act='guided-answer']").first.click()

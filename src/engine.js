@@ -6,6 +6,10 @@ function questionForSession(a,D=root.KD){if(!D||!a||!Array.isArray(a.ids))return
 function valid(x){
   if(!(plain(x)&&x.appId===APP&&x.schemaVersion===1&&x.contentVersion===1&&Number.isSafeInteger(x.revision)&&x.revision>=0&&plain(x.settings)&&[1,2,3].includes(x.settings.level)&&['ruby','audio','reducedMotion','colorMode','chosen'].every(k=>typeof x.settings[k]==='boolean')&&Array.isArray(x.viewedIds)&&x.viewedIds.length<=1000&&x.viewedIds.every(v=>typeof v==='string')&&['journeys','questionStats','labs'].every(k=>plain(x[k]))))return false;
   const D=root.KD;if(!D)return x.activeSession===null||plain(x.activeSession);
+  if(x.trip!==undefined){
+    const t=x.trip;
+    if(!plain(t)||![0,1,2,3].includes(t.kind)||!Number.isInteger(t.step)||t.step<0||t.step>(t.kind===3?12:6))return false;
+  }
   // Optional navigation preference; older backups need no migration.
   if(x.learningNav!==undefined){const n=x.learningNav;if(!plain(n)||Object.keys(n).some(k=>!['band','unit'].includes(k)))return false;const band=D.learningBands.find(b=>b.id===n.band);if(!band||!(n.unit===null||band.units.some(u=>u.id===n.unit)))return false;}
   const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;
