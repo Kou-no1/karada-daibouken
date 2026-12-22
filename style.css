@@ -1067,3 +1067,22 @@ body.kd-projection-mode .kd-teach-clock-time{font-size:clamp(1.2rem,2.2vw,1.8rem
 .at .at-stage [data-at=locator]{position:absolute;bottom:9px;right:9px;background:#081e34ed;border:1px solid #a2f1ea;color:white;font-size:14px;padding:6px 10px}
 .at .at-stage [data-at=locator]:hover{background:#155066}
 @media(max-width:370px){.at .at-stage [data-at=locator]{font-size:12px;padding:4px 7px}}
+
+/* RC15: secondary links and ruby-safe control rows */
+main[data-route=home] .go-atlas,.vt .vt-atlas{display:flex;justify-content:center;align-items:center;min-height:48px;margin:4px auto;color:#176359;background:transparent;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.vt-cell .vt-retain,.vt-cell b:not(.vt-drop){position:absolute;top:0;right:0;color:white;background:#99293b;white-space:nowrap;border-radius:15px;font:bold 12px/1.5 sans-serif;padding:1px 5px}
+.vt-cell .vt-retain{background:#662435}
+.vt-cell .vt-drop{right:0;top:auto;bottom:-8px;font-size:11px;white-space:nowrap}
+.at .at-gases{background:#142d48;color:white;padding:8px 12px;border-radius:12px;margin-bottom:8px;font-size:14px}
+.at-gases span:first-child{color:#72fbff}.at-gases span:last-child{color:#ffd054}
+.at .at-grid>*,.at .at-layer label,.at .at-tabs>*{min-width:0}
+.at .at-organs button,.at .at-stops button{min-width:0;padding:7px 3px;line-height:1.85}
+.at .at-organs button span,.at .at-stops button span{min-width:0}
+.at .at-lead h2,.at .at-lead p{line-height:1.9}
+.at rt{font-size:.53em}
+@media(max-width:420px),(min-width:761px) and (max-width:850px){
+ .at .at-organs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .at .at-stops{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .at .at-stops button{font-size:13px}
+}
+@media(max-width:370px){.at .at-tabs button,.at .at-tabs a{padding:3px 1px;line-height:1.5}.at .at-layer{flex-wrap:wrap}}

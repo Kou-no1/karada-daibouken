@@ -22,6 +22,10 @@ window.createVoyage = function({main, state, save, ruby, say, speak, warning}) {
   const node = (k,i) => KD.journeys.find(j=>j.id===(k===3?'blood':'food')).nodes[k===3?(i+3)%12:i];
   const event = (k,i) => (k===3?bloodEvents:foodEvents[k])[i];
   const loaded = i => i>=3 && i<9;
+  function atStop(id){
+    const t=state().trip;
+    return !!(id&&t&&atlasTour.partFor(node(t.kind,t.step).organId)===id);
+  }
   const action = (a,t,c='') => '<button type="button" class="'+c+'" data-trip="'+a+'">'+t+'</button>';
   let hint=false;
   function sync(){
@@ -29,7 +33,7 @@ window.createVoyage = function({main, state, save, ruby, say, speak, warning}) {
     voyageView.sync(t?.kind??-1,t?.step??-1,state().settings.reducedMotion);
   }
   function closeup(k,i){
-    if(k===3)return '<div class="vt-cell">'+icon(3)+(loaded(i)?'<b class="'+(i===3?'vt-load':'')+'">O₂</b>':i===9?'<b class="vt-drop">→ 筋肉</b>':'')+'</div>';
+    if(k===3)return '<div class="vt-cell">'+icon(3)+(loaded(i)?'<b class="'+(i===3?'vt-load':'')+'">O₂ ●●●●</b>':'<span class="vt-retain">O₂ ●●●○</span>')+(i===9?'<b class="vt-drop">一部 → 筋肉</b>':'')+'</div>';
     const pieces=[6,5,9,7,3,1,1][i];
     return '<svg aria-hidden="true" viewBox="0 0 120 70">'+
       (i===3?'<path d="M88 6V64" stroke="#dc5462" stroke-width="15" stroke-linecap="round"/>':'')+
@@ -61,6 +65,7 @@ window.createVoyage = function({main, state, save, ruby, say, speak, warning}) {
       ${i===3&&k!==3?'<p class="vt-discovery">'+ruby('栄養を取りこむ「吸収」は、主に小腸で起きるよ。')+'</p>':''}
       ${hint?'<p class="vt-retry">↶ こっちかな？</p>':''}${choices}
       <div class="vt-tools">${!end?action('stop','えらびなおす'):''}${settings.audio?action('read','きく'):''}</div>
+      <a class="vt-atlas" href="#/atlas-tour/${atlasTour.partFor(node(k,i).organId)}">${ruby('体')}を透かす</a>
       <details><summary>もっとしる</summary><p>${ruby(node(k,i).levels[settings.level-1])}</p>
       ${k===2?'<p>やさいの栄養も小腸で取りこむよ。残った食物せんいを追いかけよう。</p>':''}
       <a href="#/atlas/${node(k,i).organId}">カードをひらく →</a>
@@ -132,5 +137,5 @@ window.createVoyage = function({main, state, save, ruby, say, speak, warning}) {
       else say('口に運ぶか、タップしてね');
     };
   });
-  return {play,sync};
+  return {play,sync,atStop};
 };

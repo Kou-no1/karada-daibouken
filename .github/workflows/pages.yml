@@ -131,8 +131,71 @@ jobs:
         with:
           path: _site
 
+  atlas-verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [checks, comparison]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a1a3912dbcff771ad236e9de66e361dd3ed8152c
+          path: _baseline_rc14
+          persist-credentials: false
+      - name: Stage both verified runtimes and use the pinned Playwright driver
+        run: |
+          python tools/check-release.py --output _site
+          python _baseline_rc14/tools/check-release.py --output "$RUNNER_TEMP/karada-rc14"
+          python -m pip install -r dev/tests/requirements-ci.txt
+          python -m playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/atlas-node" qa-artifacts
+          ln -s "$(python -c 'import pathlib,playwright;print(pathlib.Path(playwright.__file__).parent/"driver/package")')" "$RUNNER_TEMP/atlas-node/playwright"
+          echo "NODE_PATH=$RUNNER_TEMP/atlas-node" >> "$GITHUB_ENV"
+      - name: Exercise 3D, travel, update and pixel regressions or compare 120 views
+        env:
+          BASE_URL: http://127.0.0.1:8020/
+          BASELINE_URL: http://127.0.0.1:8021/
+          KARADA_BASELINE_ROOT: ${{ runner.temp }}/karada-rc14
+        run: |
+          python -m http.server 8020 --bind 127.0.0.1 --directory _site >/dev/null 2>&1 & new=$!
+          python -m http.server 8021 --bind 127.0.0.1 --directory "$KARADA_BASELINE_ROOT" >/dev/null 2>&1 & old=$!
+          trap 'kill "$old" "$new"' EXIT
+          for url in "$BASE_URL" "$BASELINE_URL"; do
+            curl --fail --retry 5 --retry-connrefused -sS "$url" -o /dev/null
+          done
+          if [[ "${{ matrix.suite }}" == comparison ]]; then
+            node tests/atlas-compare.cjs
+          else
+            for test in body-tour locator voyage voyage-3d atlas-anatomy atlas-pixels atlas-regression atlas-upgrade; do
+              node "tests/$test.cjs" | tee "qa-artifacts/$test.log"
+            done
+            if NO_UPDATE=1 node tests/atlas-pixels.cjs >qa-artifacts/mutation.log 2>&1; then
+              echo "Pixel test missed the opacity regression"; exit 1
+            fi
+            grep 'LAYER_OPACITY bones,heart,nerves,stomach,lungs,kidney' qa-artifacts/mutation.log
+          fi
+      - name: Retain atlas evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: karada-atlas-${{ matrix.suite }}-${{ github.sha }}
+          path: qa-artifacts/
+          if-no-files-found: error
+          retention-days: 30
+
   deploy:
-    needs: verify
+    needs: [verify, atlas-verify]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-24.04
     timeout-minutes: 10

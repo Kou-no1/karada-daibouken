@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.14",
+  "version": "v1.1.0-rc.15",
   "runtimeCount": 165,
   "precacheCount": 163,
   "files": [
@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1903,
-      "sha256": "25a5b19dfc3aee0afb364174d807901da0261c8d968d27761fc69253a1a03858"
+      "sha256": "d41da571831e7a03a7bd88511e58ff6dbf39fbca695caeb6eea6e13dbdef30cc"
     },
     {
       "path": "manifest.webmanifest",
@@ -657,13 +657,13 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 733740,
-      "sha256": "25fc55b6c1d096a2ea1dd91650fac5d5922a9c27b0d141a717e9594d87de50ce"
+      "bytes": 733767,
+      "sha256": "f263924e9dad70a765b1e7394a7f3617d93c19fd7f4c9e79d8ec294e2c9ad803"
     },
     {
       "path": "src/atlas-tour.js",
-      "bytes": 17967,
-      "sha256": "201553f8560d602e3a376676d7eebc519a3741236b7f69f17283020d0b454da5"
+      "bytes": 21805,
+      "sha256": "97aa9716a49fc2b6e2397e4bf3965950e195cb82f5a8e3825f562bbc37d6637e"
     },
     {
       "path": "src/content.js",
@@ -687,8 +687,8 @@
     },
     {
       "path": "src/three/atlas-lab.js",
-      "bytes": 31758,
-      "sha256": "f3ddc8d70c363868054cca35d4a6dd0cc52be53d57780ea9605b504e10a40270"
+      "bytes": 39375,
+      "sha256": "72d8571d12c854ed15d62250c67a4019b4471879e81c0d7088438f152eb4989e"
     },
     {
       "path": "src/three/body-model.js",
@@ -817,18 +817,18 @@
     },
     {
       "path": "src/voyage.js",
-      "bytes": 8641,
-      "sha256": "47d83b5f12be28c25c79ace85222e7e5d5374dd44d37628acfae539119676f90"
+      "bytes": 8966,
+      "sha256": "d8374e4e21b27d45c89f8aabcdfc6980276706ff71fddcfbdeaddb787f51c0d9"
     },
     {
       "path": "style.css",
-      "bytes": 288021,
-      "sha256": "6c1318487d83ed7961c82abc3165463c97698266c9e19d0b93231ccc69ac165b"
+      "bytes": 289485,
+      "sha256": "9b0e8be9fc264eb6584259cf9cf2be96bdecf97eca3ef1552e65794e416c077a"
     },
     {
       "path": "sw.js",
       "bytes": 30707,
-      "sha256": "35b487ff950eea96f21bf08e3e8437150ead065831c65aaa7659a5fcd49be9b3"
+      "sha256": "40e68202a08edb1072c9278104ce13826a7e579377b01ca8b8256a5bd43ac804"
     }
   ]
 }
