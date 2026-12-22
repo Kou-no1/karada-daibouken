@@ -55,7 +55,7 @@ const {launch,fixture}=require('./atlas-harness.cjs'),assert=require('node:asser
      shot({id,isolate,layer:id==='all'?'heart':'all',yaw:['kidney','adrenal'].includes(id)?Math.PI:0});
      const renal=['left','right'].flatMap(side=>['artery','vein'].map(k=>opacity(mesh(side+'-renal-'+k))));
      connections.views.push({id,isolate,arch:opacity(arch||down),down:opacity(down),vein:opacity(vein),
-      branches:Math.min(...roots.map(opacity)),renal:Math.min(...renal)});
+      branches:Math.min(...roots.map(opacity)),renal:Math.min(...renal),renalMax:Math.max(...renal)});
     }
    }
    shot();
@@ -108,7 +108,8 @@ const {launch,fixture}=require('./atlas-harness.cjs'),assert=require('node:asser
    if(v.id==='heart'){
     if(v.arch!==1||v.branches!==1)failed.push(label);
    }else if(v.id==='kidney'||v.id==='adrenal'){
-    if(Math.min(v.down,v.vein)<.55||v.renal<=0)failed.push(label);
+    const hidden=v.id==='adrenal'&&v.isolate;
+    if(Math.min(v.down,v.vein)<.55||(hidden?v.renalMax!==0:v.renal<=0))failed.push(label);
    }else if(v.arch!==v.down||(!v.isolate&&v.arch<=0))failed.push(label);
   }
   assert.deepEqual(failed,[],'VESSEL_CONNECTIONS '+failed.join(', '));

@@ -685,7 +685,6 @@ export function mountAtlas(canvas,fail){
       let alpha=opacity;
       if(renal&&(o===body.trunk||o===body.lowerCava))alpha=.86;
       if(renal&&o.userData.iliac)alpha=.45;
-      if(renal&&k==='kidney'&&o.name.includes('-renal-'))alpha=1;
       if(!inside&&id==='vessels'&&o===body.arch)alpha=1;
       if(!inside&&id==='bones'&&!st.isolate&&o===body.trunk)alpha=.68;
       if(whole&&!inside&&st.layer==='all'&&o===body.arch)alpha=.85;
