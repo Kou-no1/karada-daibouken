@@ -135,7 +135,7 @@ function makeBody(){
   arms.push(arm);pipe(arm,2.1,nerve);
   const rootPoint=[s*6,325,-35];
   pipe([rootPoint,...side([[40,380,-22],[42,568,-10],[43,746,4]])],2.1,nerve);
-  for(let j=0;j<4;j++)fineNerves.push([[s*(.4+j*.7),289,-35.5],[s*(1+j*1.8),306,-36+j*.4],rootPoint]);
+  for(let j=0;j<4;j++)fineNerves.push([[s*(.14+j*.26),289,cordZ(289)],[s*(1+j*1.8),306,-36+j*.4],rootPoint]);
   for(let i=0;i<8;i++){
     const y=153+i*21;
     fineNerves.push(side([[y<=290?0:4,y,cordZ(y)],[25,y+8,-26],[55,y+17,-7]]));
@@ -158,7 +158,17 @@ function makeBody(){
   egg([s*9,63,-18],[11,9,13],0xe98684);
  }
  part('nerves');
- pipe(cord,3.7,nerve,90).name='spinal-cord';
+ const spinal=pipe(cord,3.7,nerve,90);spinal.name='spinal-cord';
+ // Narrow the final ten units into the fan of lumbar nerve roots.
+ const cordPos=spinal.geometry.attributes.position;
+ for(let i=0;i<cordPos.count;i++){
+   const y=-cordPos.getY(i),z=cordZ(y);
+   if(y<280)continue;
+   const taper=1-.71*T.MathUtils.smoothstep(y,280,290);
+   cordPos.setX(i,cordPos.getX(i)*taper);
+   cordPos.setZ(i,z+(cordPos.getZ(i)-z)*taper);
+ }
+ spinal.geometry.computeVertexNormals();
  // One draw for thin nerve roots, including the cauda equina.
  const roots=new T.BufferGeometry(),vertices=[];
  for(const path of fineNerves){
@@ -249,7 +259,12 @@ function makeBody(){
  }
  coronary([[-.87,.13],[-.63,.44],[-.32,.55],[0,.57],[.42,.54],[.77,.4]],.85,0xf39769);
 
- for(let j=0;j<3;j++)pipe([[9+j*5,164,14-j*4],[8+j*7,152,13-j*4],[5+j*10,145,12-j*4]],1.9,0xd64545);
+ // Anchor each branch on the ascending side of the same arch centerline.
+ const axis=spline(aorta);
+ for(const [j,u] of [.125,.153,.188].entries()){
+   const p=axis.getPointAt(u);
+   pipe([[p.x,-p.y,p.z],[8+j*7,152,13-j*4],[5+j*10,145,12-j*4]],1.9,0xd64545);
+ }
  pipe([[-8,199,29],[2,186,34],[1,175,29],[-16,173,20]],4.15,0x5586c3);
  part('liver');
  loft([[-25,222,0,0,8],[-22,226,24,14,8],[-16,235,44,26,7],[-20,246,42,29,8],[-27,254,35,24,7],[-35,261,26,17,8],[-45,269,14,11,7],[-48,273,0,0,7]],0xa54237);
@@ -332,31 +347,51 @@ function makeBody(){
  // Offset successive cross sections to model the fundus and pyloric curve.
  const sac=loft([[32,223,0,0,9],[32,225,8,7,9],[30,230,14,11,11],[27,237,19,14,12],[30,246,18,15,13],[31,253,17,14,14],[25,260,20,13,15],[18,266,24,11,15],[17,272,18,8,15],[21,276,8,5,14],[22,277,0,0,14]],0xf18471);
  sac.geometry.translate(-24,250,-13);sac.position.set(24,-250,13);
- part('vessels');
- // Build the arch and descending segment as a single, tapering spline.
- const trunk=pipe(aorta,5.2,red,144);trunk.name='aorta';
- const geom=trunk.geometry,axis=geom.parameters.path,positions=geom.attributes.position;
- for(let i=0;i<=144;i++){
-   const c=axis.getPointAt(i/144),ratio=1-.5*T.MathUtils.smoothstep(i/144,.26,.52);
-   for(let k=i*11;k<(i+1)*11;k++){
-    const point=new T.Vector3().fromBufferAttribute(positions,k).sub(c).multiplyScalar(ratio).add(c);
+ // Form one tapered tube. Snap the closest ring to the arch landmark
+ // before computing normals, then copy the common ring to both meshes.
+ const segments=144,sides=10,stride=sides+1;
+ const geom=new T.TubeGeometry(axis,segments,5.2,sides,false);
+ const positions=geom.attributes.position,centers=axis.getSpacedPoints(segments);
+ const landmark=axis.points[4];
+ const cut=centers.reduce((best,c,i)=>c.distanceToSquared(landmark)<centers[best].distanceToSquared(landmark)?i:best,0);
+ for(let i=0;i<=segments;i++){
+   const c=centers[i],ratio=1-.5*T.MathUtils.smoothstep(i/segments,.26,.52);
+   for(let k=i*stride;k<(i+1)*stride;k++){
+    const point=new T.Vector3().fromBufferAttribute(positions,k).sub(c).multiplyScalar(ratio).add(i===cut?landmark:c);
     positions.setXYZ(k,point.x,point.y,point.z);
    }
  }
  geom.computeVertexNormals();
- pipe(cava,3.1,blue,60).name='inferior-cava';
+ function aorticSection(first,end){
+   const g=new T.BufferGeometry(),offset=first*stride;
+   for(const [key,attr] of Object.entries(geom.attributes)){
+    const size=attr.itemSize;
+    g.setAttribute(key,new T.BufferAttribute(attr.array.slice(offset*size,(end+1)*stride*size),size));
+   }
+   const indices=geom.index.array.subarray(first*sides*6,end*sides*6);
+   g.setIndex(new T.BufferAttribute(indices.map(i=>i-offset),1));
+   // Retain the original continuous path for the renal anchors and inspection.
+   g.parameters={...geom.parameters,tubularSegments:end-first};
+   return mesh(g,red);
+ }
+ part('heart');
+ const arch=aorticSection(0,cut);arch.name='aortic-arch';
+ part('vessels');
+ const trunk=aorticSection(cut,segments);trunk.name='aorta';
+ geom.dispose();
+ const lowerCava=pipe(cava,3.1,blue,60);lowerCava.name='inferior-cava';
  for(const side of [-1,1]){
   for(const j of [-1,1]){
    const col=j===1?red:blue;
    const leg=[(j===1?aorta:cava).at(-1),[side*39+j*4,390,-8],[side*41+j*4,550,5],[side*45+j*4,740,5]];
-   pipe(leg,2.6,col);
+   pipe(leg,2.6,col).userData.iliac=true;
    pipe([[j*8,154,7],[side*15+j*3,101,7],[side*19+j*3,38,5]],1.9,col);
    if(side<0)pipe([[j*7,159,7],[-84+j*4,155,8],[-104+j*4,220,6]],2.3,col);
    pipe([[side*108+j*4,216,6],[side*116+j*4,270,3],[side*140+j*3,401,18]],1.9,col);
    pipe([[0,181,16],[side*30,179+j*8,10],[side*50,190+j*8,11]],2.5,col);
   }
  }
- return {root,groups,pickable,glass,tubes,urine,bile,juice,inlet,arms,cord};
+ return {root,groups,pickable,glass,tubes,urine,bile,juice,inlet,arms,cord,arch,trunk,lowerCava};
 }
 // Magnified lumen, drawn at its own scale. The inset and the tunnel use one cursor.
 function lumen(){
@@ -398,18 +433,39 @@ function lumen(){
  // Alveoli and striated muscle fibers are outside the capillary wall.
  const surroundings=new T.Group();scene.add(surroundings);
  const alveoli=new T.InstancedMesh(new T.SphereGeometry(1,14,10),new T.MeshStandardMaterial({color:0xffbdab,roughness:.6}),216);
- const fibers=new T.InstancedMesh(new T.CylinderGeometry(.25,.25,2.1,10),new T.MeshStandardMaterial({color:0xde5643,roughness:.58}),216);
+ // Rounded, overlapping bundles follow the bend of the capillary. Put the
+ // striations across the long axis and stagger the ends of adjacent bundles.
+ const fibers=new T.Group();
+ const bands=new T.DataTexture(new Uint8Array([
+  139,65,66,255, 210,129,120,255, 255,218,196,255, 245,180,158,255,
+  208,122,114,255, 190,100,95,255, 209,122,104,255, 193,104,97,255
+ ]),1,8);
+ bands.colorSpace=T.SRGBColorSpace;bands.wrapT=T.RepeatWrapping;bands.repeat.y=34;
+ bands.magFilter=T.LinearFilter;bands.minFilter=T.LinearMipmapLinearFilter;
+ bands.generateMipmaps=true;bands.needsUpdate=true;
+ const muscle=new T.MeshStandardMaterial({color:0xffb09c,map:bands,roughness:.55});
+ for(let k=0;k<5;k++){
+   const strand=new T.CapsuleGeometry(.32,12,5,16,40);
+   const p=strand.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const depth=k*10+4+p.getY(i),[x,y]=center(depth);
+    p.setXYZ(i,x+p.getX(i),y+p.getZ(i),-depth);
+   }
+   strand.computeVertexNormals();
+   const bundle=new T.InstancedMesh(strand,muscle,14);
+   for(let row=0;row<14;row++){
+    const a=tau*row/14+.075*(k%2),r=1.53+.055*Math.cos(row*3+k);
+    bundle.setMatrixAt(row,new T.Matrix4().makeTranslation(r*Math.cos(a),r*Math.sin(a),0));
+    bundle.setColorAt(row,new T.Color(row%2?0xffedde:0xf0b5af));
+   }
+   fibers.add(bundle);
+ }
  const matrix=new T.Object3D();
  for(let i=0;i<216;i++){
    const z=i*.236,angle=i*2.4,[x,y]=center(z);
    const r=.47+.18*Math.sin(i*3.73);
    matrix.position.set(x+1.81*Math.cos(angle),y+1.81*Math.sin(angle),-z);
    matrix.rotation.set(0,0,0);matrix.scale.set(r,r,r);matrix.updateMatrix();alveoli.setMatrixAt(i,matrix.matrix);
-   const row=i%12,band=Math.floor(i/12),a=row*tau/12;
-   const depth=band*1.99+.8,[xx,yy]=center(depth);
-   matrix.position.set(xx+1.59*Math.cos(a),yy+1.59*Math.sin(a),-depth);
-   matrix.rotation.set(pi/2,0,0);matrix.scale.setScalar(1);matrix.updateMatrix();fibers.setMatrixAt(i,matrix.matrix);
-   fibers.setColorAt(i,new T.Color(row%2?0xffdfc9:0xe7928f));
  }
  surroundings.add(alveoli,fibers);
  const dark=new T.Color(0x902033),bright=new T.Color(0xfa3541);
@@ -465,7 +521,7 @@ function lumen(){
   const f=Math.min(size,z*q/(1+q))*smooth(z,.25,1.75)*smooth(d,.45,1.45)*(1-smooth(d,12.5,13.45));
   o.scale.setScalar(f);o.visible=f>.001;
  }
- return {scene,cam,clean(){cellGeo.dispose();crumbs.dispose();alveoli.dispose();fibers.dispose()},draw(blood,stage,t,aspect,turn,local){
+ return {scene,cam,clean(){cellGeo.dispose();crumbs.dispose();alveoli.dispose();fibers.children.forEach(o=>o.dispose())},draw(blood,stage,t,aspect,turn,local){
   fill(blood,stage);
   const z=t*27+1.6,[x,y]=center(z),[xx,yy]=center(z+3.4);
   cam.position.set(x,y,-z);cam.lookAt(xx+turn,yy,-z-3.4);cam.aspect=aspect;cam.updateProjectionMatrix();cam.updateMatrixWorld();
@@ -600,6 +656,7 @@ export function mountAtlas(canvas,fail){
   const key=[id,inside,blood,st.layer,st.isolate].join();
   if(key!==lastMode){
    lastMode=key;
+   const renal=!inside&&(id==='kidney'||id==='adrenal');
    for(const [k,g] of Object.entries(groups)){
     if(k==='skin')continue;
     const chosen=family.includes(k);
@@ -622,15 +679,25 @@ export function mountAtlas(canvas,fail){
        thyroid:['vessels'],eye:['nerves'],ear:['nerves'],nose:['nerves'],tongue:['nerves']};
       if(routes[id]?.includes(k))opacity=Math.max(opacity,.22);
     }
-    g.visible=opacity>0;
+    // Preserve the connections needed to interpret the selected organ.
+    g.visible=false;
     g.children.forEach(o=>{
-      const transparent=opacity<1;
+      let alpha=opacity;
+      if(renal&&(o===body.trunk||o===body.lowerCava))alpha=.86;
+      if(renal&&o.userData.iliac)alpha=.45;
+      if(renal&&k==='kidney'&&o.name.includes('-renal-'))alpha=1;
+      if(!inside&&id==='vessels'&&o===body.arch)alpha=1;
+      if(!inside&&id==='bones'&&!st.isolate&&o===body.trunk)alpha=.68;
+      if(whole&&!inside&&st.layer==='all'&&o===body.arch)alpha=.85;
+      o.visible=alpha>0;
+      if(o.visible)g.visible=true;
+      const transparent=alpha<1;
       if(o.material.transparent!==transparent){
        o.material.transparent=transparent;
        o.material.needsUpdate=true;
       }
-      o.material.opacity=opacity;o.material.depthWrite=!transparent;
-      o.renderOrder=opacity<.2?1:2;
+      o.material.opacity=alpha;o.material.depthWrite=!transparent;
+      o.renderOrder=alpha<.2?1:2;
     });
    }
   }

@@ -20,10 +20,31 @@ async function capture(browser,tag,url){
  }
  await close();
 }
+async function focusViews(browser){
+ const {p,close}=await fixture(browser,base,{width:520,height:600});
+ const dir=out+'/focus';
+ fs.mkdirSync(dir,{recursive:true});
+ for(const id of ['heart','kidney','adrenal','bones','vessels','muscle','nerves']){
+  for(const isolate of [false,true]){
+   if(isolate&&['bones','vessels','muscle','nerves'].includes(id))continue;
+   const img=await p.evaluate(({id,isolate})=>{
+    const state={id,isolate,yaw:['kidney','adrenal','nerves'].includes(id)?Math.PI:0};
+    if(id==='muscle'){
+     const [,a,b]=api.sections[1][6];
+     Object.assign(state,{id:'all',inside:true,blood:true,t:(a+b)/2});
+    }
+    return shot(state).canvas.toDataURL('image/png');
+   },{id,isolate});
+   fs.writeFileSync(dir+'/'+id+(isolate?'-isolated':'')+'.png',Buffer.from(img.split(',')[1],'base64'));
+  }
+ }
+ await close();
+}
 async function run(){
  const browser=await launch();try{
  if(!process.env.ONLY||process.env.ONLY==='before')await capture(browser,'before',process.env.BASELINE_URL||'http://127.0.0.1:8021/');
  if(!process.env.ONLY||process.env.ONLY==='after')await capture(browser,'after',base);
+ if(!process.env.ONLY||process.env.ONLY==='focus')await focusViews(browser);
  if(!process.env.ONLY||process.env.ONLY==='sheets')await compare(browser);
  }finally{await browser.close()}
 }

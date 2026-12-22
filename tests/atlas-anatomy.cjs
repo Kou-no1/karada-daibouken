@@ -28,9 +28,40 @@ const {launch,fixture}=require('./atlas-harness.cjs'),assert=require('node:asser
    // Both parts must share the same tube and reach the original landmarks.
    const a=aorta.path,at=i=>a.getPoint(i/(a.points.length-1));
    const gap=at(6).distanceTo(new T.Vector3(7,-179,-10));
+   // Inspect the rendered rings and inherited visibility, not just path metadata.
+   const arch=mesh('aortic-arch'),down=mesh('aorta'),vein=mesh('inferior-cava');
+   const opacity=o=>o&&o.visible&&o.parent.visible?o.material.opacity:0;
+   const ring=(o,key,i)=>{
+    const attr=o.geometry.attributes[key];
+    return new T.Vector3().fromBufferAttribute(attr,i<0?attr.count+i:i);
+   };
+   const join=key=>Math.max(...Array.from({length:11},(_,i)=>
+    ring(arch,key,i-11).distanceTo(ring(down,key,i))));
+   const roots=groups.heart.children.filter(o=>o.geometry.parameters?.radius===1.9);
+   const original=arch||down;
+   const sections=original.geometry.attributes.position.count/11;
+   const centers=Array.from({length:sections},(_,i)=>
+    ring(original,'position',i*11).lerp(ring(original,'position',i*11+5),.5));
+   const connections={
+    seam:arch?join('position'):null,normals:arch?join('normal'):null,
+    endpoint:centers.at(-1)?.distanceTo(new T.Vector3(26,-181,-4)),
+    staticArch:arch?.parent===groups.heart&&!arch.userData.chamber&&down.parent===groups.vessels,
+    roots:roots.map(o=>Math.min(...centers.map(c=>c.distanceTo(o.geometry.parameters.path.getPoint(0))))),
+    views:[]
+   };
+   for(const id of ['heart','kidney','adrenal','vessels','bones','all']){
+    for(const isolate of [false,true]){
+     if(id==='all'&&isolate)continue;
+     shot({id,isolate,layer:id==='all'?'heart':'all',yaw:['kidney','adrenal'].includes(id)?Math.PI:0});
+     const renal=['left','right'].flatMap(side=>['artery','vein'].map(k=>opacity(mesh(side+'-renal-'+k))));
+     connections.views.push({id,isolate,arch:opacity(arch||down),down:opacity(down),vein:opacity(vein),
+      branches:Math.min(...roots.map(opacity)),renal:Math.min(...renal)});
+    }
+   }
+   shot();
    const center=id=>new T.Box3().setFromObject(groups[id]).getCenter(new T.Vector3()).x;
    const kidneys=groups.kidney.children.filter(o=>o.geometry.type==='SphereGeometry');
-   const report={clearance,skin,end:-points.at(-1).y,roots:!!mesh('nerve-roots'),gap,radius:aorta.radius,
+   const report={connections,clearance,skin,end:-points.at(-1).y,roots:!!mesh('nerve-roots'),gap,radius:aorta.radius,
     arch:at(4).toArray(),cava:cava.getPoint(0).distanceTo(mesh('right-atrium').position),
     artery:tube('right-renal-artery').path.getPoint(0).distanceTo(at(8)),
     vein:tube('left-renal-vein').path.getPoint(0).distanceTo(cava.points[3]),
@@ -68,6 +99,19 @@ const {launch,fixture}=require('./atlas-harness.cjs'),assert=require('node:asser
   assert(early[0]<rest[0]&&early[1]===rest[1]&&late[0]===rest[0]&&late[1]<rest[1]);
   assert(Math.abs(next[0]-early[0])<1e-6);
   assert(m.maxArea>0&&m.maxArea<=.15);
+  const c=m.connections,failed=[];
+  console.table(c.views);
+  if(!c.staticArch||c.seam!==0||c.normals!==0||!(c.endpoint<.0001))failed.push('arch seam or grouping');
+  if(c.roots.length!==3||c.roots.some(d=>d>m.radius))failed.push('branch roots');
+  for(const v of c.views){
+   const label=v.id+(v.isolate?' isolated':' normal');
+   if(v.id==='heart'){
+    if(v.arch!==1||v.branches!==1)failed.push(label);
+   }else if(v.id==='kidney'||v.id==='adrenal'){
+    if(Math.min(v.down,v.vein)<.55||v.renal<=0)failed.push(label);
+   }else if(v.arch!==v.down||(!v.isolate&&v.arch<=0))failed.push(label);
+  }
+  assert.deepEqual(failed,[],'VESSEL_CONNECTIONS '+failed.join(', '));
   await close();
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -185,6 +185,16 @@ jobs:
             fi
             grep 'LAYER_OPACITY bones,heart,nerves,stomach,lungs,kidney' qa-artifacts/mutation.log
           fi
+      - name: Attach heart and kidney views for review
+        if: matrix.suite == 'comparison'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: karada-heart-kidney-${{ github.sha }}
+          path: |
+            qa-artifacts/atlas/focus/heart*.png
+            qa-artifacts/atlas/focus/kidney*.png
+          if-no-files-found: error
+          retention-days: 30
       - name: Retain atlas evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
