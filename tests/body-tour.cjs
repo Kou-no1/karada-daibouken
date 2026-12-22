@@ -23,6 +23,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  for(const [k,label] of organs){
   await test(k);
   assert.equal(await p.locator('.at-lead h2').textContent(),label);
+  if(k==='organ-gullet')assert.equal(await p.locator('.at-lead h2 rt').innerText(),'しょくどう');
+  if(k==='organ-pituitary')assert((await p.locator('.at-lead p rt').allTextContents()).includes('けつえきちゅう'));
   if(k!=='organ-bones')await test('play');
  }
  for(const k of ['gut','blood']){

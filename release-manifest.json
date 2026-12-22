@@ -662,8 +662,8 @@
     },
     {
       "path": "src/atlas-tour.js",
-      "bytes": 21805,
-      "sha256": "97aa9716a49fc2b6e2397e4bf3965950e195cb82f5a8e3825f562bbc37d6637e"
+      "bytes": 21999,
+      "sha256": "1bfb405190d89a3093d91912d8ac9b45a60828228da49b412e3223710175e0a5"
     },
     {
       "path": "src/content.js",
@@ -828,7 +828,7 @@
     {
       "path": "sw.js",
       "bytes": 30707,
-      "sha256": "40e68202a08edb1072c9278104ce13826a7e579377b01ca8b8256a5bd43ac804"
+      "sha256": "abfc4abea4ac2d74837e57bd5a9d3e8640058f823e2b2885fa463b69cf974804"
     }
   ]
 }
