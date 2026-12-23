@@ -24,6 +24,14 @@ function wallMap(){
   const i=4*(y*size+x);pixels.data[i]=tone+9;pixels.data[i+1]=tone-3;pixels.data[i+2]=tone;pixels.data[i+3]=255;
  }
  ctx.putImageData(pixels,0,0);ctx.lineCap='round';
+ drawBranches(ctx,size,rand,26);
+ const tex=new T.CanvasTexture(sheet);
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;
+ return tex;
+}
+
+
+function drawBranches(ctx,size,rand,count){
  function branch(x,y,a,len,width,depth){
   if(depth<1)return;
   let angle=a;
@@ -41,17 +49,42 @@ function wallMap(){
   }
   branch(x,y,angle,len*.68,width*.76,depth-1);
  }
- for(let i=0;i<26;i++)branch(rand()*size,rand()*size,rand()*tau,size*.12,1.5+rand()*2,5);
- const tex=new T.CanvasTexture(sheet);
- tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;
- return tex;
+ for(let i=0;i<count;i++)branch(rand()*size,rand()*size,rand()*tau,size*.12,1.5+rand()*2,5);
 }
 
+// Recreate the rc.15 vascular drawing once, after its 1024² noise samples.
+// Bake the mask into each surface rather than adding geometry or another sampler.
+function vesselMask(){
+ const size=1024,canvas=document.createElement('canvas');
+ canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');
+ let seed=14213;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let i=0;i<size*size;i++)rand();
+ ctx.lineCap='round';
+ drawBranches(ctx,size,rand,14);
+ const pixels=ctx.getImageData(0,0,size,size).data;
+ return (bytes,n)=>{
+  const step=size/n;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   let sum=0;
+   for(let j=0;j<step;j++)for(let i=0;i<step;i++)
+    sum+=pixels[4*((size-1-y*step-j)*size+x*step+i)+3];
+   const alpha=Math.min(.94,1.32*sum/(255*step*step));
+   const k=4*(y*n+x);
+   bytes[k]*=1-.72*alpha;
+   bytes[k+1]*=1-.98*alpha;
+   bytes[k+2]*=1-.95*alpha;
+  }
+ };
+}
 
-function surfaceMap(kind){
+function surfaceMap(kind,overlay){
   const {sin,cos,floor,exp}=Math;
-  const n=['muscle','heart','lungs'].includes(kind)?512:
-    ['bones','brain','liver','stomach','kidney','small','large'].includes(kind)?256:128;
+  // The short terminal bowel segment needs no large vascular mask.
+  const n=kind==='large'&&!overlay?128:
+    ['muscle','heart','lungs','liver','kidney','stomach'].includes(kind)?512:
+    ['bones','brain','small','large','diaphragm'].includes(kind)?256:128;
   // Periodic value noise. The angular coordinate wraps around each mesh.
   let seed=1729;
   const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -77,7 +110,7 @@ function surfaceMap(kind){
   // Scalar, linear modulation preserves the base hue. Use the same red
   // channel for relief only where the directional fibres need it.
   const bytes=new Uint8ClampedArray(n*n*4);
-  const base=['heart','muscle','bones','lungs'].includes(kind)?218:232;
+  const base=['heart','muscle','diaphragm','bones','lungs'].includes(kind)?218:232;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
    const u=i/n,v=j/n,grain=rnd()-.5;
    const broad=noise(u,v,12,8),fine=noise(u,v,Math.min(172,n/2),Math.min(126,n/2));
@@ -92,6 +125,7 @@ function surfaceMap(kind){
      f=.13*broad+.11*noise(u,v,42,13)+.14*fine+.105*grain-4*pit*pit;
      break;
     }
+    case 'diaphragm':
     case 'muscle':
     case 'heart': {
      const heart=kind==='heart';
@@ -102,9 +136,9 @@ function surfaceMap(kind){
      break;
     }
     // Outside surfaces only. Leave the internal voyage wall independent.
-    case 'liver': f=.18*broad+.11*mottled+.16*fine+.12*grain;break;
-    case 'kidney': f=.14*broad+.09*noise(u+.02*broad,v,66,18)+.08*grain;break;
-    case 'brain': f=.15*broad+.12*mottled+.065*grain;break;
+    case 'liver': f=.35*broad+.39*mottled+.16*fine+.08*grain;break;
+    case 'kidney': f=.28*broad+.44*noise(u+.045*broad,v,27,10)+.09*mottled+.06*grain;break;
+    case 'brain': f=.38*broad+.62*noise(u+.04*broad,v,28,18)+.12*fine+.04*grain;break;
     case 'pancreas': f=.25*noise(u,v,16,12)+.18*mottled+.12*grain;break;
     case 'stomach': f=.13*broad+.1*noise(u+.05*sin(tau*v),v,52,11)+.08*grain;break;
     case 'large': f=.08*cos(tau*(3*u+.11*broad))+.12*noise(u,v,50,7)+.075*grain;break;
@@ -126,7 +160,9 @@ function surfaceMap(kind){
    bytes[k]=bytes[k+1]=bytes[k+2]=base+f*270;
    bytes[k+3]=255;
   }
+  if(overlay)overlay(bytes,n);
   const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,n);
+  if(overlay||kind==='brain')map.anisotropy=2;
   map.name=kind;map.wrapS=map.wrapT=T.RepeatWrapping;
   map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;
   map.magFilter=T.LinearFilter;map.needsUpdate=true;
@@ -135,8 +171,9 @@ function surfaceMap(kind){
 
 function makeBody(){
  const maps={};
+ let overlay;
  const profiles={
-  nerves:'nerves',muscle:'muscle',diaphragm:'muscle',heart:'heart',lungs:'lungs',bones:'bones',
+  nerves:'nerves',muscle:'muscle',diaphragm:'diaphragm',heart:'heart',lungs:'lungs',bones:'bones',
   liver:'liver',kidney:'kidney',brain:'brain',pancreas:'pancreas',stomach:'stomach',
   small:'small',large:'large',bladder:'bladder',vessels:'vessels',tongue:'tongue',
   thyroid:'gland',adrenal:'gland',pituitary:'gland',gullet:'gullet',
@@ -168,12 +205,17 @@ function makeBody(){
     // Tube U follows the path. Match the sphere convention (U wraps around).
     // Use a whole number of repeats along long tubes, preserving the seam.
     const uv=g.attributes.uv,{path,radius}=g.parameters;
-    const repeats=Math.max(1,Math.round(path.getLength()/(tau*radius)));
+    // Allow a branching tree to span several folds of bowel.
+    const spacing=kind==='small'||kind==='large'?4:1;
+    const repeats=Math.max(1,Math.round(path.getLength()/(spacing*tau*radius)));
     for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i)*repeats);
    }
    const mat=m.material;
-   mat.map=maps[kind]??=surfaceMap(kind);
-   if(kind==='heart'||kind==='muscle'){
+   const vascular=g.attributes.position.count>700&&
+    ['lungs','liver','kidney','stomach','small','large','pancreas','bladder','diaphragm'].includes(id);
+   const key=vascular?kind+'-vascular':kind;
+   mat.map=maps[key]??=surfaceMap(kind,vascular?(overlay??=vesselMask()):null);
+   if(kind==='heart'||kind==='muscle'||kind==='diaphragm'){
     mat.bumpMap=mat.map;mat.bumpScale=kind==='heart' ? .58 : .82;
    }
    if(g.attributes.position.count>700&&['heart','lungs','brain','liver','stomach','kidney','small','large','diaphragm'].includes(id))mat.roughness=.36;

@@ -687,8 +687,8 @@
     },
     {
       "path": "src/three/atlas-lab.js",
-      "bytes": 47164,
-      "sha256": "5ac57888899336c03c4885288ee1ede03f75a84d01494f6e31f1b13994ccc16d"
+      "bytes": 48847,
+      "sha256": "e016cd2d2b16cffa43320cd6f6d6025c0772602279a71c56ab56a31f6939ac34"
     },
     {
       "path": "src/three/body-model.js",
@@ -828,7 +828,7 @@
     {
       "path": "sw.js",
       "bytes": 30707,
-      "sha256": "6306c1d2c526bafae33ebf33b8a367de7fe1f4dcb8e769c3384317b7c5805203"
+      "sha256": "624c1a1664badf8e301b54a06ef19e461c5649790db5179a7ad42900b2ca6c73"
     }
   ]
 }
