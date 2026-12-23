@@ -12,8 +12,12 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  const screenshot=async key=>{if(process.env.SHOTS)await p.screenshot({path:'/tmp/'+key+'.png'})};
  await btn(0).waitFor();
  await screenshot('start');
- const rect=await p.locator('.vt-beacon').boundingBox();
  await btn(0).hover();
+ // The SVG is replaced during painting. Read the live beacon in the same frame.
+ const rect=await (await p.waitForFunction(()=>{
+   const r=document.querySelector('.vt-beacon')?.getBoundingClientRect();
+   return r&&r.width>0&&r.height>0&&r.toJSON();
+ })).jsonValue();
  await p.mouse.down();
  await p.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2,{steps:15});
  await p.mouse.up();
@@ -33,6 +37,10 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
        assert.equal(await title(),t);
        await screenshot('step'+k);
      }
+     const target=await p.locator('.vt-atlas').getAttribute('href');
+     assert.match(target,/^#\/atlas-tour\/[a-z]+$/);
+     assert(!target.endsWith('/null')&&!target.endsWith('/undefined'));
+     if(k===3)assert.match(await p.locator('.vt-cell').textContent(),j>=3&&j<9?/O₂ ●●●●/:/O₂ ●●●○/);
      if(k===3)assert.equal(await p.locator('.vt-cell b:not(.vt-drop)').count(),+(j>=3&&j<9));
    }
    if(k===3)assert.equal(await title(),first);

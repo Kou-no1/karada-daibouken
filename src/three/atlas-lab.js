@@ -51,7 +51,15 @@ function makeBody(){
  const maps={};
  const detail=new Set(['heart','lungs','small','large','stomach','liver','kidney','pancreas','brain','muscle','bladder','diaphragm']);
 
- const root=new T.Group(), groups={}, flows=[], clips=[], pickable=[];
+ const root=new T.Group(), groups={}, pickable=[];
+ // The cord follows the posterior contour of the neck and trunk. All branches
+ // and signal paths share the same anchors (coordinates in model units).
+ const spineZ=y=>-8.8-13*clamp((y-105)/45,0,1);
+ const cordZ=y=>spineZ(y)-13.7;
+ const cord=[[0,54,-9],[0,76,-20],...[90,105,125,150,210,260,290].map(y=>[0,y,cordZ(y)])];
+ const arms=[],fineNerves=[];
+ const aorta=[[8,189,26],[6,172,19],[13,160,9],[25,163,0],[26,181,-4],[18,182,-8],[7,179,-10],[6.5,201,-11],[7,259,-12],[7,316,-12]];
+ const cava=[[-8,193,18],[-10,207,5],[-7,225,-10],[-7,259,-12],[-7,316,-12]];
  let id;
  function part(key){id=key;if(!groups[id]){groups[id]=new T.Group();root.add(groups[id]);}}
  const glass=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{density:{value:.45}},
@@ -116,18 +124,28 @@ function makeBody(){
   }
   egg([s*40,354,-18],[28,37,13],bone,s*.42);
   pipe(side([[0,148,28],[48,139,21],[87,148,0]]),4,bone);
-  for(let i=0;i<10;i++)pipe(side([[4,144+i*10,-35],[45,146+i*10,-25],[62+7*Math.sin(i*.35),158+i*10,0],[44,168+i*10,31],[9+i*1.5,167+i*9,42]]),1.75,bone);
+  for(let i=0;i<10;i++)pipe(side([[4,145+i*10,spineZ(145+i*10)],[45,146+i*10,-25],[62+7*Math.sin(i*.35),158+i*10,0],[44,168+i*10,31],[9+i*1.5,167+i*9,42]]),1.75,bone);
   part('muscle');
   egg([s*101,215,13],[12,49,12],0xc84643,s*.21);
   egg([s*100,218,-15],[12,48,11],0x9f3545,s*.2);
   for(let j=-1;j<=1;j++)egg([s*(42+j*14),461,22],[11,72-j*4,12],0xc64b49,s*.055*j);
   egg([s*45,620,-20],[15,54,15],0xb14745);
   part('nerves');
-  for(const path of [[[0,125,-27],[78,152,3],[108,241,6],[124,302,0],[140,407,16]],[[0,310,-24],[40,380,-22],[42,568,-10],[43,746,4]]])pipe(side(path),2.1,nerve);
-  for(let i=0;i<8;i++)pipe(side([[0,153+i*21,-33],[25,161+i*21,-26],[55,170+i*21,-7]]),.86,nerve);
+  const arm=side([[0,125,cordZ(125)],[19,133,-20],[78,152,3],[108,241,6],[124,302,0],[140,407,16]]);
+  arms.push(arm);pipe(arm,2.1,nerve);
+  const rootPoint=[s*6,325,-35];
+  pipe([rootPoint,...side([[40,380,-22],[42,568,-10],[43,746,4]])],2.1,nerve);
+  for(let j=0;j<4;j++)fineNerves.push([[s*(.14+j*.26),289,cordZ(289)],[s*(1+j*1.8),306,-36+j*.4],rootPoint]);
+  for(let i=0;i<8;i++){
+    const y=153+i*21;
+    fineNerves.push(side([[y<=290?0:4,y,cordZ(y)],[25,y+8,-26],[55,y+17,-7]]));
+  }
  }
  part('bones');
- for(let i=0;i<26;i++)egg([0,95+i*10,-(i<5?16+i*4:34)],[8+i*.12,4.6,7],bone);
+ for(let i=0;i<26;i++){
+   const y=95+i*10;
+   egg([0,y,spineZ(y)],[8+i*.12,4.6,7],bone).name='vertebra-'+i;
+ }
  egg([0,44,0],[34,38,40],bone);
  part('brain');
  for(const s of [-1,1]){
@@ -139,7 +157,27 @@ function makeBody(){
    return [s*Math.max(-.75,x*s*f),y*f,z*f]});
   egg([s*9,63,-18],[11,9,13],0xe98684);
  }
- part('nerves');pipe([[0,54,-9],[0,89,-16],[0,148,-26],[0,310,-24]],3.7,nerve);
+ part('nerves');
+ const spinal=pipe(cord,3.7,nerve,90);spinal.name='spinal-cord';
+ // Narrow the final ten units into the fan of lumbar nerve roots.
+ const cordPos=spinal.geometry.attributes.position;
+ for(let i=0;i<cordPos.count;i++){
+   const y=-cordPos.getY(i),z=cordZ(y);
+   if(y<280)continue;
+   const taper=1-.71*T.MathUtils.smoothstep(y,280,290);
+   cordPos.setX(i,cordPos.getX(i)*taper);
+   cordPos.setZ(i,z+(cordPos.getZ(i)-z)*taper);
+ }
+ spinal.geometry.computeVertexNormals();
+ // One draw for thin nerve roots, including the cauda equina.
+ const roots=new T.BufferGeometry(),vertices=[];
+ for(const path of fineNerves){
+   const g=new T.TubeGeometry(spline(path),12,.76,7,false);
+   for(const i of g.index.array)vertices.push(g.attributes.position.getX(i),g.attributes.position.getY(i),g.attributes.position.getZ(i));
+   g.dispose();
+ }
+ roots.setAttribute('position',new T.Float32BufferAttribute(vertices,3));roots.computeVertexNormals();
+ mesh(roots,nerve).name='nerve-roots';
  part('eye');
  for(const s of [-1,1]){
   egg([s*15,56,32],[7,7,7],0xfff4e5);egg([s*15,56,38],[4,4,2],0x277d92);egg([s*15,56,40],[2,2,1],0x14283c);
@@ -196,7 +234,7 @@ function makeBody(){
    return [x*(1+.25*y)-.07*y*y,y,z*(1+.19*y-.073*groove)];
  };
  const vent=egg([6,207,23],[22.4,29,18],0xbe3843,.54,ventricle);
- vent.updateMatrix();
+ vent.userData.chamber='ventricle';vent.updateMatrix();
  const surface=(x,y)=>{
    const vtx=new T.Vector3(...ventricle(x,y,Math.sqrt(Math.max(.01,1-x*x-y*y))));
    vtx.applyMatrix4(vent.matrix);return [vtx.x,-vtx.y,vtx.z+.19];
@@ -204,9 +242,11 @@ function makeBody(){
  for(const sign of [-1,1]){
    const atrium=egg([sign*10+4,191,19],[14,13,14],sign<0?0x9d3247:0xb43c46,sign*.32,
      (x,y,z)=>[x*(1+.12*Math.cos(y*7)),y,z*(1+.08*Math.sin(8*x))]);
-   egg([sign*13+4,190,32],[6,8,4.5],0xc0434b,sign*.74,(x,y,z)=>[x*(1+.4*y),y,z]);
+   atrium.name=sign<0?'right-atrium':'left-atrium';
+   atrium.userData.chamber='atrium';
+   egg([sign*13+4,190,32],[6,8,4.5],0xc0434b,sign*.74,(x,y,z)=>[x*(1+.4*y),y,z]).userData.chamber='atrium';
  }
- function coronary(points,r,c){pipe(points.map(([x,y])=>surface(x,y)),r,c,24)}
+ function coronary(points,r,c){pipe(points.map(([x,y])=>surface(x,y)),r,c,r<.45?14:24).userData.chamber='ventricle'}
  for(const [offset,color] of [[0,0xff9162],[.068,0x815067]]){
    const xy=t=>[.14-.22*t+.035*Math.sin(t*8)+offset,t];
    coronary(Array.from({length:21},(_,j)=>xy(.74-j*.08)),.61,color);
@@ -218,8 +258,13 @@ function makeBody(){
    }
  }
  coronary([[-.87,.13],[-.63,.44],[-.32,.55],[0,.57],[.42,.54],[.77,.4]],.85,0xf39769);
- pipe([[8,189,26],[6,172,19],[13,160,9],[25,163,0],[26,181,-4]],5.2,0xd84649);
- for(let j=0;j<3;j++)pipe([[9+j*5,164,14-j*4],[8+j*7,152,13-j*4],[5+j*10,145,12-j*4]],1.9,0xd64545);
+
+ // Anchor each branch on the ascending side of the same arch centerline.
+ const axis=spline(aorta);
+ for(const [j,u] of [.125,.153,.188].entries()){
+   const p=axis.getPointAt(u);
+   pipe([[p.x,-p.y,p.z],[8+j*7,152,13-j*4],[5+j*10,145,12-j*4]],1.9,0xd64545);
+ }
  pipe([[-8,199,29],[2,186,34],[1,175,29],[-16,173,20]],4.15,0x5586c3);
  part('liver');
  loft([[-25,222,0,0,8],[-22,226,24,14,8],[-16,235,44,26,7],[-20,246,42,29,8],[-27,254,35,24,7],[-35,261,26,17,8],[-45,269,14,11,7],[-48,273,0,0,7]],0xa54237);
@@ -239,7 +284,10 @@ function makeBody(){
   const y=s<0?267:260;
   part('kidney');
   egg([s*37,y,-22],[14.7,23,13],0xb74141,s*.18,(x,y,z)=>[x*(1+.055*y)+s*.48*Math.exp(-10*y*y)*Math.max(0,-s*x),y,z*(1+.08*y-.18*Math.exp(-15*y*y)*Math.max(0,-s*x))]);
-  for(const j of [-1,1])pipe([[s*8,y-4+j*4,-12],[s*28,y+j*3,-19]],2.3,j===1?red:blue);
+  // Artery behind the vena cava, vein anterior to the aorta.
+  const renalSide=s<0?'right':'left';
+  pipe([aorta[8],[s*14,y,-17],[s*28,y+3,-19]],2.3,red,16).name=renalSide+'-renal-artery';
+  pipe([cava[3],[s*14,y-7,-7],[s*28,y-3,-19]],2.3,blue,16).name=renalSide+'-renal-vein';
   part('adrenal');egg([s*37,y-22,-21],[10,6,7],0xf7c762,s*.4);
   part('bladder');
   const way=[[s*29,y,-19],[s*23,286,-18],[s*22,327,-15],[s*13,363,8]];
@@ -299,19 +347,51 @@ function makeBody(){
  // Offset successive cross sections to model the fundus and pyloric curve.
  const sac=loft([[32,223,0,0,9],[32,225,8,7,9],[30,230,14,11,11],[27,237,19,14,12],[30,246,18,15,13],[31,253,17,14,14],[25,260,20,13,15],[18,266,24,11,15],[17,272,18,8,15],[21,276,8,5,14],[22,277,0,0,14]],0xf18471);
  sac.geometry.translate(-24,250,-13);sac.position.set(24,-250,13);
+ // Form one tapered tube. Snap the closest ring to the arch landmark
+ // before computing normals, then copy the common ring to both meshes.
+ const segments=144,sides=10,stride=sides+1;
+ const geom=new T.TubeGeometry(axis,segments,5.2,sides,false);
+ const positions=geom.attributes.position,centers=axis.getSpacedPoints(segments);
+ const landmark=axis.points[4];
+ const cut=centers.reduce((best,c,i)=>c.distanceToSquared(landmark)<centers[best].distanceToSquared(landmark)?i:best,0);
+ for(let i=0;i<=segments;i++){
+   const c=centers[i],ratio=1-.5*T.MathUtils.smoothstep(i/segments,.26,.52);
+   for(let k=i*stride;k<(i+1)*stride;k++){
+    const point=new T.Vector3().fromBufferAttribute(positions,k).sub(c).multiplyScalar(ratio).add(i===cut?landmark:c);
+    positions.setXYZ(k,point.x,point.y,point.z);
+   }
+ }
+ geom.computeVertexNormals();
+ function aorticSection(first,end){
+   const g=new T.BufferGeometry(),offset=first*stride;
+   for(const [key,attr] of Object.entries(geom.attributes)){
+    const size=attr.itemSize;
+    g.setAttribute(key,new T.BufferAttribute(attr.array.slice(offset*size,(end+1)*stride*size),size));
+   }
+   const indices=geom.index.array.subarray(first*sides*6,end*sides*6);
+   g.setIndex(new T.BufferAttribute(indices.map(i=>i-offset),1));
+   // Retain the original continuous path for the renal anchors and inspection.
+   g.parameters={...geom.parameters,tubularSegments:end-first};
+   return mesh(g,red);
+ }
+ part('heart');
+ const arch=aorticSection(0,cut);arch.name='aortic-arch';
  part('vessels');
+ const trunk=aorticSection(cut,segments);trunk.name='aorta';
+ geom.dispose();
+ const lowerCava=pipe(cava,3.1,blue,60);lowerCava.name='inferior-cava';
  for(const side of [-1,1]){
   for(const j of [-1,1]){
    const col=j===1?red:blue;
-   const trunk=[[j*7,179,-10],[j*7,259,-12],[j*7,316,-12],[side*39+j*4,390,-8],[side*41+j*4,550,5],[side*45+j*4,740,5]];
-   pipe(trunk,2.6,col);
+   const leg=[(j===1?aorta:cava).at(-1),[side*39+j*4,390,-8],[side*41+j*4,550,5],[side*45+j*4,740,5]];
+   pipe(leg,2.6,col).userData.iliac=true;
    pipe([[j*8,154,7],[side*15+j*3,101,7],[side*19+j*3,38,5]],1.9,col);
    if(side<0)pipe([[j*7,159,7],[-84+j*4,155,8],[-104+j*4,220,6]],2.3,col);
    pipe([[side*108+j*4,216,6],[side*116+j*4,270,3],[side*140+j*3,401,18]],1.9,col);
    pipe([[0,181,16],[side*30,179+j*8,10],[side*50,190+j*8,11]],2.5,col);
   }
  }
- return {root,groups,pickable,glass,tubes,urine,bile,juice,inlet};
+ return {root,groups,pickable,glass,tubes,urine,bile,juice,inlet,arms,cord,arch,trunk,lowerCava};
 }
 // Magnified lumen, drawn at its own scale. The inset and the tunnel use one cursor.
 function lumen(){
@@ -337,55 +417,143 @@ function lumen(){
  cellGeo.computeVertexNormals();
  for(let i=0;i<42;i++){
   const o=new T.Mesh(cellGeo,new T.MeshStandardMaterial({color:0xeb213a,roughness:.37}));
-  items.push(o);scene.add(o);
+  o.userData.carrier=true;items.push(o);scene.add(o);
  }
- const oxygen=Array.from({length:15},()=>{const o=new T.Mesh(new T.SphereGeometry(.083,10,8),new T.MeshBasicMaterial({color:0x80f8ff}));scene.add(o);return o});
+ // A sphere and a diamond remain distinguishable without color.
+ function markers(count,geometry,color){
+  const material=new T.MeshBasicMaterial({color});
+  return Array.from({length:count},()=>{const o=new T.Mesh(geometry,material);scene.add(o);return o});
+ }
+ const oxygen=markers(16,new T.SphereGeometry(.074,12,8),0x72fbff);
+ const carbon=markers(5,new T.OctahedronGeometry(.108),0xffd054);
+ const fillLight=new T.PointLight(0xfff4ed,4,14,1.25);scene.add(fillLight);
  const crumbs=new T.IcosahedronGeometry(1,1);
- let last='';
+ let last='',cap=false,kind='',radius=0;
  const center=t=>[Math.sin(.43*t)*1.18+.3*Math.sin(.7*t),.76*Math.cos(.35*t)];
+ // Alveoli and striated muscle fibers are outside the capillary wall.
+ const surroundings=new T.Group();scene.add(surroundings);
+ const alveoli=new T.InstancedMesh(new T.SphereGeometry(1,14,10),new T.MeshStandardMaterial({color:0xffbdab,roughness:.6}),216);
+ // Rounded, overlapping bundles follow the bend of the capillary. Put the
+ // striations across the long axis and stagger the ends of adjacent bundles.
+ const fibers=new T.Group();
+ const bands=new T.DataTexture(new Uint8Array([
+  139,65,66,255, 210,129,120,255, 255,218,196,255, 245,180,158,255,
+  208,122,114,255, 190,100,95,255, 209,122,104,255, 193,104,97,255
+ ]),1,8);
+ bands.colorSpace=T.SRGBColorSpace;bands.wrapT=T.RepeatWrapping;bands.repeat.y=34;
+ bands.magFilter=T.LinearFilter;bands.minFilter=T.LinearMipmapLinearFilter;
+ bands.generateMipmaps=true;bands.needsUpdate=true;
+ const muscle=new T.MeshStandardMaterial({color:0xffb09c,map:bands,roughness:.55});
+ for(let k=0;k<5;k++){
+   const strand=new T.CapsuleGeometry(.32,12,5,16,40);
+   const p=strand.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const depth=k*10+4+p.getY(i),[x,y]=center(depth);
+    p.setXYZ(i,x+p.getX(i),y+p.getZ(i),-depth);
+   }
+   strand.computeVertexNormals();
+   const bundle=new T.InstancedMesh(strand,muscle,14);
+   for(let row=0;row<14;row++){
+    const a=tau*row/14+.075*(k%2),r=1.53+.055*Math.cos(row*3+k);
+    bundle.setMatrixAt(row,new T.Matrix4().makeTranslation(r*Math.cos(a),r*Math.sin(a),0));
+    bundle.setColorAt(row,new T.Color(row%2?0xffedde:0xf0b5af));
+   }
+   fibers.add(bundle);
+ }
+ const matrix=new T.Object3D();
+ for(let i=0;i<216;i++){
+   const z=i*.236,angle=i*2.4,[x,y]=center(z);
+   const r=.47+.18*Math.sin(i*3.73);
+   matrix.position.set(x+1.81*Math.cos(angle),y+1.81*Math.sin(angle),-z);
+   matrix.rotation.set(0,0,0);matrix.scale.set(r,r,r);matrix.updateMatrix();alveoli.setMatrixAt(i,matrix.matrix);
+ }
+ surroundings.add(alveoli,fibers);
+ const dark=new T.Color(0x902033),bright=new T.Color(0xfa3541);
+ const kinds=['heart','artery','cap','vein','heart','artery','cap','vein'];
+ const wallStyle={heart:[4.3,0xab3544],artery:[2.4,0xd35451],cap:[1.12,0xe99fa0],vein:[3.28,0x97566c]};
+ const smooth=T.MathUtils.smoothstep;
  function fill(blood,stage){
   const key=blood+'-'+stage;if(key===last)return;last=key;
-  const base=new T.Color(blood?0xb7414d:[0xec927a,0xcf706b,0xe38478,0xee9682,0xc27677,0xd58c82][stage]);
+  kind=blood?kinds[stage]:'gut';cap=kind==='cap';
+  surroundings.visible=cap;alveoli.visible=stage===2;fibers.visible=stage===6;
+  const style=blood?wallStyle[kind]:[2.8,[0xec927a,0xcf706b,0xe38478,0xee9682,0xc27677,0xd58c82][stage]];
+  radius=style[0];const base=new T.Color(style[1]);
+  if(wall.material.transparent!==cap){
+   wall.material.transparent=cap;wall.material.depthWrite=!cap;wall.material.needsUpdate=true;
+  }
+  wall.material.side=T.BackSide;
+  wall.material.opacity=cap?.32:1;wall.material.bumpScale=kind==='artery'?.009:.048;
+  wall.material.roughness=kind==='artery'?.24:.45;
   for(let i=0;i<=m;i++){
    const t=i*.18,[x,y]=center(t);
    for(let j=0;j<n;j++){
     const ang=tau*j/n,u=i*n+j,off=u*3;
     const texture=Math.sin(ang*16+Math.sin(t*2))*Math.sin(t*6.2+ang*3);
     const long=Math.sin(ang*9+2*Math.sin(t*.88+ang*3)),rings=Math.cos((stage===3?5.9:3.1)*t+.82*Math.sin(ang*4+t));
-    const fold=blood?.05*long+.04*rings:(stage<3?.24*long+.08*rings:.29*rings+.07*long);
-    const r=2.8+fold+texture*(blood?.026:.08);
+    let fold=stage<3?.24*long+.08*rings:.29*rings+.07*long;
+    if(kind==='heart'){
+     const rib=Math.max(0,Math.cos(ang*9+t*.7+Math.sin(t*1.8+ang*3)));
+     fold=.41*Math.sin(t*1.3+ang*2)-.92*rib**3-.36*Math.cos(ang*4-t);
+    }else if(kind==='vein'){
+     const valve=Math.max(0,Math.cos(t*1.32+.55*Math.cos(ang*2)))**8;
+     fold=.13*long-.98*valve*Math.cos(ang)**2;
+    }else if(kind==='artery')fold=.026*long+.035*rings;
+    else if(cap)fold=.018*rings;
+    const r=radius+fold+texture*(blood?.009:.08);
     attr.set([x+r*Math.cos(ang),y+r*Math.sin(ang),-t],off);
-    const q=.86-.48*fold+.075*texture+.035*Math.sin(ang*27+t*11);
+    const q=clamp(.86-.35*fold+(blood?.026:.075)*texture+.035*Math.sin(ang*27+t*11),.36,1.35);
     cols.set([base.r*q,base.g*q,base.b*q],off);
    }
   }
-  g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;g.computeVertexNormals();
-  scene.background=new T.Color(blood?0x300817:0x441826);scene.fog=new T.FogExp2(blood?0x300817:0x441826,.14);
+  g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+  scene.background=new T.Color(blood?0x300817:0x441826);scene.fog=new T.FogExp2(blood?0x300817:0x441826,cap?.24:.14);
   items.forEach((o,i)=>{o.geometry=blood?cellGeo:crumbs;o.material.color.set(blood?0xe62c3b:stage>=4?0x98533a:[0xffbc48,0xffeb98,0x99bd57][i%3])});
  }
- return {scene,cam,clean(){cellGeo.dispose();crumbs.dispose()},draw(blood,stage,t,aspect,turn,local){
+ // Conservative projected bounding box for a sphere, including off-axis
+ // perspective and camera zoom. Leave margin below 15% of the viewport.
+ const eye=new T.Vector3();
+ function resize(o,size,d){
+  eye.copy(o.position).applyMatrix4(cam.matrixWorldInverse);
+  const z=-eye.z;
+  if(z<=.25){o.visible=false;o.scale.setScalar(0);return}
+  const p=cam.projectionMatrix.elements;
+  const q=Math.sqrt(.14/(p[0]*p[5]*(1+Math.abs(eye.x)/z)*(1+Math.abs(eye.y)/z)));
+  const f=Math.min(size,z*q/(1+q))*smooth(z,.25,1.75)*smooth(d,.45,1.45)*(1-smooth(d,12.5,13.45));
+  o.scale.setScalar(f);o.visible=f>.001;
+ }
+ return {scene,cam,clean(){cellGeo.dispose();crumbs.dispose();alveoli.dispose();fibers.children.forEach(o=>o.dispose())},draw(blood,stage,t,aspect,turn,local){
   fill(blood,stage);
   const z=t*27+1.6,[x,y]=center(z),[xx,yy]=center(z+3.4);
-  cam.position.set(x,y,-z);cam.lookAt(xx+turn,yy,-z-3.4);cam.aspect=aspect;cam.updateProjectionMatrix();
-  light.position.set(x,y+.35,-z-1.9);
+  cam.position.set(x,y,-z);cam.lookAt(xx+turn,yy,-z-3.4);cam.aspect=aspect;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  light.position.set(x,y+.35,-z-1.9);light.intensity=cap?4:kind==='heart'?32:15;
+  fillLight.position.set(x,y+.2,-z+.3);fillLight.intensity=cap?2:5;
+  const saturation=stage===2?local:stage===6?1-local:stage>=3&&stage<=5?1:0;
   items.forEach((o,i)=>{
-    const d=(i*5.71+t*7)%13+.85,b=i*2.39+t*3,[cx,cy]=center(z+d);
-    const r=.48+1.46*(.5+.5*Math.cos(i*13+t*3));
+    if(cap&&i>=10){o.visible=false;return}
+    const d=(i*(cap?1.3:5.71)+t*7)%13+.45,b=i*2.39+t*3,[cx,cy]=center(z+d);
+    const r=cap?.085:radius*(.16+.46*(.5+.5*Math.cos(i*13+t*3)));
     const outward=!blood&&stage===3&&i%3===0;
-    const radius=outward?2.8*((t*10+i*.21)%1):r;
-    o.position.set(cx+radius*Math.cos(b),cy+radius*Math.sin(b),-z-d);
+    const rr=outward?2.8*((t*10+i*.21)%1):r;
+    o.position.set(cx+rr*Math.cos(b),cy+rr*Math.sin(b),-z-d);
     if(outward)o.material.color.set(0xffdf61);
-    if(i<oxygen.length){
-      const dot=oxygen[i];dot.visible=blood&&stage>=2&&stage<=6;
-      if(dot.visible){
-       const mix=stage===2?1-local:stage===6?local:0;
-       const rr=r+.32+mix*(2.9-r-.32);
-       dot.position.set(cx+rr*Math.cos(b),cy+rr*Math.sin(b),-z-d+.12);
-      }
-    }
-    o.rotation.set(i+2*t,i*.33+t*4,b);
-    o.scale.setScalar(blood?.36:(stage<2?.22:stage===3?.068:.14)*(1+.32*Math.sin(i)));
+    if(blood)o.material.color.copy(dark).lerp(bright,saturation);
+    o.rotation.set(cap?.56+.4*Math.sin(i+t*6):i+2*t,i*.33+t*4,b);
+    resize(o,blood?(cap?.59:.36):(stage<2?.22:stage===3?.068:.14)*(1+.32*Math.sin(i)),d);
   });
+  function gas(dot,i,isCarbon){
+    dot.visible=false;
+    if(!blood)return;
+    // Twelve oxygen symbols stay in circulation. Only four cross the wall.
+    const exchange=isCarbon||i>=12;
+    const transfer=isCarbon?1-saturation:saturation;
+    if(exchange&&!cap&&transfer===0)return;
+    const d=(i*3.77+t*7+(isCarbon?2.1:0))%13+.45;
+    const a=i*2.39+t*3+(isCarbon?1.22:0),[cx,cy]=center(z+d);
+    const r=cap?.66+(exchange?(1-transfer)*.87:.03*Math.cos(i)):radius*(.26+.4*Math.sin(i*4)**2);
+    dot.position.set(cx+r*Math.cos(a),cy+r*Math.sin(a),-z-d);
+    resize(dot,.103,d);dot.scale.multiplyScalar(1/.108);
+  }
+  oxygen.forEach((dot,i)=>gas(dot,i,false));carbon.forEach((dot,i)=>gas(dot,i,true));
  }};
 }
 function disposeScene(scene){
@@ -401,7 +569,7 @@ export function mountAtlas(canvas,fail){
  renderer.setClearColor(0x000000,0);
  const body=makeBody(),{root,groups,glass,tubes}=body;scene.add(root);
  const track=new T.Mesh(new T.SphereGeometry(9,18,16),new T.MeshBasicMaterial({color:0xffef84,depthTest:false}));track.renderOrder=9;root.add(track);
- const motion=new T.Group();root.add(motion);
+ const motion=new T.Group(),guides=new T.Group();root.add(motion,guides);
  const ballGeo=new T.SphereGeometry(1,12,10);
  const balls=Array.from({length:24},()=>{
   const m=new T.Mesh(ballGeo,new T.MeshBasicMaterial({depthTest:false}));m.renderOrder=7;motion.add(m);return m;
@@ -415,7 +583,7 @@ export function mountAtlas(canvas,fail){
  pituitary:[spline([[0,62,6],[-9,69,7],[-13,96,7],[-14,128,8]])],
  kidney:body.urine.map(spline),bladder:body.urine.map(spline),liver:[spline(body.bile)],bile:[spline(body.bile)],pancreas:[spline(body.juice)],
  lungs:[-1,1].map(s=>spline([...body.inlet,[s*24,175,8],[s*42,195,10]])),
- brain:[-1,1].map(s=>spline([[0,42,-16],[0,120,-25],[s*80,156,2],[s*106,222,5],[s*139,408,18]])),
+ brain:body.arms.map(arm=>spline([[0,42,-16],...body.cord.slice(0,4),...arm])),
  eye:[-1,1].map(s=>spline([[s*15,56,39],[s*15,56,28],[s*3,55,10],[s*14,44,-25]]))};
  const bases=new Map(Object.values(groups).flatMap(g=>g.children.map(o=>[o,[o.position.clone(),o.scale.clone()]])));
  const ray=new T.Raycaster();
@@ -488,6 +656,7 @@ export function mountAtlas(canvas,fail){
   const key=[id,inside,blood,st.layer,st.isolate].join();
   if(key!==lastMode){
    lastMode=key;
+   const renal=!inside&&(id==='kidney'||id==='adrenal');
    for(const [k,g] of Object.entries(groups)){
     if(k==='skin')continue;
     const chosen=family.includes(k);
@@ -504,10 +673,30 @@ export function mountAtlas(canvas,fail){
     if(!inside&&id==='heart'&&k==='vessels'&&!st.isolate)opacity=.16;
     if(k==='bones'&&id==='bones'&&!st.isolate)opacity=.86;
     if(!inside&&id==='bones'&&['lungs','heart'].includes(k)&&!st.isolate)opacity=.68;
-    g.visible=opacity>0;
+    if(!cross){
+      const routes={brain:['nerves'],nerves:['brain'],lungs:['airway'],diaphragm:['airway','lungs'],
+       liver:['bile'],kidney:['bladder'],bladder:['kidney'],adrenal:['vessels'],pituitary:['vessels'],
+       thyroid:['vessels'],eye:['nerves'],ear:['nerves'],nose:['nerves'],tongue:['nerves']};
+      if(routes[id]?.includes(k))opacity=Math.max(opacity,.22);
+    }
+    // Preserve the connections needed to interpret the selected organ.
+    g.visible=false;
     g.children.forEach(o=>{
-      o.material.transparent=opacity<1;o.material.opacity=opacity;o.material.depthWrite=opacity>=1;
-      o.renderOrder=opacity<.2?1:2;
+      let alpha=opacity;
+      if(renal&&(o===body.trunk||o===body.lowerCava))alpha=.86;
+      if(renal&&o.userData.iliac)alpha=.45;
+      if(!inside&&id==='vessels'&&o===body.arch)alpha=1;
+      if(!inside&&id==='bones'&&!st.isolate&&o===body.trunk)alpha=.68;
+      if(whole&&!inside&&st.layer==='all'&&o===body.arch)alpha=.85;
+      o.visible=alpha>0;
+      if(o.visible)g.visible=true;
+      const transparent=alpha<1;
+      if(o.material.transparent!==transparent){
+       o.material.transparent=transparent;
+       o.material.needsUpdate=true;
+      }
+      o.material.opacity=alpha;o.material.depthWrite=!transparent;
+      o.renderOrder=alpha<.2?1:2;
     });
    }
   }
@@ -521,9 +710,13 @@ export function mountAtlas(canvas,fail){
         if(k==='lungs'){o.scale.multiply(new T.Vector3(1+.09*wave,1+.13*wave,1+.12*wave));o.position.y-=wave*4}
         if(k==='diaphragm'){o.position.y-=wave*11;o.scale.y*=1-.5*wave}
       }
-      if((id==='heart'||id==='vessels')&&k==='heart'){
-       const f=1-.105*Math.pow(Math.sin(t*3*pi),4);o.scale.multiplyScalar(f);
-       o.position.sub(v([7,201,24])).multiplyScalar(f).add(v([7,201,24]));
+      if((id==='heart'||id==='vessels')&&k==='heart'&&o.userData.chamber){
+       const atrial=o.userData.chamber==='atrium';
+       const phase=((st.seconds??0)%.85)/.85;
+       const pulse=Math.sin(pi*clamp((phase-(atrial?0:.22))/(atrial?.22:.42),0,1))**2;
+       const f=1-(atrial?.13:.105)*pulse;
+       const pivot=v(atrial?[4,191,19]:[6,207,23]);
+       o.scale.multiplyScalar(f);o.position.sub(pivot).multiplyScalar(f).add(pivot);
       }
       if(k==='bladder'&&(id==='kidney'||id==='bladder')&&o.geometry.type==='SphereGeometry')o.scale.multiplyScalar(.64+.45*t);
       if(id==='stomach'&&k==='stomach'&&o.geometry.type==='BufferGeometry')o.scale.x*=1-.21*wave;
@@ -539,6 +732,16 @@ export function mountAtlas(canvas,fail){
   if(!inside&&id==='vessels')at=tubes[1].pts[Math.round(t*(tubes[1].pts.length-1))];
   track.visible=!inside&&(digest>=0||id==='vessels');
   track.position.copy(at);track.scale.setScalar(.28/Math.sqrt(zoom));
+  // Keep a faint path directly under isolated particles, even for a nerve
+  // or duct whose destination is normally hidden with the surrounding organs.
+  const guideSource=!inside&&st.isolate?source:null;
+  if(guides.userData.source!==guideSource){
+   disposeScene(guides);guides.clear();guides.userData.source=guideSource;
+   for(const path of guideSource||[]){
+    const material=new T.MeshBasicMaterial({color:0xb5eefc,transparent:true,opacity:.24,depthWrite:false});
+    guides.add(new T.Mesh(new T.TubeGeometry(path,64,1.9,8),material));
+   }
+  }
   motion.visible=!inside&&!!source;
   if(motion.visible)balls.forEach((o,i)=>{
    const j=i%source.length,breath=source===flowPaths.lungs;

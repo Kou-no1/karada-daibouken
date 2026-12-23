@@ -18,9 +18,9 @@ window.atlasTour=(()=>{
  mouth:['口','かんだ食べ物を、のどの奥へ送るよ。',[0,85,14],96,['mouth','gullet']],
  gullet:['食道','食べ物は気管の後ろにある食道を進むよ。',[0,151,0],218,['mouth','gullet','stomach']],
  stomach:['胃','胃のかべが動き、食べ物と胃液を混ぜるよ。',[22,252,12],105,['gullet','stomach','small']],
- small:['小腸','細かく分解した栄養の多くを、かべから吸収するよ。',[0,311,9],156,['small','stomach']],
- large:['大腸','小腸から届いたものから水分などを吸収するよ。',[0,333,9],166,['large','small']],
- liver:['肝臓','肝臓で作った胆汁は、胆のうにもたくわえられるよ。',[0,255,5],168,['liver','bile','small']],
+ small:['小腸','細かくなった養分と水分を、かべから吸収するよ。',[0,311,9],156,['small','stomach']],
+ large:['大腸','残った水分などを吸収するよ。',[0,333,9],166,['large','small']],
+ liver:['肝臓','小腸から運ばれた養分の一部をたくわえるよ。胆汁も作るよ。',[0,255,5],168,['liver','bile','small']],
  bile:['胆のう','胆汁を小腸へ送り、脂肪の消化を助けるよ。',[-15,266,8],103,['bile','small']],
  pancreas:['すい臓','胃の後ろから小腸へ、消化を助けるすい液を送るよ。',[0,270,0],125,['pancreas','small']],
  kidney:['腎臓','背中側にある左右の腎臓で血液をこし、尿を作るよ。',[0,277,-15],164,urine],
@@ -44,6 +44,7 @@ window.atlasTour=(()=>{
  <div class="at-layer"><label>体の透け方<input aria-label="体の透け方" type="range" min="0" max="100" value="50"></label>${btn('isolate','周りをかくす')}</div>
  </div>
  <div class="at-panel"><div class="at-lead"><h2></h2><p></p></div>
+ <div class="at-gases" hidden><span>●</span> O₂ 酸素　<span>◆</span> CO₂ 二酸化炭素</div>
  <div class="at-play">${btn('play','▶ 動かす')}<input aria-label="動きを進める" type="range" min="0" max="1000" value="0"><output></output></div>
  <div class="at-layers">${btn('layer-all','すべて')}${btn('layer-stomach','消化')}${btn('layer-lungs','呼吸')}${btn('layer-heart','血液')}${btn('layer-kidney','尿')}${btn('layer-bones','骨')}${btn('layer-nerves','神経')}</div>
  <div class="at-organs">${list(Object.keys(cat).slice(1),'organ-')}</div>
@@ -51,12 +52,44 @@ window.atlasTour=(()=>{
  <div class="at-detail"></div>
  <p class="at-foot">位置・形・速さを簡略化した学習模型</p></div></div></section>`;
  let clear;
- function sync(reduced=false,initial){
+ function sync(reduced=false,initial,ruby=t=>t,returnToTrip=false){
   clear?.();clear=null;
   const host=document.querySelector('.at');if(!host)return;
   const q=s=>host.querySelector(s),canvas=q('canvas'),buttons=key=>q('[data-at="'+key+'"]');
+  q('.at-tabs a').textContent=returnToTrip?'旅にもどる':'旅で遊ぶ';
+  // Extend the shared reader only for atlas-specific words and verb forms.
+  const readings={
+   '大動脈':'だいどうみゃく','大静脈':'だいじょうみゃく','鼻':'はな','音':'おと','伝':'つた',
+   '感':'かん','前':'まえ','出':'だ','通って':'とおって','分かれる':'わかれる',
+   '中':'なか','下から':'したから','上':'うえ','道':'みち','手':'て',
+   '側':'がわ','すい臓':'すいぞう','すい液':'すいえき','受けた':'うけた','多い':'おおい',
+   '少ない':'すくない','毛細血管':'もうさいけっかん','脳下垂体':'のうかすいたい','甲状腺':'こうじょうせん','副腎':'ふくじん',
+   '動脈':'どうみゃく','静脈':'じょうみゃく','気管支':'きかんし','横隔膜':'おうかくまく','神経':'しんけい',
+   '全身':'ぜんしん','血管':'けっかん','血液':'けつえき','目':'め','耳':'みみ',
+   '舌':'した','骨':'ほね','筋肉':'きんにく','養分':'ようぶん','水分':'すいぶん',
+   '胆汁':'たんじゅう','尿管':'にょうかん','二酸化炭素':'にさんかたんそ','酸素':'さんそ','視神経':'ししんけい',
+   '内耳':'ないじ','食べ物':'たべもの','肺動脈':'はいどうみゃく','肺静脈':'はいじょうみゃく','右側':'みぎがわ',
+   '左側':'ひだりがわ','左右':'さゆう','気になる':'きになる','合図':'あいず','情報':'じょうほう',
+   '振動':'しんどう','信号':'しんごう','活動':'かつどう','調節':'ちょうせつ','成長':'せいちょう',
+   '関わる':'かかわる','空気':'くうき','胃液':'いえき','一部':'いちぶ','尿':'にょう',
+   '光':'ひかり','味':'あじ','背中':'せなか','胸':'むね','残':'のこ',
+   '通り':'とおり','受け取':'うけと','送':'おく','届':'とど','進':'すす',
+   '作':'つく','囲':'かこ','守':'まも','見':'み','縮':'ちぢ',
+   '短':'みじか','太':'ふと','細かく':'こまかく','上が':'あが','下が':'さが',
+   '動く':'うごく','動き':'うごき','少なく':'すくなく','後ろ':'うしろ','奥':'おく',
+   '運ば':'はこば','混':'ま','向か':'むか','助け':'たすけ','吸う':'すう',
+   '息':'いき','便':'べん','外':'そと','選':'えら','食道':'しょくどう',
+   '血液中':'けつえきちゅう','出る':'でる','だ液':'だえき'
+  };
+  const terms=new RegExp('('+Object.keys(readings).sort((a,b)=>b.length-a.length).join('|')+')','g');
+  const annotate=ruby('体')!=='体';
+  const read=t=>!annotate?ruby(t):t.split(terms).map(x=>Object.hasOwn(readings,x)?'<ruby>'+x+'<rt>'+readings[x]+'</rt></ruby>':ruby(x)).join('');
+  function annotateButtons(area){
+   q(area).querySelectorAll('button').forEach(b=>{b.innerHTML='<span>'+read(b.textContent)+'</span>'});
+  }
+  annotateButtons('.at-organs');
   const factors=[.6,.8,1,1.25,1.5,2,2.5,3,4,5];
-  const st={cat,hd:true,id:'all',skin:.5,yaw:0,pitch:0,zoom:1,layer:'all',isolate:false,blood:false,overview:false,inside:false,t:0};
+  const st={cat,hd:true,id:'all',skin:.5,yaw:0,pitch:0,zoom:1,layer:'all',isolate:false,blood:false,overview:false,inside:false,t:0,seconds:0};
   let api,dead=false,playing=false,frame=0,prev=0;
   const manual=()=>reduced||matchMedia('(prefers-reduced-motion:reduce)').matches;
   const range=q('.at-play input'),skin=q('.at-layer input');
@@ -88,7 +121,7 @@ window.atlasTour=(()=>{
    if(st.inside||st.id!=='all'||st.layer!=='all'){svg.innerHTML='';return}
    const W=canvas.clientWidth,H=canvas.clientHeight,back=Math.cos(st.yaw)<0;
    const front=[['脳',0,38,20,-1],['気管',0,129,8,-1],['肺',44,177,27,1],['心臓',8,205,40,1],['肝臓',-34,242,32,-1],['胃',34,250,27,1],['大腸',-45,304,11,-1],['小腸',17,321,18,1],['ぼうこう',0,369,21,-1]];
-   const rear=[['脳',0,42,-25,1],['背骨',0,144,-33,-1],['肺',-35,181,-28,1],['腎臓',37,257,-30,-1],['尿管',-20,324,-14,1]];
+   const rear=[['脳',0,42,-25,1],['背骨',0,144,-20,-1],['肺',-35,181,-28,1],['腎臓',37,257,-30,-1],['尿管',-20,324,-14,1]];
    let html='';
    for(const side of [-1,1]){
     let low=45;
@@ -104,13 +137,20 @@ window.atlasTour=(()=>{
    svg.innerHTML=html;
   }
   // Coalesce input bursts. Return to the requested resolution when motion settles.
-  let paintFrame=0,stillTimer=0,previousDraw=0;
+  let paintFrame=0,stillTimer=0,previousDraw=0,previousSection='',shade;
   function flush(){
    paintFrame=0;
    if(dead||!api)return;
    const now=performance.now();
    st.moving=playing||now-previousDraw<180;
    previousDraw=now;
+   const section=st.inside?Number(st.blood)+'-'+sector():'';
+   if(!section||manual())shade?.cancel();
+   else if(previousSection&&previousSection!==section){
+    shade?.cancel();
+    shade=canvas.animate([{filter:'brightness(.40)'},{filter:'brightness(.72)'},{filter:'brightness(1)'}],{duration:300,easing:'ease-out'});
+   }
+   previousSection=section;
    labels(api.draw(st));
    clearTimeout(stillTimer);
    if(st.moving)stillTimer=setTimeout(()=>{if(!dead&&!playing)paint()},230);
@@ -124,11 +164,14 @@ window.atlasTour=(()=>{
      const i=Math.max(0,sector());
      const here=parts[+st.blood][i];
      q('.at-way').textContent=here;
-     q('.at-lead h2').textContent=here;
-     const notes=st.blood?['右心室から肺に向かうよ。','心臓から肺へ血液が進むよ。','赤血球が酸素を受け取るよ。','酸素の多い血液が心臓へもどるよ。','左心室から全身へ送り出すよ。','うでの筋肉に向かって進むよ。','赤血球から筋肉へ酸素をわたすよ。','酸素が少なくなった血液が右心房へもどるよ。']:['かんだ食べ物が、だ液と混ざるよ。','食道のかべが食べ物を胃に送るよ。','食べ物が胃液と混ざるよ。','かべのひだから栄養を吸収するよ。','水分などが吸収され、便になるよ。','便は直腸にたまり、こう門から外へ出るよ。'];
-     q('.at-lead p').textContent=notes[i];
-     q('.at-stops').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
-     caption=(i+1)+' / '+notes.length;
+     if(q('.at-lead h2').dataset.stop!==here){
+      q('.at-lead h2').dataset.stop=here;
+      q('.at-lead h2').innerHTML=read(here);
+      const notes=st.blood?['右心室から肺に向かうよ。','心臓から肺へ血液が進むよ。','肺から酸素を受け取り、二酸化炭素を肺にわたすよ。','酸素の多い血液が心臓へもどるよ。','左心室から全身へ送り出すよ。','うでの筋肉に向かって進むよ。','酸素の一部を筋肉にわたし、二酸化炭素を受け取るよ。','酸素が少なくなった血液が右心房へもどるよ。']:['かんだ食べ物が、だ液と混ざるよ。','食道のかべが食べ物を胃に送るよ。','食べ物が胃液と混ざるよ。','細かくなった養分と水分を、かべから吸収するよ。','残った水分などを吸収するよ。','便は直腸にたまり、こう門から外へ出るよ。'];
+      q('.at-lead p').innerHTML=read(notes[i]);
+      q('.at-stops').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+     }
+     caption=(i+1)+' / '+parts[+st.blood].length;
     }else{
      q('.at-way').textContent=Math.cos(st.yaw)<-.55?'背面':Math.cos(st.yaw)>.55?'正面':'側面';
      caption=air.includes(st.id)?(st.t<=.5?'吸う':'はく'):Math.round(st.t*100)+'%';
@@ -138,20 +181,23 @@ window.atlasTour=(()=>{
   function tick(now){
     if(!playing||dead)return;
     const duration=st.inside?26500:air.includes(st.id)?5600:7500;
+    st.seconds+=Math.max(0,now-prev)/1000;
     st.t=clamp(st.t+clamp(now-prev,0,350)/duration,0,1);prev=now;
     paint();if(st.t>=1)stop();else frame=requestAnimationFrame(tick);
   }
   function play(){
     if(playing){stop();paint();return}
-    if(st.t>=.999)st.t=0;
-    if(manual()){st.t=Math.min(1,st.t+.05);paint();return}
+    if(st.t>=.999){st.t=0;st.seconds=0}
+    if(manual()){st.seconds+=.085;st.t=Math.min(1,st.t+.05);paint();return}
     prev=performance.now();playing=true;buttons('play').textContent='Ⅱ とめる';frame=requestAnimationFrame(tick);
   }
   function ui(){
    const id=st.id,whole=id==='all',inside=st.inside;
    q('.at-badge').textContent=inside?names[+st.blood]+'の中':cat[id][0]+'  ·  3D';
-   q('.at-lead h2').textContent=cat[id][0];
-   q('.at-lead p').textContent=cat[id][1];
+   delete q('.at-lead h2').dataset.stop;
+   q('.at-lead h2').innerHTML=read(cat[id][0]);
+   q('.at-lead p').innerHTML=read(cat[id][1]);
+   q('.at-gases').hidden=!(inside&&st.blood);
    q('.at-organs').hidden=inside;
    q('.at-layers').hidden=!whole||inside;
    q('.at-camera').hidden=q('.at-layer').hidden=inside;
@@ -161,6 +207,7 @@ window.atlasTour=(()=>{
    q('.at-key').textContent=!inside&&whole?'指でまわす  ·  タッチで拡大':'';
    q('.at-stops').hidden=!inside;
    q('.at-stops').innerHTML=inside?list(parts[+st.blood],'stop-'):'';
+   if(inside)annotateButtons('.at-stops');
    q('.at-detail').innerHTML=inside?btn('whole','全身にもどる'):'';
    if(!inside&&!whole){
     q('.at-detail').innerHTML=btn('whole','全身にもどる')+(digest.includes(id)?btn('gut','ここから中へ'):blood.includes(id)?btn('blood','血管の中へ'):'');
@@ -172,13 +219,14 @@ window.atlasTour=(()=>{
    buttons('isolate').hidden=whole;
    buttons('isolate').textContent=st.isolate?'周りを出す':'周りをかくす';
    host.querySelectorAll('button[data-at]').forEach(b=>b.setAttribute('aria-pressed',inside?b.dataset.at===(st.blood?'blood':'gut'):['organ-'+id,'layer-'+st.layer,...(whole?['whole']:[])].includes(b.dataset.at)));
-   q('.at-foot').textContent=inside&&st.blood?'水色の粒は酸素の受け渡しを示す記号です。血管の太さや赤血球の大きさは場所に合わせて拡大しています。':inside?'内側を拡大した模式図。管の太さ・曲がり方・粒の大きさは実際と異なります。':'位置・形・速さを簡略化した学習模型。青は酸素の少ない血液を表します。';
+   const hint=inside&&st.blood?'粒は気体の受け渡しを示す記号。血管や赤血球は拡大しています。':inside?'内側の模式図。管の太さや曲がり方は実際と異なります。':'位置や形を簡略化した学習模型。';
+   q('.at-foot').textContent=hint+'速さは目安です。青は見分けるための色。本当の血液は、酸素が少ないと暗い赤です。';
    buttons('locator').removeAttribute('aria-pressed');
    buttons('detail').setAttribute('aria-pressed',st.hd);
    paint();
   }
   function select(id){
-   stop();Object.assign(st,{inside:false,id,t:0,zoom:1,layer:'all',isolate:false,pitch:0,yaw:['adrenal','kidney','pancreas'].includes(id)?pi:0});
+   stop();Object.assign(st,{inside:false,id,t:0,seconds:0,zoom:1,layer:'all',isolate:false,pitch:0,yaw:['adrenal','kidney','pancreas'].includes(id)?pi:0});
    ui();
    if(!manual()&&!q('.at-play').hidden)play();
   }
@@ -215,7 +263,7 @@ window.atlasTour=(()=>{
   };
   buttons('left').ariaLabel='左に回す';buttons('right').ariaLabel='右に回す';
   host.onclick=e=>{const b=e.target.closest('[data-at]');if(b)act(b.dataset.at)};
-  range.oninput=()=>{stop();st.t=+range.value/1000;paint()};
+  range.oninput=()=>{stop();st.t=+range.value/1000;st.seconds=st.t*7.5;paint()};
   skin.oninput=()=>{st.skin=(100-skin.value)/100;paint()};
   canvas.onpointerdown=e=>{
     if(!api||!e.isPrimary)return;
@@ -236,14 +284,14 @@ window.atlasTour=(()=>{
   };
   const observer=new ResizeObserver(paint);observer.observe(canvas);
   const fail=()=>{if(dead)return;stop();q('.at-loading').hidden=false;q('.at-loading').innerHTML='<p>3Dを表示できません。平面図で旅を続けられます。</p><a href="#/home">2Dの旅へ →</a>'};
-  clear=()=>{dead=true;stop();cancelAnimationFrame(paintFrame);clearTimeout(stillTimer);observer.disconnect();api?.dispose()};
+  clear=()=>{shade?.cancel();dead=true;stop();cancelAnimationFrame(paintFrame);clearTimeout(stillTimer);observer.disconnect();api?.dispose()};
   (window.loadAtlas?window.loadAtlas():import('./three/atlas-lab.js')).then(mod=>{
    if(dead)return;api=mod.mountAtlas(canvas,fail);stop();if(initial&&Object.hasOwn(cat,initial))select(initial);else ui();q('.at-loading').hidden=true;
   }).catch(err=>{console.error(err);fail()});
  }
  const links={
  'digest-mouth':'mouth','digest-esophagus':'gullet','digest-stomach':'stomach','digest-small-intestine':'small','digest-large-intestine':'large','digest-liver':'liver','digest-pancreas':'pancreas','digest-gallbladder':'bile',
- 'resp-nose':'nose','resp-trachea':'airway','resp-bronchi':'airway','resp-lungs':'lungs','circ-heart':'heart','circ-arteries':'vessels','circ-veins':'vessels','circ-capillaries':'vessels','circ-rbc':'vessels','ex-kidney':'kidney','ex-urinary-tract':'bladder','bone-ribs':'bones','muscle-biceps':'muscle','muscle-triceps':'muscle','nerve-brain':'brain','nerve-spinal':'nerves','nerve-peripheral':'nerves','sense-eye':'eye','sense-ear':'ear','sense-smell':'nose','sense-taste':'tongue','endo-pituitary':'pituitary','endo-thyroid':'thyroid','endo-adrenal':'adrenal'};
+ 'resp-alveoli':'lungs','resp-nose':'nose','resp-trachea':'airway','resp-bronchi':'airway','resp-lungs':'lungs','circ-heart':'heart','circ-arteries':'vessels','circ-veins':'vessels','circ-capillaries':'vessels','circ-rbc':'vessels','ex-kidney':'kidney','ex-urinary-tract':'bladder','bone-ribs':'bones','muscle-biceps':'muscle','muscle-triceps':'muscle','nerve-brain':'brain','nerve-spinal':'nerves','nerve-peripheral':'nerves','sense-eye':'eye','sense-ear':'ear','sense-smell':'nose','sense-taste':'tongue','endo-pituitary':'pituitary','endo-thyroid':'thyroid','endo-adrenal':'adrenal'};
  function link(id){return Object.hasOwn(links,id)?'<a class="go-atlas" href="#/atlas-tour/'+links[id]+'">全身の中で見る　→</a>':''}
- return {markup,sync,link};
+ return {markup,sync,link,partFor:id=>Object.hasOwn(links,id)?links[id]:null};
 })();

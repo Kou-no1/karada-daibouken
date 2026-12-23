@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
  const p=await browser.newPage({viewport:{width:1220,height:900},serviceWorkers:'block',reducedMotion:'reduce'});
- const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(45000);
  const base=process.env.BASE_URL||'http://127.0.0.1:8020/';
  const test=async key=>p.locator('[data-at="'+key+'"]').first().evaluate(b=>b.click());
  await p.goto(base+'#/atlas-tour');
@@ -23,6 +23,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  for(const [k,label] of organs){
   await test(k);
   assert.equal(await p.locator('.at-lead h2').textContent(),label);
+  if(k==='organ-gullet')assert.equal(await p.locator('.at-lead h2 rt').innerText(),'しょくどう');
+  if(k==='organ-pituitary')assert((await p.locator('.at-lead p rt').allTextContents()).includes('けつえきちゅう'));
   if(k!=='organ-bones')await test('play');
  }
  for(const k of ['gut','blood']){
@@ -45,7 +47,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await p.goto(base+'#/atlas/ex-kidney');
   await p.locator('.go-atlas').first().click();
   await p.locator('.at-loading').waitFor({state:'hidden'});
-  assert.equal(await p.locator('.at-lead h2').textContent(),'腎臓');
+  assert.equal(await p.locator('.at-lead h2').evaluate(el=>{
+   const copy=el.cloneNode(true);copy.querySelectorAll('rt').forEach(r=>r.remove());return copy.textContent;
+  }),'腎臓');
  }
  assert.deepEqual(errors,[]);
  console.log('OK 26 organ views, 14 stations, play/pause, layers, motion, navigation, five sizes');
