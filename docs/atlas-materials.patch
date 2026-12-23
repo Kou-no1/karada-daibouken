@@ -1,0 +1,32 @@
+diff --git a/src/three/atlas-lab.js b/src/three/atlas-lab.js
+index a2815ce..9257b42 100644
+--- a/src/three/atlas-lab.js
++++ b/src/three/atlas-lab.js
+@@ -65,12 +65,25 @@ function makeBody(){
+  const glass=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{density:{value:.45}},
+  vertexShader:`varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 n;uniform float density;void main(){float rim=pow(1.-abs(normalize(n).z),2.1);gl_FragColor=vec4(.45+.32*rim,.85,.99,density*(.15+1.18*rim));}`});
++ // Material follows tissue, independently of the visibility group.
++ const roughness={bones:.8,muscle:.55,organ:.32,vessels:.28,cut:.94,other:.42};
++ function matteInterior(shader){
++  // Open tubes have no end caps. Only their exposed inside faces are matte.
++  const chunk='#include <roughnessmap_fragment>';
++  shader.fragmentShader=shader.fragmentShader.replace(chunk,chunk+
++    `\nif (!gl_FrontFacing) roughnessFactor = ${roughness.cut};`);
++ }
+  function mesh(g,c){
+-  const m=new T.Mesh(g,id==='skin'?glass:new T.MeshStandardMaterial({color:c,roughness:.42,side:T.DoubleSide}));
++  const tube=g.type==='TubeGeometry'||g.parameters?.tubularSegments>0;
++  const tissue=id==='vessels'||(tube&&(id==='heart'||id==='kidney'))?'vessels':
++    id==='bones'?'bones':id==='muscle'||id==='diaphragm'?'muscle':
++    detail.has(id)||['airway','gullet','bile','adrenal','thyroid','pituitary'].includes(id)?'organ':'other';
++  const m=new T.Mesh(g,id==='skin'?glass:new T.MeshStandardMaterial({color:c,roughness:roughness[tissue],side:T.DoubleSide}));
++  if(tube&&id!=='skin')m.material.onBeforeCompile=matteInterior;
+   if(detail.has(id)&&g.attributes.uv&&g.attributes.position.count>700){
+     const kind=['heart','muscle','brain'].includes(id)?'fiber':'organ';
+     const tex=maps[kind]??=tissueMap(kind);
+-    m.material.map=tex;m.material.bumpMap=tex;m.material.bumpScale=.12;m.material.roughness=.36;
++    m.material.map=tex;m.material.bumpMap=tex;m.material.bumpScale=.12;
+   }
+   m.material.forceSinglePass=true;m.userData.part=id;groups[id].add(m);if(id!=='skin')pickable.push(m);else m.renderOrder=5;
+   return m;
