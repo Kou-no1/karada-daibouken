@@ -10,8 +10,8 @@ function lights(scene){
  }
 }
 // Local, deterministic surface maps. No downloaded textures or external model data.
-function tissueMap(type){
- const size=type==='wall'?1536:1024;
+function wallMap(){
+ const size=1536;
  let seed=14213;
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const sheet=document.createElement('canvas');sheet.width=sheet.height=size;
@@ -41,16 +41,107 @@ function tissueMap(type){
   }
   branch(x,y,angle,len*.68,width*.76,depth-1);
  }
- if(type!=='fiber')for(let i=0;i<(type==='wall'?26:14);i++)branch(rand()*size,rand()*size,rand()*tau,size*.12,1.5+rand()*2,5);
+ for(let i=0;i<26;i++)branch(rand()*size,rand()*size,rand()*tau,size*.12,1.5+rand()*2,5);
  const tex=new T.CanvasTexture(sheet);
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;
  return tex;
 }
 
+
+function surfaceMap(kind){
+  const {sin,cos,floor,exp}=Math;
+  const n=['muscle','heart','lungs'].includes(kind)?512:
+    ['bones','brain','liver','stomach','kidney','small','large'].includes(kind)?256:128;
+  // Periodic value noise. The angular coordinate wraps around each mesh.
+  let seed=1729;
+  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const values=Float32Array.from({length:65536},rnd);
+  const hash=(x,y)=>values[(x&255)+256*(y&255)];
+  function noise(u,v,w,h){
+   let x=u*w,y=v*h,i=floor(x),j=floor(y);
+   x-=i;y-=j;x*=x*(3-2*x);y*=y*(3-2*y);
+   const a=(i+w)%w,b=(a+1)%w;
+   return (1-y)*((1-x)*hash(a,j)+x*hash(b,j))+y*((1-x)*hash(a,j+1)+x*hash(b,j+1))-.5;
+  }
+  function lobules(u,v){
+   const x=u*48,y=v*26;
+   let first=9,second=9,tone=0;
+   for(let j=floor(y)-1;j<=floor(y)+1;j++)for(let i=floor(x)-1;i<=floor(x)+1;i++){
+    const k=i&31;
+    const d=(x-i-.12-.76*hash(k,j))**2+(y-j-.12-.76*hash(k+42,j))**2;
+    if(d<first){second=first;first=d;tone=hash(k+80,j)-.5}
+    else if(d<second)second=d;
+   }
+   return .23*tone-.18*exp(-14*(second-first))+.09-.14*first;
+  }
+  // Scalar, linear modulation preserves the base hue. Use the same red
+  // channel for relief only where the directional fibres need it.
+  const bytes=new Uint8ClampedArray(n*n*4);
+  const base=['heart','muscle','bones','lungs'].includes(kind)?218:232;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const u=i/n,v=j/n,grain=rnd()-.5;
+   const broad=noise(u,v,12,8),fine=noise(u,v,Math.min(172,n/2),Math.min(126,n/2));
+   const mottled=noise(u,v,38,26);
+   let f;
+   switch(kind){
+    case 'lungs':
+     f=lobules(u+.011*noise(u,v,26,16),v+.017*noise(u,v,26,14))+.17*fine+.18*grain;
+     break;
+    case 'bones': {
+     const pit=Math.max(0,noise(u,v,84,77)-.24);
+     f=.13*broad+.11*noise(u,v,42,13)+.14*fine+.105*grain-4*pit*pit;
+     break;
+    }
+    case 'muscle':
+    case 'heart': {
+     const heart=kind==='heart';
+     const a=u+(heart ? .38*v+.062*sin(tau*v+1.7*sin(tau*u)) : .012*sin(8*v+tau*u))+.009*broad;
+     const bundle=noise(a,v,heart?36:24,5);
+     const strand=noise(a,v,heart?154:128,11);
+     f=.34*bundle+.42*strand+.14*broad+.095*grain+.055*cos(tau*(a*92+bundle));
+     break;
+    }
+    // Outside surfaces only. Leave the internal voyage wall independent.
+    case 'liver': f=.18*broad+.11*mottled+.16*fine+.12*grain;break;
+    case 'kidney': f=.14*broad+.09*noise(u+.02*broad,v,66,18)+.08*grain;break;
+    case 'brain': f=.15*broad+.12*mottled+.065*grain;break;
+    case 'pancreas': f=.25*noise(u,v,16,12)+.18*mottled+.12*grain;break;
+    case 'stomach': f=.13*broad+.1*noise(u+.05*sin(tau*v),v,52,11)+.08*grain;break;
+    case 'large': f=.08*cos(tau*(3*u+.11*broad))+.12*noise(u,v,50,7)+.075*grain;break;
+    case 'small': f=.13*mottled+.08*grain+.075*noise(u,v,9,37);break;
+    case 'gullet': f=.16*noise(u,v,36,5)+.09*grain;break;
+    case 'bladder': f=.12*noise(u+.1*v,v,30,6)+.1*noise(u-.1*v,v,28,9);break;
+    case 'iris': {
+     // Sphere UVs place the forward pole on +Z. Radiate from the pupil.
+     const angle=Math.atan2(sin(pi*(v-.5)),-cos(tau*u)*sin(pi*v))/tau;
+     f=.48*noise(angle,v,76,3)+.16*grain;break;
+    }
+    case 'nerves': f=.13*noise(u,v,44,6)+.05*grain;break;
+    case 'tongue': f=.23*fine+.15*grain;break;
+    case 'gland': f=.18*mottled+.13*grain;break;
+    case 'vessels': f=.09*noise(u,v,30,4)+.055*grain;break;
+    case 'membrane': f=.105*broad+.065*grain;break;
+   }
+   const k=4*(j*n+i);
+   bytes[k]=bytes[k+1]=bytes[k+2]=base+f*270;
+   bytes[k+3]=255;
+  }
+  const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,n);
+  map.name=kind;map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;
+  map.magFilter=T.LinearFilter;map.needsUpdate=true;
+  return map;
+}
+
 function makeBody(){
  const maps={};
- const detail=new Set(['heart','lungs','small','large','stomach','liver','kidney','pancreas','brain','muscle','bladder','diaphragm']);
-
+ const profiles={
+  nerves:'nerves',muscle:'muscle',diaphragm:'muscle',heart:'heart',lungs:'lungs',bones:'bones',
+  liver:'liver',kidney:'kidney',brain:'brain',pancreas:'pancreas',stomach:'stomach',
+  small:'small',large:'large',bladder:'bladder',vessels:'vessels',tongue:'tongue',
+  thyroid:'gland',adrenal:'gland',pituitary:'gland',gullet:'gullet',
+  airway:'membrane',bile:'membrane',mouth:'membrane',nose:'membrane',ear:'membrane'
+ };
  const root=new T.Group(), groups={}, pickable=[];
  // The cord follows the posterior contour of the neck and trunk. All branches
  // and signal paths share the same anchors (coordinates in model units).
@@ -65,23 +156,38 @@ function makeBody(){
  const glass=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{density:{value:.45}},
  vertexShader:`varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 n;uniform float density;void main(){float rim=pow(1.-abs(normalize(n).z),2.1);gl_FragColor=vec4(.45+.32*rim,.85,.99,density*(.15+1.18*rim));}`});
- function mesh(g,c){
+ function mesh(g,c,profile){
   const m=new T.Mesh(g,id==='skin'?glass:new T.MeshStandardMaterial({color:c,roughness:.42,side:T.DoubleSide}));
-  if(detail.has(id)&&g.attributes.uv&&g.attributes.position.count>700){
-    const kind=['heart','muscle','brain'].includes(id)?'fiber':'organ';
-    const tex=maps[kind]??=tissueMap(kind);
-    m.material.map=tex;m.material.bumpMap=tex;m.material.bumpScale=.12;m.material.roughness=.36;
+  const tube=!!g.parameters?.tubularSegments;
+  let kind=profile??profiles[id];
+  if(id==='eye'&&tube)kind='nerves';
+  if(tube&&(id==='heart'||id==='kidney'))kind='vessels';
+  if(tube&&(id==='bladder'||id==='pancreas'))kind='membrane';
+  if(kind&&g.attributes.uv){
+   if(tube){
+    // Tube U follows the path. Match the sphere convention (U wraps around).
+    // Use a whole number of repeats along long tubes, preserving the seam.
+    const uv=g.attributes.uv,{path,radius}=g.parameters;
+    const repeats=Math.max(1,Math.round(path.getLength()/(tau*radius)));
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i)*repeats);
+   }
+   const mat=m.material;
+   mat.map=maps[kind]??=surfaceMap(kind);
+   if(kind==='heart'||kind==='muscle'){
+    mat.bumpMap=mat.map;mat.bumpScale=kind==='heart' ? .58 : .82;
+   }
+   if(g.attributes.position.count>700&&['heart','lungs','brain','liver','stomach','kidney','small','large','diaphragm'].includes(id))mat.roughness=.36;
   }
   m.material.forceSinglePass=true;m.userData.part=id;groups[id].add(m);if(id!=='skin')pickable.push(m);else m.renderOrder=5;
   return m;
  }
- function egg(p,s,c,angle=0,warp=null){
+ function egg(p,s,c,angle=0,warp=null,profile){
   const geo=new T.SphereGeometry(1,id==='brain'&&warp?204:warp?104:24,id==='brain'&&warp?144:warp?72:16);
   if(warp){const a=geo.attributes.position;
    for(let i=0;i<a.count;i++)a.setXYZ(i,...warp(a.getX(i),a.getY(i),a.getZ(i)));
    geo.computeVertexNormals();
   }
-  const o=mesh(geo,c);o.position.copy(v(p));o.scale.set(...s);o.rotation.z=angle;return o;
+  const o=mesh(geo,c,profile);o.position.copy(v(p));o.scale.set(...s);o.rotation.z=angle;return o;
  }
  function pipe(path,r,c,n=32){
   const curve=spline(path);return mesh(new T.TubeGeometry(curve,n,r,10,false),c);
@@ -180,7 +286,7 @@ function makeBody(){
  mesh(roots,nerve).name='nerve-roots';
  part('eye');
  for(const s of [-1,1]){
-  egg([s*15,56,32],[7,7,7],0xfff4e5);egg([s*15,56,38],[4,4,2],0x277d92);egg([s*15,56,40],[2,2,1],0x14283c);
+  egg([s*15,56,32],[7,7,7],0xfff4e5);egg([s*15,56,38],[4,4,2],0x277d92,0,null,'iris');egg([s*15,56,40],[2,2,1],0x14283c);
   pipe([[s*15,56,29],[s*4,54,12],[s*15,45,-24]],1.5,nerve);
  }
  part('ear');
@@ -406,7 +512,7 @@ function lumen(){
  const uv=[];
  for(let j=0;j<=m;j++)for(let k=0;k<n;k++)uv.push(k/n,j/m*3);
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- const tissue=tissueMap('wall');
+ const tissue=wallMap();
  const wall=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,map:tissue,bumpMap:tissue,bumpScale:.048,roughness:.37}));
  scene.add(wall);
  const items=[];
