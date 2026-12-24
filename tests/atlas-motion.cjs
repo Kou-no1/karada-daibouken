@@ -46,12 +46,13 @@ const {launch,fixture,base}=require('./atlas-harness.cjs'),assert=require('node:
   }
   shot();const returned=budget();
   // Compose a readable evidence sheet from the actual WebGL frames.
-  const canvas=document.createElement('canvas');canvas.width=1460;canvas.height=2560;
+  const canvas=document.createElement('canvas');canvas.width=1460;canvas.height=3060;
   const ctx=canvas.getContext('2d');ctx.fillStyle='#e9f3f6';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.font='bold 24px sans-serif';ctx.fillStyle='#123448';
   for(const [i,item] of pictures.entries()){
    const img=new Image();img.src=item.url;await img.decode();
-   const x=i%3*486,y=Math.floor(i/3)*510;ctx.fillText(item.name,x+8,y+25);ctx.drawImage(img,x,y+30);
+   const x=i<6?i%3*486:((i-6)%2)*486+243;
+   const y=i<6?Math.floor(i/3)*510:(2+Math.floor((i-6)/2))*510;ctx.fillText(item.name,x+8,y+25);ctx.drawImage(img,x,y+30);
   }
   return {baseline,initial,ls,dy,motion,arm,returned,image:canvas.toDataURL('image/jpeg',.92)};
  });
@@ -81,7 +82,10 @@ const {launch,fixture,base}=require('./atlas-harness.cjs'),assert=require('node:
  await page.emulateMedia({reducedMotion:'no-preference'});
  await play.click();await page.waitForFunction(()=>document.querySelector('.at-play input').value!=='90');
  await play.click();assert.match(await play.textContent(),/動かす/);
- await page.locator('[data-at=whole]').click();assert.match(await page.locator('.at-play output').textContent(),/停止中/);
+ await page.locator('.at-tabs [data-at=whole]').click();assert.match(await page.locator('.at-play output').textContent(),/停止中/);
+ await page.waitForFunction(()=>document.querySelector('.at-play output').textContent==='停止中');
+ await play.click();await page.waitForFunction(()=>document.querySelector('.at-play output').textContent.includes('息'));
+ await play.click();assert.match(await play.textContent(),/動かす/);
  assert.deepEqual(errors,[]);await page.close();
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
