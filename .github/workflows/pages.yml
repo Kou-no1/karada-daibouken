@@ -150,23 +150,23 @@ jobs:
           python-version: '3.12'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: a1a3912dbcff771ad236e9de66e361dd3ed8152c
-          path: _baseline_rc14
+          ref: ${{ matrix.suite == 'comparison' && '0bf9adf7e16eada0a8a1868457f23e6b14a66df6' || 'a1a3912dbcff771ad236e9de66e361dd3ed8152c' }}
+          path: _atlas_baseline
           persist-credentials: false
       - name: Stage both verified runtimes and use the pinned Playwright driver
         run: |
           python tools/check-release.py --output _site
-          python _baseline_rc14/tools/check-release.py --output "$RUNNER_TEMP/karada-rc14"
+          python _atlas_baseline/tools/check-release.py --output "$RUNNER_TEMP/karada-baseline"
           python -m pip install -r dev/tests/requirements-ci.txt
           python -m playwright install --with-deps chromium
           mkdir -p "$RUNNER_TEMP/atlas-node" qa-artifacts
           ln -s "$(python -c 'import pathlib,playwright;print(pathlib.Path(playwright.__file__).parent/"driver/package")')" "$RUNNER_TEMP/atlas-node/playwright"
           echo "NODE_PATH=$RUNNER_TEMP/atlas-node" >> "$GITHUB_ENV"
-      - name: Exercise 3D, travel, update and pixel regressions or compare 120 views
+      - name: Exercise 3D, travel, update and pixel regressions or compare 134 views
         env:
           BASE_URL: http://127.0.0.1:8020/
           BASELINE_URL: http://127.0.0.1:8021/
-          KARADA_BASELINE_ROOT: ${{ runner.temp }}/karada-rc14
+          KARADA_BASELINE_ROOT: ${{ runner.temp }}/karada-baseline
         run: |
           python -m http.server 8020 --bind 127.0.0.1 --directory _site >/dev/null 2>&1 & new=$!
           python -m http.server 8021 --bind 127.0.0.1 --directory "$KARADA_BASELINE_ROOT" >/dev/null 2>&1 & old=$!
@@ -177,7 +177,7 @@ jobs:
           if [[ "${{ matrix.suite }}" == comparison ]]; then
             node tests/atlas-compare.cjs
           else
-            for test in body-tour locator voyage voyage-3d atlas-anatomy atlas-pixels atlas-regression atlas-upgrade; do
+            for test in body-tour locator voyage voyage-3d atlas-anatomy atlas-pixels atlas-surfaces atlas-regression atlas-upgrade; do
               node "tests/$test.cjs" | tee "qa-artifacts/$test.log"
             done
             if NO_UPDATE=1 node tests/atlas-pixels.cjs >qa-artifacts/mutation.log 2>&1; then
