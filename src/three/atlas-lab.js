@@ -708,6 +708,77 @@ function disposeScene(scene){
  const used=new Set();
  scene.traverse(o=>{for(const a of [o.geometry,o.material?.map,o.material])if(a&&!used.has(a)){a.dispose();used.add(a)}});
 }
+// Dedicated elbow model: only the muscle lesson uses this rig. Coordinates
+// are local Three.js units; the humerus stays fixed and the radius/ulna
+// and hand share a single hinge. No changes to the atlas anatomy meshes.
+function elbowRig(map){
+ const rig=new T.Group(),fore=new T.Group();rig.add(fore);fore.position.y=-32;
+ const boneMat=new T.MeshStandardMaterial({color:0xffedd0,roughness:.65});
+ const tendonMat=new T.MeshStandardMaterial({color:0xe6c7a8,roughness:.75});
+ const sphere=new T.SphereGeometry(1,24,16),shaft=new T.CylinderGeometry(1,1,1,12);
+ const V=(x,y,z)=>new T.Vector3(x,y,z);
+ function shape(parent,geo,mat,name){
+  const o=new T.Mesh(geo,mat);o.name=name;parent.add(o);return o;
+ }
+ function ellipsoid(parent,mat,name,at,scale){
+  const o=shape(parent,sphere,mat,name);o.position.copy(at);o.scale.set(...scale);return o;
+ }
+ function segment(o,a,b,r){
+  const delta=b.clone().sub(a);
+  o.position.copy(a).lerp(b,.5);o.scale.set(r,delta.length(),r);
+  o.quaternion.setFromUnitVectors(V(0,1,0),delta.normalize());
+ }
+ function rod(parent,a,b,r,name){
+  const o=shape(parent,shaft,boneMat,name);segment(o,a,b,r);return o;
+ }
+ rod(rig,V(0,-32,0),V(0,60,0),5.2,'humerus');
+ ellipsoid(rig,boneMat,'shoulder',V(0,60,0),[8,8,8]);
+ ellipsoid(rig,boneMat,'elbow',V(0,-32,0),[7,7,7]);
+ for(const side of [-1,1]){
+  rod(fore,V(side*3.3,-3,0),V(side*5,-89,0),2.7,side<0?'ulna':'radius');
+  ellipsoid(fore,boneMat,'wrist',V(side*5,-89,0),[3.3,4,3.3]);
+ }
+ ellipsoid(fore,boneMat,'palm',V(0,-101,0),[9,12,3.5]);
+ for(let i=0;i<4;i++){
+  const x=-7+i*4.7;
+  rod(fore,V(x,-109,0),V(x,-125+Math.abs(i-1.5)*3,0),1.8,'finger');
+ }
+ rod(fore,V(-7,-100,0),V(-16,-112,0),2,'thumb');
+ const biceps=shape(rig,sphere,new T.MeshStandardMaterial({color:0xc84643,map,bumpMap:map,bumpScale:.6,roughness:.42}),'biceps');
+ const triceps=shape(rig,sphere,new T.MeshStandardMaterial({color:0x9f3545,map,bumpMap:map,bumpScale:.6,roughness:.42}),'triceps');
+ const tendons=Array.from({length:10},(_,i)=>shape(rig,shaft,tendonMat,'tendon-'+i));
+ const marks={};
+ function update(deg){
+  const a=deg*pi/180,f=deg/130;
+  fore.rotation.x=-a;fore.updateMatrix();
+  const attached=p=>p.clone().applyMatrix4(fore.matrix);
+  const frontTop=V(0,60,7),backTop=V(0,54,-5.2);
+  const bTop=V(0,46,15),bEnd=V(0,-17+25*f,15);
+  const tTop=V(0,40,-15),tEnd=V(0,-9-10*f,-15);
+  function belly(o,top,end,r){
+   o.position.copy(top).lerp(end,.5);o.scale.set(r,top.distanceTo(end)/2,r);
+  }
+  belly(biceps,bTop,bEnd,6.8+2.3*f);
+  belly(triceps,tTop,tEnd,8.7-1.9*f);
+  // Anterior radius attachment and posterior olecranon attachment.
+  const bLocal=V(3.8,-23,2.7),tLocal=V(-3.4,-8,-2.7);
+  const bAnchor=attached(bLocal),tAnchor=attached(tLocal);
+  const bGuide=V(6,-23+17*f,12+4*f);
+  // Route posterior tendon around the outside of the elbow, rather than
+  // cutting through the joint when the ulna rotates.
+  const arc=Array.from({length:5},(_,i)=>{
+   const angle=a*i/4;
+   return V(-4,-32-10*Math.sin(angle),-10*Math.cos(angle));
+  });
+  const paths=[[frontTop,bTop],[bEnd,bGuide],[bGuide,bAnchor],
+    [backTop,tTop],[tEnd,arc[0]],...arc.slice(1).map((p,i)=>[arc[i],p]),[arc[4],tAnchor]];
+  paths.forEach(([p,q],i)=>segment(tendons[i],p,q,1.65));
+  Object.assign(marks,{angle:deg,bicepsLength:bTop.distanceTo(bEnd),tricepsLength:tTop.distanceTo(tEnd),
+   bAnchor,tAnchor,bLocal,tLocal,frontTop,backTop,bTop,bEnd,tTop,tEnd});
+ }
+ rig.visible=false;update(0);
+ return {rig,fore,biceps,triceps,tendons,marks,update};
+}
 export function mountAtlas(canvas,fail){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
@@ -722,6 +793,13 @@ export function mountAtlas(canvas,fail){
  const balls=Array.from({length:24},()=>{
   const m=new T.Mesh(ballGeo,new T.MeshBasicMaterial({depthTest:false}));m.renderOrder=7;motion.add(m);return m;
  });
+ const bloodDots=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
+   depthTest:false,depthWrite:false,uniforms:{size:{value:6}},
+   vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
+   fragmentShader:'void main(){if(length(gl_PointCoord-vec2(.5))>.5)discard;gl_FragColor=vec4(1.,.86,.33,1.);}'
+ }));
+ bloodDots.geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(8*3),3).setUsage(T.DynamicDrawUsage));
+ bloodDots.visible=false;bloodDots.frustumCulled=false;bloodDots.renderOrder=7;root.add(bloodDots);
  const flowPaths={
  ear:[-1,1].map(s=>spline([[s*38,58,0],[s*22,58,0],[s*14,52,-6]])),
  nose:[spline([[0,64,43],[0,60,30],[0,51,23],[0,47,10]])],
@@ -735,7 +813,7 @@ export function mountAtlas(canvas,fail){
  eye:[-1,1].map(s=>spline([[s*15,56,39],[s*15,56,28],[s*3,55,10],[s*14,44,-25]]))};
  const bases=new Map(Object.values(groups).flatMap(g=>g.children.map(o=>[o,[o.position.clone(),o.scale.clone()]])));
  const ray=new T.Raycaster();
- let w,h,tunnel=null,lastMode='',current=null;
+ let w,h,tunnel=null,lastMode='',current=null,elbow=null;
  canvas.addEventListener('webglcontextlost',fail);
  function focusCamera(W,H,center,size,yaw,tilt){
    const span=Math.max(size,size*(size>560?.46:.82)*H/W);
@@ -800,6 +878,8 @@ export function mountAtlas(canvas,fail){
   const pixelScale=st.hd?(st.moving?1:Math.min(Math.max(1.75,devicePixelRatio),2.5,Math.sqrt(3100000/(W*H)))):.85;
   if(w!==W||h!==H||renderer.getPixelRatio()!==pixelScale){w=W;h=H;renderer.setPixelRatio(pixelScale);renderer.setSize(w,h,false)}
   const selected=cat[id],family=selected[4],whole=id==='all',cross=inside||whole;
+  const allMotion=whole&&!inside&&!!st.allMotion,arm=id==='muscle'&&!inside;
+  if(elbow)elbow.rig.visible=false;
   glass.uniforms.density.value=inside?.5:skin;
   const key=[id,inside,blood,st.layer,st.isolate].join();
   if(key!==lastMode){
@@ -854,11 +934,11 @@ export function mountAtlas(canvas,fail){
     for(const o of groups[k].children){
       const [pos,scale]=bases.get(o);o.position.copy(pos);o.scale.copy(scale);
       if(inside)continue;
-      if(id==='lungs'||id==='airway'||id==='diaphragm'){
+      if(allMotion||id==='lungs'||id==='airway'||id==='diaphragm'){
         if(k==='lungs'){o.scale.multiply(new T.Vector3(1+.09*wave,1+.13*wave,1+.12*wave));o.position.y-=wave*4}
         if(k==='diaphragm'){o.position.y-=wave*11;o.scale.y*=1-.5*wave}
       }
-      if((id==='heart'||id==='vessels')&&k==='heart'&&o.userData.chamber){
+      if((allMotion||id==='heart'||id==='vessels')&&k==='heart'&&o.userData.chamber){
        const atrial=o.userData.chamber==='atrium';
        const phase=((st.seconds??0)%.85)/.85;
        const pulse=Math.sin(pi*clamp((phase-(atrial?0:.22))/(atrial?.22:.42),0,1))**2;
@@ -868,7 +948,6 @@ export function mountAtlas(canvas,fail){
       }
       if(k==='bladder'&&(id==='kidney'||id==='bladder')&&o.geometry.type==='SphereGeometry')o.scale.multiplyScalar(.64+.45*t);
       if(id==='stomach'&&k==='stomach'&&o.geometry.type==='BufferGeometry')o.scale.x*=1-.21*wave;
-      if(id==='muscle'&&k==='muscle'&&pos.z>0){o.scale.y*=1-.18*wave;o.scale.x*=1+.4*wave;o.scale.z*=1+.4*wave}
     }
   }
   const source=flowPaths[id]||({nerves:flowPaths.brain,airway:flowPaths.lungs,diaphragm:flowPaths.lungs})[id];
@@ -899,6 +978,23 @@ export function mountAtlas(canvas,fail){
    o.material.color.set(breath?(t<.5?0x91fdff:0xffdbc2):source===flowPaths.bile||id==='liver'?0xbef559:0xffdf59);
    o.scale.setScalar(['pituitary','eye','ear','nose','tongue'].includes(id)?1.1:2.5);
   });
+  bloodDots.visible=allMotion&&(st.layer==='all'||st.layer==='heart');
+  if(bloodDots.visible){
+   const pts=tubes[1].pts,attr=bloodDots.geometry.attributes.position;
+   for(let i=0;i<8;i++){
+    const p=((st.seconds??0)/5.6+i/8)%1*(pts.length-1);
+    const at=pts[Math.floor(p)].clone().lerp(pts[Math.min(pts.length-1,Math.floor(p)+1)],p%1);
+    attr.setXYZ(i,at.x,at.y,at.z);
+   }
+   attr.needsUpdate=true;
+   bloodDots.material.uniforms.size.value=6*renderer.getPixelRatio();
+  }
+  if(arm){
+   if(!elbow){elbow=elbowRig(groups.muscle.children[0].material.map);root.add(elbow.rig)}
+   for(const group of Object.values(groups))group.visible=false;
+   track.visible=motion.visible=guides.visible=false;
+   elbow.rig.visible=true;elbow.update(clamp(st.angle??(t*130),0,130));
+  }else guides.visible=true;
   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();
   if(inside){
     if(!tunnel)tunnel=lumen();
@@ -908,15 +1004,16 @@ export function mountAtlas(canvas,fail){
     return locator(model,blood,pos,st.overview);
   }else{
     if(whole&&zoom>1)focusCamera(w,h,[0,384-135*Math.min(1,(zoom-1)/1.35),0],804/zoom,yaw,pitch);
+    else if(arm)focusCamera(w,h,[0,41,30],238/zoom,yaw,pitch);
     else focusCamera(w,h,selected[2],selected[3]/zoom,yaw,pitch);renderer.render(scene,cam);
   }
  }
  return {draw,project(p){
     const pt=v(p).applyQuaternion(root.quaternion).project(cam);
     return [w*(pt.x+1)/2,h*(1-pt.y)/2];
-  },sections:tubes.map(m=>m.sections.map(s=>[s.name,s.start/(m.pts.length-1),s.end/(m.pts.length-1)])),
+  },elbowState:()=>elbow,bloodDots,sections:tubes.map(m=>m.sections.map(s=>[s.name,s.start/(m.pts.length-1),s.end/(m.pts.length-1)])),
   pick(x,y){
-   if(current.inside)return;
+   if(current.inside||current.id==='muscle')return;
    ray.setFromCamera(new T.Vector2(x*2-1,1-y*2),cam);
    return ray.intersectObjects(body.pickable,false).find(r=>r.object.parent.visible&&r.object.material.opacity>.22)?.object.userData.part;
   },dispose(){canvas.removeEventListener('webglcontextlost',fail);disposeScene(scene);if(tunnel){disposeScene(tunnel.scene);tunnel.clean()}renderer.dispose();renderer.forceContextLoss()}

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.16",
+  "version": "v1.1.0-rc.17",
   "runtimeCount": 165,
   "precacheCount": 163,
   "files": [
@@ -648,7 +648,7 @@
     {
       "path": "index.html",
       "bytes": 1903,
-      "sha256": "f235789573f74750a76fbc1f00712354bae05d27d9bcdd45416f71de1b9b1994"
+      "sha256": "fc282907b49a5d4f4cf38067fc6884ea0a85b5867ec03b37f376c3245eb76d29"
     },
     {
       "path": "manifest.webmanifest",
@@ -662,8 +662,8 @@
     },
     {
       "path": "src/atlas-tour.js",
-      "bytes": 21999,
-      "sha256": "1bfb405190d89a3093d91912d8ac9b45a60828228da49b412e3223710175e0a5"
+      "bytes": 25753,
+      "sha256": "01be6011883bee46088dd8032d6d58a1bc18366fd330d103766d5de426fe60f2"
     },
     {
       "path": "src/content.js",
@@ -687,8 +687,8 @@
     },
     {
       "path": "src/three/atlas-lab.js",
-      "bytes": 48857,
-      "sha256": "264e093961005c587f5281d54abc5dd329c60c24ee77736a8dbb1201b472471b"
+      "bytes": 53925,
+      "sha256": "4390c1112284bc7a421c2595a89a377b8d3520bb3339e1cf6edeed3ce4f0964b"
     },
     {
       "path": "src/three/body-model.js",
@@ -822,13 +822,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 289485,
-      "sha256": "9b0e8be9fc264eb6584259cf9cf2be96bdecf97eca3ef1552e65794e416c077a"
+      "bytes": 289933,
+      "sha256": "88487751f6ee8d5d7bfde49fd8f6feafb6685e39cb3c95f54fb04a1eaf65107b"
     },
     {
       "path": "sw.js",
       "bytes": 30707,
-      "sha256": "aeac1ed79694fc053c09bc4975cd580762ccc07048bc79a92fbfcf92c5448b3c"
+      "sha256": "2537faff68eeb1ea2cbc4cbdcb8cc6acee65fbdc2b2d0de0fbf90856e5d8b65f"
     }
   ]
 }

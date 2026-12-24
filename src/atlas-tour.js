@@ -46,6 +46,11 @@ window.atlasTour=(()=>{
  <div class="at-panel"><div class="at-lead"><h2></h2><p></p></div>
  <div class="at-gases" hidden><span>●</span> O₂ 酸素　<span>◆</span> CO₂ 二酸化炭素</div>
  <div class="at-play">${btn('play','▶ 動かす')}<input aria-label="動きを進める" type="range" min="0" max="1000" value="0"><output></output></div>
+ <div class="at-motion-note" hidden></div>
+ <div class="at-muscle-info" hidden>
+ <p><strong><ruby>上腕二頭筋<rt>じょうわんにとうきん</rt></ruby>（内側）</strong> <span data-muscle="biceps"></span></p>
+ <p><strong><ruby>上腕三頭筋<rt>じょうわんさんとうきん</rt></ruby>（外側）</strong> <span data-muscle="triceps"></span></p>
+ <p>ひじの角度を変えて、<ruby>腱<rt>けん</rt></ruby>と骨のつながりを見よう。</p></div>
  <div class="at-layers">${btn('layer-all','すべて')}${btn('layer-stomach','消化')}${btn('layer-lungs','呼吸')}${btn('layer-heart','血液')}${btn('layer-kidney','尿')}${btn('layer-bones','骨')}${btn('layer-nerves','神経')}</div>
  <div class="at-organs">${list(Object.keys(cat).slice(1),'organ-')}</div>
  <div class="at-stops"></div>
@@ -89,7 +94,7 @@ window.atlasTour=(()=>{
   }
   annotateButtons('.at-organs');
   const factors=[.6,.8,1,1.25,1.5,2,2.5,3,4,5];
-  const st={cat,hd:true,id:'all',skin:.5,yaw:0,pitch:0,zoom:1,layer:'all',isolate:false,blood:false,overview:false,inside:false,t:0,seconds:0};
+  const st={cat,hd:true,id:'all',skin:.5,yaw:0,pitch:0,zoom:1,layer:'all',isolate:false,blood:false,overview:false,inside:false,t:0,seconds:0,angle:0,direction:1,allMotion:false};
   let api,dead=false,playing=false,frame=0,prev=0;
   const manual=()=>reduced||matchMedia('(prefers-reduced-motion:reduce)').matches;
   const range=q('.at-play input'),skin=q('.at-layer input');
@@ -116,6 +121,18 @@ window.atlasTour=(()=>{
     box.setAttribute('width',W-2);box.setAttribute('height',H-2);
     map.querySelectorAll('polyline').forEach(line=>line.setAttribute('points',tail));
     map.querySelector('.at-point').setAttribute('transform',`translate(${x} ${y}) rotate(${angle})`);
+    return;
+   }
+   if(!st.inside&&st.id==='muscle'){
+    const elbow=api.elbowState();
+    if(!elbow){svg.innerHTML='';return}
+    const W=canvas.clientWidth,H=canvas.clientHeight;
+    svg.innerHTML=[['二頭筋',elbow.biceps,-1],['三頭筋',elbow.triceps,1]].map(([name,o,side])=>{
+      const [x,y]=api.project([o.position.x,-o.position.y,o.position.z]);
+      if(x<0||x>W||y<0||y>H)return '';
+      const tx=side<0?8:W-8,ty=Math.max(45,Math.min(H-20,y+(side<0?-22:22)));
+      return '<path d="M'+x+' '+y+'L'+(side<0?tx+48:tx-48)+' '+ty+'" stroke="#d4edf5"/><circle cx="'+x+'" cy="'+y+'" r="3" fill="#ffdf8e"/><text x="'+tx+'" y="'+(ty+4)+'" font-size="13" font-weight="700" fill="white" text-anchor="'+(side<0?'start':'end')+'">'+name+'</text>';
+    }).join('');
     return;
    }
    if(st.inside||st.id!=='all'||st.layer!=='all'){svg.innerHTML='';return}
@@ -158,7 +175,14 @@ window.atlasTour=(()=>{
   function paint(){
     if(dead||!api)return;
     if(!paintFrame)paintFrame=requestAnimationFrame(flush);
-    range.value=Math.round(st.t*1000);
+    const arm=!st.inside&&st.id==='muscle';
+    range.value=arm?Math.round(st.angle):Math.round(st.t*1000);
+    if(arm)range.setAttribute('aria-valuetext',Math.round(st.angle)+'度');
+    if(arm){
+     const flex=st.direction>=0;
+     q('[data-muscle=biceps]').innerHTML=read(flex?'ちぢむ（短く太く）':'ゆるむ（長く細く）');
+     q('[data-muscle=triceps]').innerHTML=read(flex?'ゆるむ（長く細く）':'ちぢむ（短く太く）');
+    }
     let caption='';
     if(st.inside){
      const i=Math.max(0,sector());
@@ -174,20 +198,41 @@ window.atlasTour=(()=>{
      caption=(i+1)+' / '+parts[+st.blood].length;
     }else{
      q('.at-way').textContent=Math.cos(st.yaw)<-.55?'背面':Math.cos(st.yaw)>.55?'正面':'側面';
-     caption=air.includes(st.id)?(st.t<=.5?'吸う':'はく'):Math.round(st.t*100)+'%';
+     caption=arm?Math.round(st.angle)+'°':st.id==='all'?(st.allMotion?(st.t<.5?'息を吸う':'息をはく'):'停止中'):air.includes(st.id)?(st.t<=.5?'吸う':'はく'):Math.round(st.t*100)+'%';
     }
     q('output').textContent=caption;
   }
   function tick(now){
     if(!playing||dead)return;
+    if(manual()){stop();paint();return}
+    const elapsed=Math.max(0,now-prev),dt=clamp(elapsed,0,150);prev=now;
+    if(!st.inside&&st.id==='all'){
+     st.seconds+=dt/1000;st.t=(st.seconds/3.4)%1;paint();frame=requestAnimationFrame(tick);return;
+    }
+    if(!st.inside&&st.id==='muscle'){
+     st.angle+=st.direction*dt*130/2600;
+     if(st.angle>=130){st.angle=130;st.direction=-1}
+     else if(st.angle<=0){st.angle=0;st.direction=1}
+     paint();frame=requestAnimationFrame(tick);return;
+    }
     const duration=st.inside?26500:air.includes(st.id)?5600:7500;
-    st.seconds+=Math.max(0,now-prev)/1000;
-    st.t=clamp(st.t+clamp(now-prev,0,350)/duration,0,1);prev=now;
+    st.seconds+=elapsed/1000;
+    st.t=clamp(st.t+clamp(elapsed,0,350)/duration,0,1);prev=now;
     paint();if(st.t>=1)stop();else frame=requestAnimationFrame(tick);
   }
   function play(){
     if(playing){stop();paint();return}
-    if(st.t>=.999){st.t=0;st.seconds=0}
+    if(!st.inside&&st.id==='all'){
+     st.allMotion=true;st.layer='all';
+     if(manual()){st.seconds+=.2125;st.t=(st.seconds/3.4)%1;stop();ui();return}
+     ui();
+    }else if(!st.inside&&st.id==='muscle'){
+     if(st.angle>=130)st.direction=-1;
+     if(st.angle<=0)st.direction=1;
+     if(manual()){
+      st.angle=clamp(st.angle+st.direction*10,0,130);paint();return;
+     }
+    }else if(st.t>=.999){st.t=0;st.seconds=0}
     if(manual()){st.seconds+=.085;st.t=Math.min(1,st.t+.05);paint();return}
     prev=performance.now();playing=true;buttons('play').textContent='Ⅱ とめる';frame=requestAnimationFrame(tick);
   }
@@ -201,7 +246,15 @@ window.atlasTour=(()=>{
    q('.at-organs').hidden=inside;
    q('.at-layers').hidden=!whole||inside;
    q('.at-camera').hidden=q('.at-layer').hidden=inside;
-   q('.at-play').hidden=!inside&&['all','bones'].includes(id);
+   const arm=!inside&&id==='muscle',all=!inside&&whole;
+   q('.at-play').hidden=!inside&&id==='bones';
+   q('.at-motion-note').hidden=!(arm||all);
+   q('.at-motion-note').textContent=arm?'骨・筋肉・腱のつながりを簡略化した模型です。皮膚・血管・神経は省略しています。':'呼吸・拍動・血液の流れを同時に観察。速さは模式（呼吸1回に拍動4回）です。';
+   q('.at-muscle-info').hidden=!arm;
+   range.hidden=all;range.max=arm?130:1000;range.step=1;
+   range.setAttribute('aria-label',arm?'ひじの角度（度）':'動きを進める');
+   range.setAttribute('aria-valuetext',arm?Math.round(st.angle)+'度':Math.round(st.t*100)+'%');
+   if(arm)q('.at-layer').hidden=true;
    buttons('locator').hidden=!inside;
    buttons('locator').textContent=st.overview?'左下を拡大':'左下を全体図に';
    q('.at-key').textContent=!inside&&whole?'指でまわす  ·  タッチで拡大':'';
@@ -226,14 +279,14 @@ window.atlasTour=(()=>{
    paint();
   }
   function select(id){
-   stop();Object.assign(st,{inside:false,id,t:0,seconds:0,zoom:1,layer:'all',isolate:false,pitch:0,yaw:['adrenal','kidney','pancreas'].includes(id)?pi:0});
+   stop();Object.assign(st,{inside:false,id,t:0,seconds:0,angle:0,direction:1,allMotion:false,zoom:1,layer:'all',isolate:false,pitch:0,yaw:['adrenal','kidney','pancreas'].includes(id)?pi:id==='muscle'?.85:0});
    ui();
-   if(!manual()&&!q('.at-play').hidden)play();
+   if(!manual()&&!['muscle','all'].includes(id)&&!q('.at-play').hidden)play();
   }
   function act(key){
    if(!api)return;
    if(key.startsWith('organ-')){select(key.slice(6));if(innerWidth<=760)host.scrollIntoView({block:'start'});return}
-   if(key.startsWith('layer-'))st.layer=key.slice(6);
+   if(key.startsWith('layer-')){stop();st.allMotion=false;st.layer=key.slice(6);}
    if(key==='whole'){select('all');return}
    if(key==='gut'||key==='blood'){
      if(innerWidth<=760)host.scrollIntoView({block:'start'});
@@ -263,7 +316,18 @@ window.atlasTour=(()=>{
   };
   buttons('left').ariaLabel='左に回す';buttons('right').ariaLabel='右に回す';
   host.onclick=e=>{const b=e.target.closest('[data-at]');if(b)act(b.dataset.at)};
-  range.oninput=()=>{stop();st.t=+range.value/1000;st.seconds=st.t*7.5;paint()};
+  range.oninput=()=>{
+   stop();
+   if(!st.inside&&st.id==='muscle'){
+    const next=+range.value;st.direction=next>=st.angle?1:-1;st.angle=next;
+    range.setAttribute('aria-valuetext',next+'度');
+   }else{
+    st.t=+range.value/1000;
+    if(!st.inside&&st.id==='all'){st.allMotion=true;st.seconds=st.t*3.4}
+    else st.seconds=st.t*7.5;
+   }
+   paint();
+  };
   skin.oninput=()=>{st.skin=(100-skin.value)/100;paint()};
   canvas.onpointerdown=e=>{
     if(!api||!e.isPrimary)return;
