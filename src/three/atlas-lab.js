@@ -136,8 +136,8 @@ function surfaceMap(kind,overlay){
      break;
     }
     // Outside surfaces only. Leave the internal voyage wall independent.
-    case 'liver': f=.35*broad+.39*mottled+.16*fine+.08*grain;break;
-    case 'kidney': f=.28*broad+.44*noise(u+.045*broad,v,27,10)+.09*mottled+.06*grain;break;
+    case 'liver': f=.5*(.35*broad+.39*mottled+.16*fine+.08*grain);break;
+    case 'kidney': f=.5*(.28*broad+.44*noise(u+.045*broad,v,27,10)+.09*mottled+.06*grain);break;
     case 'brain': f=.38*broad+.62*noise(u+.04*broad,v,28,18)+.12*fine+.04*grain;break;
     case 'pancreas': f=.25*noise(u,v,16,12)+.18*mottled+.12*grain;break;
     case 'stomach': f=.13*broad+.1*noise(u+.05*sin(tau*v),v,52,11)+.08*grain;break;

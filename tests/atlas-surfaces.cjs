@@ -51,7 +51,13 @@ const assert=require('node:assert/strict');
   if(process.env.BASELINE==='1')return;
   assert.deepEqual(report.profiles.eye,['iris',false]);
   assert.deepEqual(report.vascular.sort(),['diaphragm','kidney','large','liver','lungs','small','stomach']);
-  for(const id of ['brain','liver','kidney'])assert(report.contrast[id]>35,id);
+  assert(report.contrast.brain>35,'brain');
+  // Half-amplitude tissue with the original vessel overlay. Guard against
+  // both a flat surface and the earlier high-contrast mottling (62 / 70).
+  for(const id of ['liver','kidney']){
+   const spread=report.contrast[id];
+   assert(spread>35&&spread<52,id+' contrast: '+spread);
+  }
   assert(report.calls<=396&&report.triangles<=618496);
   assert(report.bytes<=2*1024*1024*4);
   for(const id of ['heart','muscle','lungs','bones','brain','liver','kidney','pancreas','stomach','small','large','bladder','nerves','tongue','vessels','gullet']){
