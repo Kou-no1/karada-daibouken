@@ -842,13 +842,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 290824,
-      "sha256": "8aa59f338e40a599c29180703bcf86bb279d166398bc67f5d1170325408d4b8a"
+      "bytes": 290878,
+      "sha256": "8eac3ac3cef7c7941515c0a5fadee221c9b984d003af9fb005ef59d344fa83b4"
     },
     {
       "path": "sw.js",
       "bytes": 31239,
-      "sha256": "1aaba44e7da4278667f3f9f12496b88eb910ef6b5783423d8e0392b79ec40548"
+      "sha256": "321205b23ee964c81372df5798ccac0a09acce25de7782079d79cc6877faa27c"
     }
   ]
 }
