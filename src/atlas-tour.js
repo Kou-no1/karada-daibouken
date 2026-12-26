@@ -40,7 +40,7 @@ window.atlasTour=(()=>{
  <span class="at-badge">立体模型</span><span class="at-way"></span><div class="at-loading">模型を準備中…</div>
  <div class="at-key"></div><button type="button" data-at="locator" hidden></button></div>
  <div class="at-zoom">${btn('minus','−')}<span aria-live="polite">100%</span>${btn('plus','＋')}${btn('fit','全体')}${btn('detail','高精細')}</div>
- <div class="at-camera">${btn('left','↶')}${btn('reset','正面')}${btn('back','背中')}${btn('right','↷')}</div>
+ <div class="at-camera">${btn('left','↶')}${btn('reset','正面')}${btn('back','背中')}${btn('right','↷')}${btn('side','横')}</div>
  <div class="at-layer"><label>体の透け方<input aria-label="体の透け方" type="range" min="0" max="100" value="50"></label>${btn('isolate','周りをかくす')}</div>
  </div>
  <div class="at-panel"><div class="at-lead"><h2></h2><p></p></div>
@@ -50,7 +50,11 @@ window.atlasTour=(()=>{
  <div class="at-muscle-info" hidden>
  <p><strong><ruby>上腕二頭筋<rt>じょうわんにとうきん</rt></ruby>（内側）</strong> <span data-muscle="biceps"></span></p>
  <p><strong><ruby>上腕三頭筋<rt>じょうわんさんとうきん</rt></ruby>（外側）</strong> <span data-muscle="triceps"></span></p>
- <p>ひじの角度を変えて、<ruby>腱<rt>けん</rt></ruby>と骨のつながりを見よう。</p></div>
+ <p>ひじの角度を変えて、<ruby>腱<rt>けん</rt></ruby>と骨のつながりを見よう。</p>
+ <p>筋肉の変化は、分かりやすいように大きくしています</p>
+ <div class="at-arm-controls">${btn('compare','のばしたときの形とくらべる')}${btn('bone-only','骨だけ')}</div>
+ <p class="at-reference-key" hidden>水色の太い線：0°の筋肉の輪郭</p>
+ <p class="at-arm-credit">BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC Attribution 4.0 International</a> · <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">公式利用条件</a> · <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener">公式配布</a>（形状を加工・変形）</p></div>
  <div class="at-layers">${btn('layer-all','すべて')}${btn('layer-stomach','消化')}${btn('layer-lungs','呼吸')}${btn('layer-heart','血液')}${btn('layer-kidney','尿')}${btn('layer-bones','骨')}${btn('layer-nerves','神経')}</div>
  <div class="at-organs">${list(Object.keys(cat).slice(1),'organ-')}</div>
  <div class="at-stops"></div>
@@ -94,7 +98,7 @@ window.atlasTour=(()=>{
   }
   annotateButtons('.at-organs');
   const factors=[.6,.8,1,1.25,1.5,2,2.5,3,4,5];
-  const st={cat,hd:true,id:'all',skin:.5,yaw:0,pitch:0,zoom:1,layer:'all',isolate:false,blood:false,overview:false,inside:false,t:0,seconds:0,angle:0,direction:1,allMotion:false};
+  const st={cat,hd:true,id:'all',skin:.5,yaw:0,pitch:0,zoom:1,layer:'all',isolate:false,blood:false,overview:false,inside:false,t:0,seconds:0,angle:0,direction:1,allMotion:false,compare:false,boneOnly:false};
   let api,dead=false,playing=false,frame=0,prev=0;
   const manual=()=>reduced||matchMedia('(prefers-reduced-motion:reduce)').matches;
   const range=q('.at-play input'),skin=q('.at-layer input');
@@ -125,10 +129,10 @@ window.atlasTour=(()=>{
    }
    if(!st.inside&&st.id==='muscle'){
     const elbow=api.elbowState();
-    if(!elbow){svg.innerHTML='';return}
+    if(!elbow||st.boneOnly){svg.innerHTML='';return}
     const W=canvas.clientWidth,H=canvas.clientHeight;
-    svg.innerHTML=[['二頭筋',elbow.biceps,-1],['三頭筋',elbow.triceps,1]].map(([name,o,side])=>{
-      const [x,y]=api.project([o.position.x,-o.position.y,o.position.z]);
+    svg.innerHTML=[['二頭筋','biceps'],['三頭筋','triceps']].map(([name,kind])=>[name,...api.armLabel(kind)]).sort((a,b)=>a[1]-b[1]).map(([name,x,y],i)=>{
+      const side=i===0?-1:1;
       if(x<0||x>W||y<0||y>H)return '';
       const tx=side<0?8:W-8,ty=Math.max(45,Math.min(H-20,y+(side<0?-22:22)));
       return '<path d="M'+x+' '+y+'L'+(side<0?tx+48:tx-48)+' '+ty+'" stroke="#d4edf5"/><circle cx="'+x+'" cy="'+y+'" r="3" fill="#ffdf8e"/><text x="'+tx+'" y="'+(ty+4)+'" font-size="13" font-weight="700" fill="white" text-anchor="'+(side<0?'start':'end')+'">'+name+'</text>';
@@ -180,8 +184,10 @@ window.atlasTour=(()=>{
     if(arm)range.setAttribute('aria-valuetext',Math.round(st.angle)+'度');
     if(arm){
      const flex=st.direction>=0;
-     q('[data-muscle=biceps]').innerHTML=read(flex?'ちぢむ（短く太く）':'ゆるむ（長く細く）');
-     q('[data-muscle=triceps]').innerHTML=read(flex?'ゆるむ（長く細く）':'ちぢむ（短く太く）');
+     const active=playing&&st.angle>0&&st.angle<130;
+     const status=st.angle===0?'のばした位置':'曲げた位置';
+     q('[data-muscle=biceps]').innerHTML=read(!playing?'曲げるほど、短く太くなる':!active?status:flex?'曲げるとき、ちぢむ':'のばすとき、ゆるむ');
+     q('[data-muscle=triceps]').innerHTML=read(!playing?'曲げるほど、長く細くなる':!active?status:flex?'曲げるとき、ゆるむ':'のばすとき、ちぢむ');
     }
     let caption='';
     if(st.inside){
@@ -197,7 +203,7 @@ window.atlasTour=(()=>{
      }
      caption=(i+1)+' / '+parts[+st.blood].length;
     }else{
-     q('.at-way').textContent=Math.cos(st.yaw)<-.55?'背面':Math.cos(st.yaw)>.55?'正面':'側面';
+     q('.at-way').textContent=Math.cos(st.yaw)<-.55?'背面':Math.cos(st.yaw)>.55?'正面':arm?'横':'側面';
      caption=arm?Math.round(st.angle)+'°':st.id==='all'?(st.allMotion?(st.t<.5?'息を吸う':'息をはく'):'停止中'):air.includes(st.id)?(st.t<=.5?'吸う':'はく'):Math.round(st.t*100)+'%';
     }
     q('output').textContent=caption;
@@ -251,6 +257,9 @@ window.atlasTour=(()=>{
    q('.at-motion-note').hidden=!(arm||all);
    q('.at-motion-note').textContent=arm?'骨・筋肉・腱のつながりを簡略化した模型です。皮膚・血管・神経は省略しています。':'呼吸・拍動・血液の流れを同時に観察。速さは模式（呼吸1回に拍動4回）です。';
    q('.at-muscle-info').hidden=!arm;
+   buttons('side').hidden=!arm;
+   q('.at-reference-key').hidden=!arm||!st.compare||st.boneOnly;
+   buttons('compare').disabled=st.boneOnly;
    range.hidden=all;range.max=arm?130:1000;range.step=1;
    range.setAttribute('aria-label',arm?'ひじの角度（度）':'動きを進める');
    range.setAttribute('aria-valuetext',arm?Math.round(st.angle)+'度':Math.round(st.t*100)+'%');
@@ -276,10 +285,12 @@ window.atlasTour=(()=>{
    q('.at-foot').textContent=hint+'速さは目安です。青は見分けるための色。本当の血液は、酸素が少ないと暗い赤です。';
    buttons('locator').removeAttribute('aria-pressed');
    buttons('detail').setAttribute('aria-pressed',st.hd);
+   buttons('compare').setAttribute('aria-pressed',st.compare);
+   buttons('bone-only').setAttribute('aria-pressed',st.boneOnly);
    paint();
   }
   function select(id){
-   stop();Object.assign(st,{inside:false,id,t:0,seconds:0,angle:0,direction:1,allMotion:false,zoom:1,layer:'all',isolate:false,pitch:0,yaw:['adrenal','kidney','pancreas'].includes(id)?pi:id==='muscle'?.85:0});
+   stop();Object.assign(st,{inside:false,id,t:0,seconds:0,angle:0,direction:1,allMotion:false,zoom:1,layer:'all',isolate:false,pitch:0,yaw:['adrenal','kidney','pancreas'].includes(id)?pi:id==='muscle'?pi/2:0,compare:false,boneOnly:false});
    ui();
    if(!manual()&&!['muscle','all'].includes(id)&&!q('.at-play').hidden)play();
   }
@@ -297,7 +308,9 @@ window.atlasTour=(()=>{
    if(key.startsWith('stop-')){stop();st.t=api.sections[+st.blood][+key.slice(5)][1]+.0001;paint();return}
    if(key==='locator'){st.overview=!st.overview;ui();return}
    if(key==='play'){play();return}
-   if(key==='reset'||key==='back'){st.yaw=key==='reset'?0:pi;st.pitch=0;st.zoom=1}
+   if(key==='reset'||key==='back'||key==='side'){st.yaw=key==='side'?pi/2:key==='reset'?(st.id==='muscle'?.5:0):pi;st.pitch=0;st.zoom=1}
+   if(key==='compare')st.compare=!st.compare;
+   if(key==='bone-only')st.boneOnly=!st.boneOnly;
    if(key==='left'||key==='right')st.yaw+=key==='left'?-.55:.55;
    if(key==='plus'||key==='minus')st.zoom=factors[clamp(factors.indexOf(st.zoom)+(key==='plus'?1:-1),0,factors.length-1)];
    if(key==='fit')st.zoom=1;

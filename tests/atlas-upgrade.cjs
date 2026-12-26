@@ -66,6 +66,19 @@ async function waitWorker(page,test,arg){
   assert(response.fromServiceWorker()&&response.ok());
   await offline.locator('.vt-atlas').waitFor();
   assert.deepEqual(await snapshot(offline),saved);assert.deepEqual(errors,[]);
-  console.log('OK RC14 → RC17, offline restart, learning history and storage unchanged');
+  // New model must be available without contacting the model provider.
+  await offline.locator('.vt-atlas').click();
+  await offline.locator('.at-loading').waitFor({state:'hidden'});
+  await offline.locator('[data-at=organ-muscle]').click();
+  await offline.waitForFunction(()=>document.querySelector('.at-labels')?.textContent.includes('二頭筋'));
+  await offline.locator('.at-play input').evaluate(e=>{e.value=90;e.dispatchEvent(new Event('input',{bubbles:true}))});
+  assert.equal(await offline.locator('.at-play output').textContent(),'90°');
+  await offline.locator('[data-at=compare]').click();
+  assert(await offline.locator('.at-reference-key').isVisible());
+  assert.match(await offline.locator('.at-arm-credit').innerText(),/CC Attribution 4.0/);
+  await offline.locator('.at-tabs a').click();
+  await offline.locator('.vt-atlas').waitFor();
+  assert.deepEqual(await snapshot(offline),saved);assert.deepEqual(errors,[]);
+  console.log('OK RC14 → RC17, offline restart and BP3D arm, learning history and storage unchanged');
  }finally{server.close();await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

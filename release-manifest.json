@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "appId": "karada-daibouken",
   "version": "v1.1.0-rc.17",
-  "runtimeCount": 165,
-  "precacheCount": 163,
+  "runtimeCount": 169,
+  "precacheCount": 167,
   "files": [
     {
       "path": ".nojekyll",
@@ -521,6 +521,16 @@
       "sha256": "7ad31e104bf97815cbdbd000c5a9c1fdd6fe565180e632b0237061754244db5b"
     },
     {
+      "path": "assets/bp3d-arm/ATTRIBUTION.txt",
+      "bytes": 1086,
+      "sha256": "a9f4c35baf365fc73a046d824883456335a89c6cb0fef4c7ccb9cbb78ae75ea2"
+    },
+    {
+      "path": "assets/bp3d-arm/parts-selected.tsv",
+      "bytes": 4620,
+      "sha256": "35ad489c3114dd9bddcc817a4d0a1fd592536f18a6670bc68c1aec91927dc84c"
+    },
+    {
       "path": "assets/icon-192.png",
       "bytes": 15949,
       "sha256": "5568acc0de2b999e46bb96488b2ef40b7d96fe737f24595eea2570231f0da6e1"
@@ -662,8 +672,8 @@
     },
     {
       "path": "src/atlas-tour.js",
-      "bytes": 25753,
-      "sha256": "01be6011883bee46088dd8032d6d58a1bc18366fd330d103766d5de426fe60f2"
+      "bytes": 27331,
+      "sha256": "743d5c348cd312cd44f1dcd9c7c69d09b78ee8f61d0312893fc2865af7a6c261"
     },
     {
       "path": "src/content.js",
@@ -687,8 +697,8 @@
     },
     {
       "path": "src/three/atlas-lab.js",
-      "bytes": 53925,
-      "sha256": "4390c1112284bc7a421c2595a89a377b8d3520bb3339e1cf6edeed3ce4f0964b"
+      "bytes": 50288,
+      "sha256": "d7c2c0f6f42e947c3a9abcded6e2a3fe2251a35e2ac8bfd0433831ff048b8c53"
     },
     {
       "path": "src/three/body-model.js",
@@ -704,6 +714,16 @@
       "path": "src/three/body-ui.js",
       "bytes": 9828,
       "sha256": "752c460ad9346a8ca5fa6a2ab4b4875401c5b6bed84a6c37ef8f9c7e068d8fc8"
+    },
+    {
+      "path": "src/three/bp3d-arm-data.js",
+      "bytes": 2447080,
+      "sha256": "0c03f7256ff560babcac37eec9e7141d3b17d7fc3660463eaf7119bd2008240e"
+    },
+    {
+      "path": "src/three/bp3d-arm.js",
+      "bytes": 7990,
+      "sha256": "7e38c3f199dfa7deb1e3723927c4962a551a630144619b91eb1d7b35eeba8889"
     },
     {
       "path": "src/three/elbow-scene.js",
@@ -822,13 +842,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 289933,
-      "sha256": "88487751f6ee8d5d7bfde49fd8f6feafb6685e39cb3c95f54fb04a1eaf65107b"
+      "bytes": 290435,
+      "sha256": "abdecfc746a6acd82c7dc52350153908e75b8d7fd348d3d4ac34533549cef0cc"
     },
     {
       "path": "sw.js",
-      "bytes": 30707,
-      "sha256": "2537faff68eeb1ea2cbc4cbdcb8cc6acee65fbdc2b2d0de0fbf90856e5d8b65f"
+      "bytes": 31239,
+      "sha256": "2b13ef8216e21cc81406c0817085139dc7c9d60fc1907fcf953742df464e3176"
     }
   ]
 }

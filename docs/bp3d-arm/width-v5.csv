@@ -1,0 +1,13 @@
+﻿version,muscle,angle_deg,side_max_width_mm,width_at_y_mm,outer_landmark_span_mm
+v4,biceps,0,33.13,132,124.04
+v4,biceps,90,55.74,158,94.12
+v4,biceps,130,66.37,166,80.83
+v5,biceps,0,33.13,132,124.04
+v5,biceps,90,50.64,151,99.73
+v5,biceps,130,58.31,160,88.95
+v4,triceps,0,48.29,126,121.62
+v4,triceps,90,33.3,187,140.52
+v4,triceps,130,31.22,203,148.94
+v5,triceps,0,48.29,126,121.62
+v5,triceps,90,33.3,187,140.52
+v5,triceps,130,31.22,203,148.94

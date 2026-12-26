@@ -1094,3 +1094,11 @@ main[data-route=home] .go-atlas,.vt .vt-atlas{display:flex;justify-content:cente
 .at-motion-note[hidden],.at-muscle-info[hidden],.at-layer[hidden]{display:none!important}
 .at-play input{min-width:0;flex:1}
 .at-play input[hidden]{display:none!important}
+
+/* BP3D arm controls only: retain the existing atlas and 2D lesson layout. */
+.at-arm-controls{display:flex;flex-wrap:wrap;gap:8px; margin:8px 0}
+.at-arm-controls button{max-width:100%;white-space:normal;min-height:44px}
+.at-arm-controls button[aria-pressed=true]{outline:3px solid #007a86;outline-offset:-3px}
+.at-arm-credit{font-size:.75rem;overflow-wrap:anywhere;line-height:1.5}
+.at-reference-key{font-weight:700;color:#086b7a}
+.at-muscle-info [hidden],.at-camera [hidden]{display:none!important}

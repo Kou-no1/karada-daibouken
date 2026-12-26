@@ -4,6 +4,7 @@ const {launch,fixture,base}=require('./atlas-harness.cjs'),assert=require('node:
  try{
  const {p,close}=await fixture(browser,base,{width:480,height:480});
  const result=await p.evaluate(async()=>{
+  const assert=(ok,msg='geometry assertion')=>{if(!ok)throw Error(msg)};assert.equal=(a,b)=>assert(a===b,a+' != '+b);
   const T=await import('./src/three/vendor/three.module.min.js'),{renderer,body}=api;
   const budget=()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
   const stats=[],pictures=[],arm=[];
@@ -21,28 +22,58 @@ const {launch,fixture,base}=require('./atlas-harness.cjs'),assert=require('node:
     const image=shot({id:'muscle',angle,yaw,skin:0});
     pictures.push({name:angle+'° '+view,url:image.canvas.toDataURL('image/jpeg',.93)});
    }
-   const {fore,marks,tendons,biceps,triceps}=api.elbowState();
-   const endpoint=(o,end)=>new T.Vector3(0,end*.5,0).applyMatrix4(o.matrix);
-   const close=(a,b)=>a.distanceTo(b);
-   const distanceToSegment=(p,a,b)=>{const d=b.clone().sub(a);return p.distanceTo(a.clone().addScaledVector(d,Math.max(0,Math.min(1,p.clone().sub(a).dot(d)/d.lengthSq()))))};
-   // Sample the actual tapered belly surfaces and the two forearm shafts.
-   let clearance=Infinity;
-   for(const muscle of [biceps,triceps]){
-    const vertices=muscle.geometry.attributes.position;
-    for(let i=0;i<vertices.count;i++){
-     const q=new T.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(muscle.matrix);
-     clearance=Math.min(clearance,distanceToSegment(q,new T.Vector3(0,-32,0),new T.Vector3(0,60,0))-5.2);
-     for(const s of [-1,1]){
-      const a=new T.Vector3(s*3.3,-3,0).applyMatrix4(fore.matrix),b=new T.Vector3(s*5,-89,0).applyMatrix4(fore.matrix);
-      clearance=Math.min(clearance,distanceToSegment(q,a,b)-2.7);
-     }
+   const {fore,muscles,bones,references,source,camera}=api.elbowState();
+   // Measure actual displayed vertices, not the former schematic cylinders.
+   const v=(m,i)=>new T.Vector3().fromBufferAttribute(m.geometry.attributes.position,i);
+   const landmarkSpan=kind=>{
+    const candidates=muscles.filter(o=>o.p.kind===kind).flatMap(({m,frames})=>{
+     const a=frames[0],out=[];for(let i=0;i<a.length;i+=3)out.push({m,i:i/3,y:a[i+1],z:a[i+2]});
+     return out;
+    });
+    const mean=y=>candidates.filter(q=>Math.abs(q.y-y)<=4).sort((a,b)=>(kind==='biceps'?1:-1)*(b.z-a.z)).slice(0,5).reduce((sum,q)=>sum+v(q.m,q.i).y,0)/5;
+    return mean(200)-mean(75);
+   };
+   function surfaceDistance(point,target){
+    const g=target.geometry,idx=g.index,tri=new T.Triangle(),near=new T.Vector3();let distance=Infinity;
+    target.updateWorldMatrix(true,false);
+    const local=target.worldToLocal(point.clone());
+    for(let i=0;i<idx.count;i+=3){
+     tri.set(v(target,idx.getX(i)),v(target,idx.getX(i+1)),v(target,idx.getX(i+2)));
+     // Quantization can collapse a source triangle; its zero-area face
+     // has no interior. Include all three segments instead.
+     if(tri.getArea()<1e-10){
+      for(const [a,b] of [[tri.a,tri.b],[tri.b,tri.c],[tri.c,tri.a]]){
+       const edge=b.clone().sub(a),den=edge.lengthSq();
+       distance=Math.min(distance,local.distanceTo(a.clone().addScaledVector(edge,den?Math.max(0,Math.min(1,local.clone().sub(a).dot(edge)/den)):0)));
+      }
+     }else distance=Math.min(distance,tri.closestPointToPoint(local,near).distanceTo(local));
+    }
+    return distance;
+   }
+   const anchors=muscles.flatMap(({m,p})=>p.anchors.map(a=>{
+    const target=[...bones,...muscles.map(q=>q.m)].find(o=>o.name===source.parts.find(q=>q.id===a.bone).name);
+    m.updateWorldMatrix(true,false);
+    return surfaceDistance(m.localToWorld(v(m,a.index)),target);
+   }));
+   for(const mesh of [...bones,...muscles.map(q=>q.m)]){
+    mesh.updateWorldMatrix(true,false);
+    for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+     const p=mesh.localToWorld(v(mesh,i)).project(camera);
+     assert(Math.abs(p.x)<1&&Math.abs(p.y)<1,'ordinary view clips '+mesh.name+' '+angle);
     }
    }
-   arm.push({angle,biceps:marks.bicepsLength,triceps:marks.tricepsLength,clearance,
-    bAnchor:close(endpoint(tendons[2],1),marks.bLocal.clone().applyMatrix4(fore.matrix)),
-    tAnchor:close(endpoint(tendons[9],1),marks.tLocal.clone().applyMatrix4(fore.matrix)),
-    origins:[close(endpoint(tendons[0],-1),marks.frontTop),close(endpoint(tendons[3],-1),marks.backTop)],
-    ...budget()});
+   const stats=budget();
+   assert.equal(stats.triangles,47018);assert.equal(stats.calls,36);
+   assert.equal(muscles.length,5);assert.equal(bones.length,31);
+   assert(Math.abs(fore.quaternion.angleTo(new T.Quaternion().setFromAxisAngle(new T.Vector3(...source.axis),(12-angle)*Math.PI/180)))<1e-6);
+   assert(references.every((ref,i)=>ref.geometry.attributes.position.array.every((x,j)=>x===muscles[i].frames[0][j])));
+   const cyan=ctx=>{const a=ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height).data;let n=0;for(let i=0;i<a.length;i+=4)if(a[i]>65&&a[i]<205&&a[i+1]>210&&a[i+2]>220)n++;return n};
+   const unmarked=cyan(shot({id:'muscle',angle,yaw:Math.PI/2}));
+   const image=shot({id:'muscle',angle,yaw:Math.PI/2,compare:true});
+   assert(cyan(image)>unmarked+250,'visible comparison outline');
+   const overlay=budget();assert.equal(overlay.calls,42);assert.equal(overlay.triangles,63324);
+   pictures.push({name:angle+'° 輪郭',url:image.canvas.toDataURL('image/jpeg',.93)});
+   arm.push({angle,biceps:landmarkSpan('biceps'),triceps:landmarkSpan('triceps'),anchors,maxAnchorGap:Math.max(...anchors),...stats,overlay});
   }
   shot();const returned=budget();
   // Compose a readable evidence sheet from the actual WebGL frames.
@@ -51,8 +82,8 @@ const {launch,fixture,base}=require('./atlas-harness.cjs'),assert=require('node:
   ctx.font='bold 24px sans-serif';ctx.fillStyle='#123448';
   for(const [i,item] of pictures.entries()){
    const img=new Image();img.src=item.url;await img.decode();
-   const x=i<6?i%3*486:((i-6)%2)*486+243;
-   const y=i<6?Math.floor(i/3)*510:(2+Math.floor((i-6)/2))*510;ctx.fillText(item.name,x+8,y+25);ctx.drawImage(img,x,y+30);
+   const x=i%3*486;
+   const y=Math.floor(i/3)*510;ctx.fillText(item.name,x+8,y+25);ctx.drawImage(img,x,y+30);
   }
   return {baseline,initial,ls,dy,motion,arm,returned,image:canvas.toDataURL('image/jpeg',.92)};
  });
@@ -63,8 +94,7 @@ const {launch,fixture,base}=require('./atlas-harness.cjs'),assert=require('node:
  assert(result.motion[1].heart<result.initial&&result.motion[3].lung>result.ls&&result.motion[3].diaphragm<result.dy);
  assert.notDeepEqual(result.motion[0].dots,result.motion[1].dots);
  for(let i=0;i<result.arm.length;i++){
-  const a=result.arm[i];assert(a.clearance>=0,'muscle/bone contact '+JSON.stringify(a));
-  assert(a.bAnchor<1e-4&&a.tAnchor<1e-4&&a.origins.every(x=>x<1e-4));
+  const a=result.arm[i];assert(a.maxAnchorGap<.03,'BP3D attachment '+JSON.stringify(a));
   if(i){assert(a.biceps<result.arm[i-1].biceps);assert(a.triceps>result.arm[i-1].triceps)}
  }
  await close();
@@ -76,9 +106,16 @@ const {launch,fixture,base}=require('./atlas-harness.cjs'),assert=require('node:
  const play=page.locator('[data-at=play]');assert.match(await play.textContent(),/コマ送り/);
  await play.click();assert.match(await page.locator('.at-play output').textContent(),/息/);
  await page.locator('[data-at=organ-muscle]').click();const range=page.locator('.at-play input');
- assert.equal(await range.inputValue(),'0');assert.equal(await range.getAttribute('max'),'130');
+ assert.equal(await range.inputValue(),'0');
+ assert.equal(await page.locator('.at-way').textContent(),'横');
+ assert.match(await page.locator('.at-arm-credit').innerText(),/CC Attribution 4.0/);
+ assert.match(await page.locator('[data-muscle=biceps]').textContent(),/曲げるほど/);assert.equal(await range.getAttribute('max'),'130');
  await play.click();assert.equal(await range.inputValue(),'10');
  await range.evaluate(e=>{e.value='90';e.dispatchEvent(new Event('input',{bubbles:true}))});assert.match(await page.locator('.at-play output').textContent(),/90°/);
+ await page.locator('[data-at=compare]').click();assert.equal(await page.locator('[data-at=compare]').getAttribute('aria-pressed'),'true');
+ assert(await page.locator('.at-reference-key').isVisible());
+ await page.locator('[data-at=bone-only]').click();assert(await page.locator('[data-at=compare]').isDisabled());
+ await page.locator('[data-at=bone-only]').click();assert(await page.locator('.at-reference-key').isVisible());
  await page.emulateMedia({reducedMotion:'no-preference'});
  await play.click();await page.waitForFunction(()=>document.querySelector('.at-play input').value!=='90');
  await play.click();assert.match(await play.textContent(),/動かす/);
