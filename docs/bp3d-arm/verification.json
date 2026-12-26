@@ -1,0 +1,1589 @@
+{
+  "angles": {
+    "0": {
+      "bonePairs": 0,
+      "musclePairs": 63,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "1": {
+      "bonePairs": 0,
+      "musclePairs": 72,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "2": {
+      "bonePairs": 0,
+      "musclePairs": 68,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "3": {
+      "bonePairs": 0,
+      "musclePairs": 68,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "4": {
+      "bonePairs": 0,
+      "musclePairs": 68,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "5": {
+      "bonePairs": 0,
+      "musclePairs": 62,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "6": {
+      "bonePairs": 0,
+      "musclePairs": 64,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "7": {
+      "bonePairs": 0,
+      "musclePairs": 64,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0163
+    },
+    "8": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "9": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "10": {
+      "bonePairs": 0,
+      "musclePairs": 47,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "11": {
+      "bonePairs": 0,
+      "musclePairs": 52,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "12": {
+      "bonePairs": 0,
+      "musclePairs": 58,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0173
+    },
+    "13": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0169
+    },
+    "14": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "15": {
+      "bonePairs": 0,
+      "musclePairs": 49,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "16": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "17": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0169
+    },
+    "18": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0172
+    },
+    "19": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "20": {
+      "bonePairs": 0,
+      "musclePairs": 49,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0158
+    },
+    "21": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "22": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "23": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "24": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "25": {
+      "bonePairs": 0,
+      "musclePairs": 49,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "26": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "27": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "28": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0157
+    },
+    "29": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "30": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "31": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "32": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0178
+    },
+    "33": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0166
+    },
+    "34": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "35": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "36": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "37": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "38": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0165
+    },
+    "39": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "40": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "41": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "42": {
+      "bonePairs": 0,
+      "musclePairs": 65,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.02
+    },
+    "43": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0209
+    },
+    "44": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0172
+    },
+    "45": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "46": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "47": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0167
+    },
+    "48": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "49": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "50": {
+      "bonePairs": 0,
+      "musclePairs": 49,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "51": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "52": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0159
+    },
+    "53": {
+      "bonePairs": 0,
+      "musclePairs": 60,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "54": {
+      "bonePairs": 0,
+      "musclePairs": 69,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "55": {
+      "bonePairs": 0,
+      "musclePairs": 54,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.018
+    },
+    "56": {
+      "bonePairs": 0,
+      "musclePairs": 69,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "57": {
+      "bonePairs": 0,
+      "musclePairs": 81,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "58": {
+      "bonePairs": 0,
+      "musclePairs": 82,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "59": {
+      "bonePairs": 0,
+      "musclePairs": 79,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "60": {
+      "bonePairs": 0,
+      "musclePairs": 59,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "61": {
+      "bonePairs": 0,
+      "musclePairs": 66,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "62": {
+      "bonePairs": 0,
+      "musclePairs": 90,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "63": {
+      "bonePairs": 0,
+      "musclePairs": 94,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "64": {
+      "bonePairs": 0,
+      "musclePairs": 86,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "65": {
+      "bonePairs": 0,
+      "musclePairs": 75,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "66": {
+      "bonePairs": 0,
+      "musclePairs": 88,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "67": {
+      "bonePairs": 0,
+      "musclePairs": 96,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "68": {
+      "bonePairs": 0,
+      "musclePairs": 100,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "69": {
+      "bonePairs": 0,
+      "musclePairs": 94,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "70": {
+      "bonePairs": 0,
+      "musclePairs": 75,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "71": {
+      "bonePairs": 0,
+      "musclePairs": 81,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "72": {
+      "bonePairs": 0,
+      "musclePairs": 84,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.017
+    },
+    "73": {
+      "bonePairs": 0,
+      "musclePairs": 90,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0169
+    },
+    "74": {
+      "bonePairs": 0,
+      "musclePairs": 92,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "75": {
+      "bonePairs": 0,
+      "musclePairs": 85,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0175
+    },
+    "76": {
+      "bonePairs": 0,
+      "musclePairs": 89,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "77": {
+      "bonePairs": 0,
+      "musclePairs": 86,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "78": {
+      "bonePairs": 0,
+      "musclePairs": 91,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "79": {
+      "bonePairs": 0,
+      "musclePairs": 91,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "80": {
+      "bonePairs": 0,
+      "musclePairs": 78,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "81": {
+      "bonePairs": 0,
+      "musclePairs": 89,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "82": {
+      "bonePairs": 0,
+      "musclePairs": 89,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0156
+    },
+    "83": {
+      "bonePairs": 0,
+      "musclePairs": 97,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0174
+    },
+    "84": {
+      "bonePairs": 0,
+      "musclePairs": 100,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "85": {
+      "bonePairs": 0,
+      "musclePairs": 94,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "86": {
+      "bonePairs": 0,
+      "musclePairs": 102,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "87": {
+      "bonePairs": 0,
+      "musclePairs": 106,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0161
+    },
+    "88": {
+      "bonePairs": 0,
+      "musclePairs": 106,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "89": {
+      "bonePairs": 0,
+      "musclePairs": 106,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "90": {
+      "bonePairs": 0,
+      "musclePairs": 88,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "91": {
+      "bonePairs": 0,
+      "musclePairs": 105,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "92": {
+      "bonePairs": 0,
+      "musclePairs": 105,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0157
+    },
+    "93": {
+      "bonePairs": 0,
+      "musclePairs": 105,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0189
+    },
+    "94": {
+      "bonePairs": 0,
+      "musclePairs": 103,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0175
+    },
+    "95": {
+      "bonePairs": 0,
+      "musclePairs": 97,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "96": {
+      "bonePairs": 0,
+      "musclePairs": 105,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0196
+    },
+    "97": {
+      "bonePairs": 0,
+      "musclePairs": 114,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0234
+    },
+    "98": {
+      "bonePairs": 0,
+      "musclePairs": 107,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0227
+    },
+    "99": {
+      "bonePairs": 0,
+      "musclePairs": 111,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0176
+    },
+    "100": {
+      "bonePairs": 0,
+      "musclePairs": 107,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "101": {
+      "bonePairs": 0,
+      "musclePairs": 114,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0165
+    },
+    "102": {
+      "bonePairs": 0,
+      "musclePairs": 124,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0206
+    },
+    "103": {
+      "bonePairs": 0,
+      "musclePairs": 130,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0202
+    },
+    "104": {
+      "bonePairs": 0,
+      "musclePairs": 113,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "105": {
+      "bonePairs": 0,
+      "musclePairs": 113,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "106": {
+      "bonePairs": 0,
+      "musclePairs": 113,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "107": {
+      "bonePairs": 0,
+      "musclePairs": 134,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.02
+    },
+    "108": {
+      "bonePairs": 0,
+      "musclePairs": 142,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0205
+    },
+    "109": {
+      "bonePairs": 0,
+      "musclePairs": 133,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0166
+    },
+    "110": {
+      "bonePairs": 0,
+      "musclePairs": 127,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "111": {
+      "bonePairs": 0,
+      "musclePairs": 153,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0163
+    },
+    "112": {
+      "bonePairs": 0,
+      "musclePairs": 171,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.02
+    },
+    "113": {
+      "bonePairs": 0,
+      "musclePairs": 166,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0192
+    },
+    "114": {
+      "bonePairs": 0,
+      "musclePairs": 156,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "115": {
+      "bonePairs": 0,
+      "musclePairs": 153,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "116": {
+      "bonePairs": 0,
+      "musclePairs": 164,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "117": {
+      "bonePairs": 0,
+      "musclePairs": 166,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0156
+    },
+    "118": {
+      "bonePairs": 0,
+      "musclePairs": 162,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "119": {
+      "bonePairs": 0,
+      "musclePairs": 154,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "120": {
+      "bonePairs": 0,
+      "musclePairs": 143,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "121": {
+      "bonePairs": 0,
+      "musclePairs": 165,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "122": {
+      "bonePairs": 0,
+      "musclePairs": 160,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "123": {
+      "bonePairs": 0,
+      "musclePairs": 176,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0164
+    },
+    "124": {
+      "bonePairs": 0,
+      "musclePairs": 172,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0165
+    },
+    "125": {
+      "bonePairs": 0,
+      "musclePairs": 167,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0194
+    },
+    "126": {
+      "bonePairs": 0,
+      "musclePairs": 181,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0166
+    },
+    "127": {
+      "bonePairs": 0,
+      "musclePairs": 175,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0187
+    },
+    "128": {
+      "bonePairs": 0,
+      "musclePairs": 174,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0187
+    },
+    "129": {
+      "bonePairs": 0,
+      "musclePairs": 183,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    },
+    "130": {
+      "bonePairs": 0,
+      "musclePairs": 180,
+      "deepFaceSamples": 0,
+      "maxFaceDepth": 0.0,
+      "maxAnchorGap": 0.0155
+    }
+  },
+  "diagnosticDetails": {
+    "0": {
+      "BP5558": {
+        "faces": [
+          3377,
+          3378,
+          3382,
+          3405,
+          3406,
+          3409,
+          3410
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 7,
+          "BP8464": 0,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.011131925508379936,
+          0.015055185183882713
+        ]
+      },
+      "BP5566": {
+        "faces": [
+          44,
+          75,
+          82,
+          83
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 0,
+          "BP8464": 4,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.0013788739452138543,
+          0.0026816469617187977
+        ]
+      },
+      "BP5562": {
+        "faces": [
+          306,
+          313,
+          318,
+          321,
+          348,
+          395,
+          396,
+          398,
+          399,
+          411,
+          440,
+          441,
+          448,
+          529,
+          1512,
+          1513,
+          1514,
+          1515,
+          1639
+        ],
+        "overlap": {
+          "BP9206": 5,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 24
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.010237659327685833,
+          0.0012823151191696525
+        ]
+      },
+      "BP5550": {
+        "faces": [
+          1023,
+          1039,
+          1296,
+          1297,
+          3869,
+          3874,
+          4005,
+          4006,
+          4009,
+          4196,
+          4198,
+          4216
+        ],
+        "overlap": {
+          "BP9206": 18,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.005191660951822996,
+          0.01547378208488226
+        ]
+      },
+      "BP5564": {
+        "faces": [
+          2853,
+          2860,
+          2861
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 5,
+          "BP8464": 0,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.004550633952021599,
+          0.007578057702630758
+        ]
+      }
+    },
+    "2": {
+      "BP5558": {
+        "faces": [
+          3377,
+          3378,
+          3382,
+          3405,
+          3406,
+          3409,
+          3410
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 7,
+          "BP8464": 0,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.008350880816578865,
+          0.015055185183882713
+        ]
+      },
+      "BP5566": {
+        "faces": [
+          44,
+          75,
+          82,
+          83
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 0,
+          "BP8464": 4,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.0027879260014742613,
+          0.0026816469617187977
+        ]
+      },
+      "BP5562": {
+        "faces": [
+          306,
+          313,
+          318,
+          321,
+          395,
+          396,
+          398,
+          399,
+          411,
+          440,
+          441,
+          529,
+          1512,
+          1513,
+          1514,
+          1515,
+          1639
+        ],
+        "overlap": {
+          "BP9206": 5,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 18
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.013133430853486061,
+          0.0012823151191696525
+        ]
+      },
+      "BP5550": {
+        "faces": [
+          301,
+          302,
+          316,
+          359,
+          360,
+          361,
+          1023,
+          1039,
+          1296,
+          1297,
+          3869,
+          3874,
+          4005,
+          4006,
+          4009,
+          4196,
+          4198,
+          4216
+        ],
+        "overlap": {
+          "BP9206": 18,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 6
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.007719752844423056,
+          0.01547378208488226
+        ]
+      },
+      "BP5564": {
+        "faces": [
+          330,
+          407,
+          408,
+          420,
+          421,
+          2853,
+          2860,
+          2861
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 5,
+          "BP8464": 0,
+          "BP8233": 5
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.012743237428367138,
+          0.007578057702630758
+        ]
+      }
+    },
+    "45": {
+      "BP5558": {
+        "faces": [
+          3377,
+          3378,
+          3382,
+          3405,
+          3406,
+          3409,
+          3410
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 7,
+          "BP8464": 0,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          8.778633491601795e-05,
+          0.015055185183882713
+        ]
+      },
+      "BP5566": {
+        "faces": [
+          44,
+          75,
+          82,
+          83
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 0,
+          "BP8464": 4,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.013085562735795975,
+          0.0026816469617187977
+        ]
+      },
+      "BP5562": {
+        "faces": [
+          318,
+          321,
+          395,
+          396,
+          398,
+          399,
+          411,
+          440,
+          441,
+          529,
+          1512,
+          1513,
+          1514,
+          1515,
+          1639
+        ],
+        "overlap": {
+          "BP9206": 5,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 20
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.0022703385911881924,
+          0.0012823151191696525
+        ]
+      },
+      "BP5550": {
+        "faces": [
+          3869,
+          3874,
+          4005,
+          4006,
+          4009,
+          4196,
+          4198,
+          4216
+        ],
+        "overlap": {
+          "BP9206": 8,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.015374954789876938,
+          0.01547378208488226
+        ]
+      },
+      "BP5564": {
+        "faces": [
+          330,
+          407,
+          408,
+          420,
+          421,
+          2853,
+          2860,
+          2861
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 5,
+          "BP8464": 0,
+          "BP8233": 5
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.008951038122177124,
+          0.007578057702630758
+        ]
+      }
+    },
+    "90": {
+      "BP5558": {
+        "faces": [
+          3377,
+          3378,
+          3382,
+          3405,
+          3406,
+          3409,
+          3410
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 7,
+          "BP8464": 0,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.0054803406819701195,
+          0.015055185183882713
+        ]
+      },
+      "BP5566": {
+        "faces": [
+          44,
+          75,
+          82,
+          83
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 0,
+          "BP8464": 4,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.004782536067068577,
+          0.0026816469617187977
+        ]
+      },
+      "BP5562": {
+        "faces": [
+          147,
+          149,
+          182,
+          190,
+          318,
+          319,
+          321,
+          1512,
+          1513,
+          1514,
+          1515,
+          1639
+        ],
+        "overlap": {
+          "BP9206": 5,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 37
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.004882429260760546,
+          0.0012823151191696525
+        ]
+      },
+      "BP5550": {
+        "faces": [
+          301,
+          302,
+          316,
+          359,
+          360,
+          361,
+          3869,
+          3874,
+          4005,
+          4006,
+          4009,
+          4196,
+          4198,
+          4216
+        ],
+        "overlap": {
+          "BP9206": 8,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 6
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          3.8544440030818805e-05,
+          0.01547378208488226
+        ]
+      },
+      "BP5564": {
+        "faces": [
+          105,
+          106,
+          110,
+          344,
+          672,
+          678,
+          2853,
+          2860,
+          2861
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 5,
+          "BP8464": 0,
+          "BP8233": 16
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.00420888839289546,
+          0.007578057702630758
+        ]
+      }
+    },
+    "130": {
+      "BP5558": {
+        "faces": [
+          3377,
+          3378,
+          3382,
+          3405,
+          3406,
+          3409,
+          3410
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 7,
+          "BP8464": 0,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.0055803158320486546,
+          0.015055185183882713
+        ]
+      },
+      "BP5566": {
+        "faces": [
+          44,
+          75,
+          82,
+          83
+        ],
+        "overlap": {
+          "BP9206": 0,
+          "BP9101": 0,
+          "BP8464": 4,
+          "BP8233": 0
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.00358986621722579,
+          0.0026816469617187977
+        ]
+      },
+      "BP5562": {
+        "faces": [
+          22,
+          60,
+          165,
+          182,
+          190,
+          270,
+          319,
+          323,
+          618,
+          619,
+          623,
+          735,
+          1512,
+          1513,
+          1514,
+          1515,
+          1639
+        ],
+        "overlap": {
+          "BP9206": 52,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 23
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.0024745820555835962,
+          0.0012823151191696525
+        ]
+      },
+      "BP5550": {
+        "faces": [
+          301,
+          302,
+          316,
+          359,
+          360,
+          361,
+          664,
+          882,
+          3869,
+          3874,
+          4005,
+          4006,
+          4009,
+          4196,
+          4198,
+          4216
+        ],
+        "overlap": {
+          "BP9206": 24,
+          "BP9101": 0,
+          "BP8464": 0,
+          "BP8233": 8
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.004824724048376083,
+          0.01547378208488226
+        ]
+      },
+      "BP5564": {
+        "faces": [
+          105,
+          106,
+          215,
+          229,
+          303,
+          307,
+          309,
+          310,
+          314,
+          330,
+          344,
+          407,
+          408,
+          420,
+          421,
+          462,
+          463,
+          669,
+          672,
+          677,
+          827,
+          828,
+          2853,
+          2860,
+          2861
+        ],
+        "overlap": {
+          "BP9206": 40,
+          "BP9101": 5,
+          "BP8464": 0,
+          "BP8233": 17
+        },
+        "faceSamplesInside": 0,
+        "maxFaceDepth": 0.0,
+        "anchors": [
+          0.004922030959278345,
+          0.007578057702630758
+        ]
+      }
+    }
+  }
+}

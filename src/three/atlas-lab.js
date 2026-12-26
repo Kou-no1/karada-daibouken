@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {createBp3dArm} from './bp3d-arm.js';
 // Positions in this teaching model: subject facing us, y down, z anterior.
 const v=([x,y,z=0])=>new T.Vector3(x,-y,z);
 const pi=Math.PI, tau=2*pi, clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
@@ -722,6 +723,13 @@ export function mountAtlas(canvas,fail){
  const balls=Array.from({length:24},()=>{
   const m=new T.Mesh(ballGeo,new T.MeshBasicMaterial({depthTest:false}));m.renderOrder=7;motion.add(m);return m;
  });
+ const bloodDots=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
+   depthTest:false,depthWrite:false,uniforms:{size:{value:6}},
+   vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
+   fragmentShader:'void main(){if(length(gl_PointCoord-vec2(.5))>.5)discard;gl_FragColor=vec4(1.,.86,.33,1.);}'
+ }));
+ bloodDots.geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(8*3),3).setUsage(T.DynamicDrawUsage));
+ bloodDots.visible=false;bloodDots.frustumCulled=false;bloodDots.renderOrder=7;root.add(bloodDots);
  const flowPaths={
  ear:[-1,1].map(s=>spline([[s*38,58,0],[s*22,58,0],[s*14,52,-6]])),
  nose:[spline([[0,64,43],[0,60,30],[0,51,23],[0,47,10]])],
@@ -735,7 +743,7 @@ export function mountAtlas(canvas,fail){
  eye:[-1,1].map(s=>spline([[s*15,56,39],[s*15,56,28],[s*3,55,10],[s*14,44,-25]]))};
  const bases=new Map(Object.values(groups).flatMap(g=>g.children.map(o=>[o,[o.position.clone(),o.scale.clone()]])));
  const ray=new T.Raycaster();
- let w,h,tunnel=null,lastMode='',current=null;
+ let w,h,tunnel=null,lastMode='',current=null,elbow=null;
  canvas.addEventListener('webglcontextlost',fail);
  function focusCamera(W,H,center,size,yaw,tilt){
    const span=Math.max(size,size*(size>560?.46:.82)*H/W);
@@ -800,6 +808,12 @@ export function mountAtlas(canvas,fail){
   const pixelScale=st.hd?(st.moving?1:Math.min(Math.max(1.75,devicePixelRatio),2.5,Math.sqrt(3100000/(W*H)))):.85;
   if(w!==W||h!==H||renderer.getPixelRatio()!==pixelScale){w=W;h=H;renderer.setPixelRatio(pixelScale);renderer.setSize(w,h,false)}
   const selected=cat[id],family=selected[4],whole=id==='all',cross=inside||whole;
+  const allMotion=whole&&!inside&&!!st.allMotion,arm=id==='muscle'&&!inside;
+  if(arm){
+   if(!elbow)elbow=createBp3dArm(renderer);
+   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
+   elbow.draw(st,w,h);return;
+  }
   glass.uniforms.density.value=inside?.5:skin;
   const key=[id,inside,blood,st.layer,st.isolate].join();
   if(key!==lastMode){
@@ -854,11 +868,11 @@ export function mountAtlas(canvas,fail){
     for(const o of groups[k].children){
       const [pos,scale]=bases.get(o);o.position.copy(pos);o.scale.copy(scale);
       if(inside)continue;
-      if(id==='lungs'||id==='airway'||id==='diaphragm'){
+      if(allMotion||id==='lungs'||id==='airway'||id==='diaphragm'){
         if(k==='lungs'){o.scale.multiply(new T.Vector3(1+.09*wave,1+.13*wave,1+.12*wave));o.position.y-=wave*4}
         if(k==='diaphragm'){o.position.y-=wave*11;o.scale.y*=1-.5*wave}
       }
-      if((id==='heart'||id==='vessels')&&k==='heart'&&o.userData.chamber){
+      if((allMotion||id==='heart'||id==='vessels')&&k==='heart'&&o.userData.chamber){
        const atrial=o.userData.chamber==='atrium';
        const phase=((st.seconds??0)%.85)/.85;
        const pulse=Math.sin(pi*clamp((phase-(atrial?0:.22))/(atrial?.22:.42),0,1))**2;
@@ -868,7 +882,6 @@ export function mountAtlas(canvas,fail){
       }
       if(k==='bladder'&&(id==='kidney'||id==='bladder')&&o.geometry.type==='SphereGeometry')o.scale.multiplyScalar(.64+.45*t);
       if(id==='stomach'&&k==='stomach'&&o.geometry.type==='BufferGeometry')o.scale.x*=1-.21*wave;
-      if(id==='muscle'&&k==='muscle'&&pos.z>0){o.scale.y*=1-.18*wave;o.scale.x*=1+.4*wave;o.scale.z*=1+.4*wave}
     }
   }
   const source=flowPaths[id]||({nerves:flowPaths.brain,airway:flowPaths.lungs,diaphragm:flowPaths.lungs})[id];
@@ -899,6 +912,18 @@ export function mountAtlas(canvas,fail){
    o.material.color.set(breath?(t<.5?0x91fdff:0xffdbc2):source===flowPaths.bile||id==='liver'?0xbef559:0xffdf59);
    o.scale.setScalar(['pituitary','eye','ear','nose','tongue'].includes(id)?1.1:2.5);
   });
+  bloodDots.visible=allMotion&&(st.layer==='all'||st.layer==='heart');
+  if(bloodDots.visible){
+   const pts=tubes[1].pts,attr=bloodDots.geometry.attributes.position;
+   for(let i=0;i<8;i++){
+    const p=((st.seconds??0)/5.6+i/8)%1*(pts.length-1);
+    const at=pts[Math.floor(p)].clone().lerp(pts[Math.min(pts.length-1,Math.floor(p)+1)],p%1);
+    attr.setXYZ(i,at.x,at.y,at.z);
+   }
+   attr.needsUpdate=true;
+   bloodDots.material.uniforms.size.value=6*renderer.getPixelRatio();
+  }
+  guides.visible=true;
   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();
   if(inside){
     if(!tunnel)tunnel=lumen();
@@ -914,11 +939,11 @@ export function mountAtlas(canvas,fail){
  return {draw,project(p){
     const pt=v(p).applyQuaternion(root.quaternion).project(cam);
     return [w*(pt.x+1)/2,h*(1-pt.y)/2];
-  },sections:tubes.map(m=>m.sections.map(s=>[s.name,s.start/(m.pts.length-1),s.end/(m.pts.length-1)])),
+  },elbowState:()=>elbow,armLabel:kind=>elbow?.label(kind,w,h),bloodDots,sections:tubes.map(m=>m.sections.map(s=>[s.name,s.start/(m.pts.length-1),s.end/(m.pts.length-1)])),
   pick(x,y){
-   if(current.inside)return;
+   if(current.inside||current.id==='muscle')return;
    ray.setFromCamera(new T.Vector2(x*2-1,1-y*2),cam);
    return ray.intersectObjects(body.pickable,false).find(r=>r.object.parent.visible&&r.object.material.opacity>.22)?.object.userData.part;
-  },dispose(){canvas.removeEventListener('webglcontextlost',fail);disposeScene(scene);if(tunnel){disposeScene(tunnel.scene);tunnel.clean()}renderer.dispose();renderer.forceContextLoss()}
+  },dispose(){canvas.removeEventListener('webglcontextlost',fail);disposeScene(scene);elbow?.dispose();if(tunnel){disposeScene(tunnel.scene);tunnel.clean()}renderer.dispose();renderer.forceContextLoss()}
  };
 }

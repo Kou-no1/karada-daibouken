@@ -1,0 +1,16 @@
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International
+License: https://creativecommons.org/licenses/by/4.0/
+Official license: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+Official download: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+Source: https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip
+Source bytes: 142717267
+Source SHA-256: ac7d9ab0b3d75b4c75445f0f39e3782f309bbb321d2191f449773107ae504793
+Retrieved: 2026-12-24 JST
+Changes: extracted right arm, reindexed coincident vertices, rotated/translated coordinate frame,
+decimated scapula to 60%, subdivided existing muscle edges, deformed existing muscles,
+pinned endpoints, collision clearance adjustment, quantized meshes and added colors/materials.
+No separate tendon meshes were added. No original archive is bundled.
+Individual official FJ IDs are in parts-selected.tsv and each OBJ header.
+Three.js r180: MIT; see src/three/vendor/LICENSE.txt.
+
+Integrated from approved v5 d3212c2ee34276b180ece5927aa0daa76851e482.
