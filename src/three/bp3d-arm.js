@@ -30,7 +30,7 @@ export function createBp3dArm(renderer){
  const referenceMaterial=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false,side:T.DoubleSide});
  const mask=new T.WebGLRenderTarget(1,1,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,stencilBuffer:false});
  const strokeMaterial=new T.ShaderMaterial({
-  uniforms:{maskTex:{value:mask.texture},texel:{value:new T.Vector2(1,1)},radius:{value:3.5}},
+  uniforms:{maskTex:{value:mask.texture},texel:{value:new T.Vector2(1,1)},radius:{value:1.4}},
   transparent:true,depthWrite:false,depthTest:false,
   vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
   fragmentShader:`uniform sampler2D maskTex;uniform vec2 texel;uniform float radius;varying vec2 vUv;
@@ -99,7 +99,7 @@ export function createBp3dArm(renderer){
     const size=renderer.getDrawingBufferSize(new T.Vector2());
     if(mask.width!==size.x||mask.height!==size.y)mask.setSize(size.x,size.y);
     strokeMaterial.uniforms.texel.value.set(1/size.x,1/size.y);
-    strokeMaterial.uniforms.radius.value=(w>=600?4.2:3)*renderer.getPixelRatio();
+    strokeMaterial.uniforms.radius.value=(w>=600?2:1.4)*renderer.getPixelRatio();
     renderer.setRenderTarget(mask);renderer.clear();renderer.render(referenceScene,camera);renderer.setRenderTarget(null);
    }
    renderer.clear();renderer.render(scene,camera);

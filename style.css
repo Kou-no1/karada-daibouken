@@ -1099,6 +1099,9 @@ main[data-route=home] .go-atlas,.vt .vt-atlas{display:flex;justify-content:cente
 .at-arm-controls{display:flex;flex-wrap:wrap;gap:8px; margin:8px 0}
 .at-arm-controls button{max-width:100%;white-space:normal;min-height:44px}
 .at-arm-controls button[aria-pressed=true]{outline:3px solid #007a86;outline-offset:-3px}
-.at-arm-credit{font-size:.75rem;overflow-wrap:anywhere;line-height:1.5}
+.at .at-arm-credit{font-size:.75rem;overflow-wrap:anywhere;line-height:1.5}
+.at .at-arm-credit a{display:inline;min-height:0;min-width:0;border:0;border-radius:0;background:none;padding:0;color:#15445b;font:inherit;text-align:inherit;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+.at .at-arm-credit a:hover{background:none;text-decoration-thickness:2px}
+.at .at-arm-credit a:focus-visible{outline:2px solid #007a86;outline-offset:2px}
 .at-reference-key{font-weight:700;color:#086b7a}
 .at-muscle-info [hidden],.at-camera [hidden]{display:none!important}

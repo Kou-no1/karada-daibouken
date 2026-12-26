@@ -1,0 +1,28 @@
+{
+  "390": {
+    "beforeCyanPixels": 2545,
+    "afterCyanPixels": 1127,
+    "ratio": 0.443,
+    "offPixelsDeltaAbove20": 0,
+    "beforeCreditHeight": 245.953125,
+    "afterCreditHeight": 54,
+    "afterCreditLines": 3,
+    "sourceExact": true,
+    "linkURLsExact": true,
+    "errors": [],
+    "overflow": false
+  },
+  "1440": {
+    "beforeCyanPixels": 4201,
+    "afterCyanPixels": 1807,
+    "ratio": 0.43,
+    "offPixelsDeltaAbove20": 0,
+    "beforeCreditHeight": 225.5625,
+    "afterCreditHeight": 36,
+    "afterCreditLines": 2,
+    "sourceExact": true,
+    "linkURLsExact": true,
+    "errors": [],
+    "overflow": false
+  }
+}

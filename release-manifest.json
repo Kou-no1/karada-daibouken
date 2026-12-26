@@ -723,7 +723,7 @@
     {
       "path": "src/three/bp3d-arm.js",
       "bytes": 7990,
-      "sha256": "7e38c3f199dfa7deb1e3723927c4962a551a630144619b91eb1d7b35eeba8889"
+      "sha256": "0b0761dd0a6633a258e9ced6146a5bd39f39ffecbc0024cf28dce3738ec746f1"
     },
     {
       "path": "src/three/elbow-scene.js",
@@ -842,13 +842,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 290435,
-      "sha256": "abdecfc746a6acd82c7dc52350153908e75b8d7fd348d3d4ac34533549cef0cc"
+      "bytes": 290824,
+      "sha256": "8aa59f338e40a599c29180703bcf86bb279d166398bc67f5d1170325408d4b8a"
     },
     {
       "path": "sw.js",
       "bytes": 31239,
-      "sha256": "2b13ef8216e21cc81406c0817085139dc7c9d60fc1907fcf953742df464e3176"
+      "sha256": "1aaba44e7da4278667f3f9f12496b88eb910ef6b5783423d8e0392b79ec40548"
     }
   ]
 }

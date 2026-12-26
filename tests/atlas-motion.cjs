@@ -114,6 +114,28 @@ const {launch,fixture,base}=require('./atlas-harness.cjs'),assert=require('node:
  await range.evaluate(e=>{e.value='90';e.dispatchEvent(new Event('input',{bubbles:true}))});assert.match(await page.locator('.at-play output').textContent(),/90°/);
  await page.locator('[data-at=compare]').click();assert.equal(await page.locator('[data-at=compare]').getAttribute('aria-pressed'),'true');
  assert(await page.locator('.at-reference-key').isVisible());
+ // Keep the source links readable and compact at the most bent pose.
+ await range.evaluate(e=>{e.value='130';e.dispatchEvent(new Event('input',{bubbles:true}))});
+ assert.match(await page.locator('.at-play output').textContent(),/130°/);
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:900});
+  const credit=await page.locator('.at-arm-credit').evaluate(el=>{
+   const links=[...el.querySelectorAll('a')].map(a=>({name:a.textContent,url:a.href,display:getComputedStyle(a).display,decoration:getComputedStyle(a).textDecorationLine}));
+   const lines=Math.round(el.getBoundingClientRect().height/parseFloat(getComputedStyle(el).lineHeight));
+   return {links,lines,text:el.textContent,overflow:document.documentElement.scrollWidth>innerWidth};
+  });
+  assert.deepEqual(credit.links.map(({name,url})=>[name,url]),[
+   ['CC Attribution 4.0 International','https://creativecommons.org/licenses/by/4.0/'],
+   ['公式利用条件','https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html'],
+   ['公式配布','https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html']
+  ]);
+  assert.equal(credit.text,'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International · 公式利用条件 · 公式配布（形状を加工・変形）');
+  assert(credit.links.every(a=>a.display==='inline'&&a.decoration.includes('underline')));
+  assert(credit.lines>=2&&credit.lines<=3,JSON.stringify({width,...credit}));
+  assert(!credit.overflow);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await range.evaluate(e=>{e.value='90';e.dispatchEvent(new Event('input',{bubbles:true}))});
  await page.locator('[data-at=bone-only]').click();assert(await page.locator('[data-at=compare]').isDisabled());
  await page.locator('[data-at=bone-only]').click();assert(await page.locator('.at-reference-key').isVisible());
  await page.emulateMedia({reducedMotion:'no-preference'});
