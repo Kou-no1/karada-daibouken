@@ -45,12 +45,13 @@ window.atlasTour=(()=>{
  </div>
  <div class="at-panel"><div class="at-lead"><h2></h2><p></p></div>
  <div class="at-gases" hidden><span>●</span> O₂ 酸素　<span>◆</span> CO₂ 二酸化炭素</div>
+ <div class="at-limbs" role="group" aria-label="筋肉の模型" hidden>${btn('arm','うで')}${btn('leg','あし')}</div>
  <div class="at-play">${btn('play','▶ 動かす')}<input aria-label="動きを進める" type="range" min="0" max="1000" value="0"><output></output></div>
  <div class="at-motion-note" hidden></div>
  <div class="at-muscle-info" hidden>
  <p><strong><ruby>上腕二頭筋<rt>じょうわんにとうきん</rt></ruby>（内側）</strong> <span data-muscle="biceps"></span></p>
  <p><strong><ruby>上腕三頭筋<rt>じょうわんさんとうきん</rt></ruby>（外側）</strong> <span data-muscle="triceps"></span></p>
- <p>ひじの角度を変えて、<ruby>腱<rt>けん</rt></ruby>と骨のつながりを見よう。</p>
+ <p><span class="at-joint">ひじ</span>の角度を変えて、<ruby>腱<rt>けん</rt></ruby>と骨のつながりを見よう。</p>
  <p>筋肉の変化は、分かりやすいように大きくしています</p>
  <div class="at-arm-controls">${btn('compare','のばしたときの形とくらべる')}${btn('bone-only','骨だけ')}</div>
  <p class="at-reference-key" hidden>水色の太い線：0°の筋肉の輪郭</p>
@@ -128,10 +129,10 @@ window.atlasTour=(()=>{
     return;
    }
    if(!st.inside&&st.id==='muscle'){
-    const elbow=api.elbowState();
-    if(!elbow||st.boneOnly){svg.innerHTML='';return}
+    const names=st.leg?[['うら','back'],['まえ','front']]:[['二頭筋','biceps'],['三頭筋','triceps']];
+    if(!api.limbLabel(st.leg,names[0][1])||st.boneOnly){svg.innerHTML='';return}
     const W=canvas.clientWidth,H=canvas.clientHeight;
-    svg.innerHTML=[['二頭筋','biceps'],['三頭筋','triceps']].map(([name,kind])=>[name,...api.armLabel(kind)]).sort((a,b)=>a[1]-b[1]).map(([name,x,y],i)=>{
+    svg.innerHTML=names.map(([name,kind])=>[name,...api.limbLabel(st.leg,kind)]).sort((a,b)=>a[1]-b[1]).map(([name,x,y],i)=>{
       const side=i===0?-1:1;
       if(x<0||x>W||y<0||y>H)return '';
       const tx=side<0?8:W-8,ty=Math.max(45,Math.min(H-20,y+(side<0?-22:22)));
@@ -256,12 +257,19 @@ window.atlasTour=(()=>{
    q('.at-play').hidden=!inside&&id==='bones';
    q('.at-motion-note').hidden=!(arm||all);
    q('.at-motion-note').textContent=arm?'骨・筋肉・腱のつながりを簡略化した模型です。皮膚・血管・神経は省略しています。':'呼吸・拍動・血液の流れを同時に観察。速さは模式（呼吸1回に拍動4回）です。';
-   q('.at-muscle-info').hidden=!arm;
+   q('.at-muscle-info').hidden=q('.at-limbs').hidden=!arm;
+   if(arm){
+    const [flexor,extensor]=host.querySelectorAll('.at-muscle-info strong');
+    flexor.innerHTML=st.leg?'ハムストリングス（うら）':'<ruby>上腕二頭筋<rt>じょうわんにとうきん</rt></ruby>（内側）';
+    extensor.innerHTML=st.leg?'<ruby>大腿四頭筋<rt>だいたいしとうきん</rt></ruby>（まえ）':'<ruby>上腕三頭筋<rt>じょうわんさんとうきん</rt></ruby>（外側）';
+    q('.at-joint').textContent=st.leg?'ひざ':'ひじ';
+    q('.at-reference-key').textContent=st.leg?'水色の線は、0°のときの筋肉のふくらみです。':'水色の太い線：0°の筋肉の輪郭';
+   }
    buttons('side').hidden=!arm;
    q('.at-reference-key').hidden=!arm||!st.compare||st.boneOnly;
    buttons('compare').disabled=st.boneOnly;
    range.hidden=all;range.max=arm?130:1000;range.step=1;
-   range.setAttribute('aria-label',arm?'ひじの角度（度）':'動きを進める');
+   range.setAttribute('aria-label',arm?(st.leg?'ひざ':'ひじ')+'の角度（度）':'動きを進める');
    range.setAttribute('aria-valuetext',arm?Math.round(st.angle)+'度':Math.round(st.t*100)+'%');
    if(arm)q('.at-layer').hidden=true;
    buttons('locator').hidden=!inside;
@@ -283,23 +291,38 @@ window.atlasTour=(()=>{
    host.querySelectorAll('button[data-at]').forEach(b=>b.setAttribute('aria-pressed',inside?b.dataset.at===(st.blood?'blood':'gut'):['organ-'+id,'layer-'+st.layer,...(whole?['whole']:[])].includes(b.dataset.at)));
    const hint=inside&&st.blood?'粒は気体の受け渡しを示す記号。血管や赤血球は拡大しています。':inside?'内側の模式図。管の太さや曲がり方は実際と異なります。':'位置や形を簡略化した学習模型。';
    q('.at-foot').textContent=hint+'速さは目安です。青は見分けるための色。本当の血液は、酸素が少ないと暗い赤です。';
+   buttons('arm').setAttribute('aria-pressed',!st.leg);
+   buttons('leg').setAttribute('aria-pressed',!!st.leg);
    buttons('locator').removeAttribute('aria-pressed');
    buttons('detail').setAttribute('aria-pressed',st.hd);
    buttons('compare').setAttribute('aria-pressed',st.compare);
    buttons('bone-only').setAttribute('aria-pressed',st.boneOnly);
    paint();
   }
-  function select(id){
-   stop();Object.assign(st,{inside:false,id,t:0,seconds:0,angle:0,direction:1,allMotion:false,zoom:1,layer:'all',isolate:false,pitch:0,yaw:['adrenal','kidney','pancreas'].includes(id)?pi:id==='muscle'?pi/2:0,compare:false,boneOnly:false});
+  let selection=0;
+  function select(id,leg=false){
+   const ticket=++selection;
+   const loading=q('.at-loading');
+   loading.hidden=id!=='muscle';
+   if(id==='muscle'){
+    loading.textContent=(leg?'あし':'うで')+'の模型を準備中…';
+    api.prepareLimb(leg).then(()=>{
+     if(dead||ticket!==selection||st.inside)return;
+     loading.hidden=true;paint();
+    }).catch(()=>{if(!dead&&ticket===selection&&!st.inside)fail()});
+   }
+   stop();Object.assign(st,{inside:false,id,leg,t:0,seconds:0,angle:0,direction:1,allMotion:false,zoom:1,layer:'all',isolate:false,pitch:0,yaw:['adrenal','kidney','pancreas'].includes(id)?pi:id==='muscle'?pi/2:0,compare:false,boneOnly:false});
    ui();
    if(!manual()&&!['muscle','all'].includes(id)&&!q('.at-play').hidden)play();
   }
   function act(key){
    if(!api)return;
+   if(key==='arm'||key==='leg'){select('muscle',key==='leg');return}
    if(key.startsWith('organ-')){select(key.slice(6));if(innerWidth<=760)host.scrollIntoView({block:'start'});return}
    if(key.startsWith('layer-')){stop();st.allMotion=false;st.layer=key.slice(6);}
    if(key==='whole'){select('all');return}
    if(key==='gut'||key==='blood'){
+     selection++;q('.at-loading').hidden=true;
      if(innerWidth<=760)host.scrollIntoView({block:'start'});
      stop();st.inside=true;st.overview=false;st.zoom=1;st.blood=key==='blood';st.yaw=0;
      const i=st.blood?0:Math.max(0,digest.indexOf(st.id));
@@ -363,7 +386,7 @@ window.atlasTour=(()=>{
   const fail=()=>{if(dead)return;stop();q('.at-loading').hidden=false;q('.at-loading').innerHTML='<p>3Dを表示できません。平面図で旅を続けられます。</p><a href="#/home">2Dの旅へ →</a>'};
   clear=()=>{shade?.cancel();dead=true;stop();cancelAnimationFrame(paintFrame);clearTimeout(stillTimer);observer.disconnect();api?.dispose()};
   (window.loadAtlas?window.loadAtlas():import('./three/atlas-lab.js')).then(mod=>{
-   if(dead)return;api=mod.mountAtlas(canvas,fail);stop();if(initial&&Object.hasOwn(cat,initial))select(initial);else ui();q('.at-loading').hidden=true;
+   if(dead)return;api=mod.mountAtlas(canvas,fail);stop();q('.at-loading').hidden=true;if(initial&&Object.hasOwn(cat,initial))select(initial);else ui();
   }).catch(err=>{console.error(err);fail()});
  }
  const links={

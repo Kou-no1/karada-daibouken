@@ -1106,3 +1106,6 @@ main[data-route=home] .go-atlas,.vt .vt-atlas{display:flex;justify-content:cente
 .at .at-arm-credit a:focus-visible{outline:2px solid #007a86;outline-offset:2px}
 .at-reference-key{font-weight:700;color:#086b7a}
 .at-muscle-info [hidden],.at-camera [hidden]{display:none!important}
+.at-limbs:not([hidden]){display:flex;gap:6px;margin:0 0 10px;padding:4px;border-radius:14px;background:#e3f1f1}
+.at-limbs button{flex:1;min-height:44px;border:0;background:transparent;color:#235361;font-weight:700}
+.at-limbs button[aria-pressed=true]{background:#006e70;color:white;border-radius:11px}

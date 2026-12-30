@@ -45,7 +45,7 @@ async function waitWorker(page,test,arg){
   root=path.resolve(process.env.KARADA_APP_ROOT||'_site');
   await old.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update()});
   await waitWorker(old,async()=>(await navigator.serviceWorker.getRegistration()).waiting?.state==='installed');
-  assert(await cached(old,17)&&await cached(old,14));
+  assert(await cached(old,18)&&await cached(old,14));
   await old.close();
   await waitWorker(probe,async url=>{
    const r=await navigator.serviceWorker.getRegistration(url);
@@ -58,8 +58,8 @@ async function waitWorker(page,test,arg){
    navigator.serviceWorker.controller.postMessage({type:'KD_CACHE_STATUS'},[channel.port2]);
   }));
   console.log('Active worker',status.version,status.present);
-  assert.equal(status.version,'v1.1.0-rc.17');assert.equal(status.invalid+status.missing,0);
-  assert(await cached(updated,17));assert.deepEqual(await snapshot(updated),saved);
+  assert.equal(status.version,'v1.1.0-rc.18');assert.equal(status.invalid+status.missing,0);
+  assert(await cached(updated,18));assert.deepEqual(await snapshot(updated),saved);
   await updated.locator('.vt-atlas').waitFor();
   await updated.close();await probe.close();await context.setOffline(true);
   const offline=await context.newPage(),response=await offline.goto(base);
@@ -76,9 +76,13 @@ async function waitWorker(page,test,arg){
   await offline.locator('[data-at=compare]').click();
   assert(await offline.locator('.at-reference-key').isVisible());
   assert.match(await offline.locator('.at-arm-credit').innerText(),/CC Attribution 4.0/);
+  await offline.locator("[data-at=leg]").click();
+  await offline.waitForFunction(()=>document.querySelector(".at-labels")?.textContent.includes("うら"));
+  await offline.locator("[data-at=play]").click();
+  assert.equal(await offline.locator(".at-play input").inputValue(),"10");
   await offline.locator('.at-tabs a').click();
   await offline.locator('.vt-atlas').waitFor();
   assert.deepEqual(await snapshot(offline),saved);assert.deepEqual(errors,[]);
-  console.log('OK RC14 → RC17, offline restart and BP3D arm, learning history and storage unchanged');
+  console.log('OK RC14 → RC18, offline restart and BP3D arm, learning history and storage unchanged');
  }finally{server.close();await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

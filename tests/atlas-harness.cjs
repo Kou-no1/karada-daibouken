@@ -23,6 +23,7 @@ async function fixture(browser,url=base,{mutate=false,width=360,height=360}={}){
   const canvas=document.querySelector('canvas');canvas.style.cssText='width:'+width+'px;height:'+height+'px';
   const lab=await import('./src/three/atlas-lab.js');
   const api=window.api=lab.mountAtlas(canvas,()=>{throw Error('WebGL lost')});
+  await api.prepareLimb?.();
   const out=document.createElement('canvas');out.width=width;out.height=height;
   const ctx=out.getContext('2d',{willReadFrequently:true});
   const cat=window.atlasTour.cat;
