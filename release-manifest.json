@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "appId": "karada-daibouken",
   "version": "v1.1.0-rc.18",
-  "runtimeCount": 171,
-  "precacheCount": 169,
+  "runtimeCount": 172,
+  "precacheCount": 170,
   "files": [
     {
       "path": ".nojekyll",
@@ -677,8 +677,8 @@
     },
     {
       "path": "src/atlas-tour.js",
-      "bytes": 28905,
-      "sha256": "534c57ae2d9244cd93b0bdff327b20f9610f392ddcff0fc21682a89484896f9e"
+      "bytes": 28982,
+      "sha256": "53b1e8a7d48e52c5c27e13e7c8c2b0e8777e3a1897895cbafbf94ea8f26c0f65"
     },
     {
       "path": "src/content.js",
@@ -702,8 +702,8 @@
     },
     {
       "path": "src/three/atlas-lab.js",
-      "bytes": 50898,
-      "sha256": "6b10c742db5275f217b329040d18bb7374d8f0e2daecb413b1a9e63b7739dd0e"
+      "bytes": 50943,
+      "sha256": "7ede5d19ce2c25f7d793b620931b7528435b39015a4f4335259e758bb5017ce0"
     },
     {
       "path": "src/three/body-model.js",
@@ -727,13 +727,13 @@
     },
     {
       "path": "src/three/bp3d-arm.js",
-      "bytes": 7990,
-      "sha256": "0b0761dd0a6633a258e9ced6146a5bd39f39ffecbc0024cf28dce3738ec746f1"
+      "bytes": 7582,
+      "sha256": "f702b0bca1d6fd60cb260fdcf657af8103fcc92ef6b42c97b91d1783fcec3c75"
     },
     {
       "path": "src/three/bp3d-knee.js",
-      "bytes": 9388,
-      "sha256": "c5de5129d5881dc73ddeff6c852f0aaddfe7f90874c870aac1ad53a174796bff"
+      "bytes": 8954,
+      "sha256": "c9e06fa237f52955d4af103fb9ec37ea726e8dcceb97cf709b1ceb7056eeebb2"
     },
     {
       "path": "src/three/elbow-scene.js",
@@ -779,6 +779,11 @@
       "path": "src/three/lesson-ui.js",
       "bytes": 9906,
       "sha256": "b52bf6fef6bdd2554a59b44feca1c88fa88afeda9e3ecf5395188747b7698da2"
+    },
+    {
+      "path": "src/three/limb-labels.js",
+      "bytes": 2969,
+      "sha256": "977e28d62ee9dc045884b46b18d68e878d0805545424763ff3fe096b3fa99b66"
     },
     {
       "path": "src/three/model.js",
@@ -857,8 +862,8 @@
     },
     {
       "path": "sw.js",
-      "bytes": 31487,
-      "sha256": "aa1daae2b66c94bf6678b8163d4847a04d52ef1a1641d134614989eff24fd881"
+      "bytes": 31612,
+      "sha256": "83070ef8eefe0bae60f529b4ecff8870f536e850a95a785cc76696592075faf1"
     }
   ]
 }

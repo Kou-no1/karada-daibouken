@@ -1,3 +1,4 @@
+import {createLimbLabels} from './limb-labels.js';
 import * as T from './vendor/three.module.min.js';
 
 // Positions in this teaching model: subject facing us, y down, z anterior.
@@ -753,6 +754,7 @@ export function mountAtlas(canvas,fail){
     :import('./bp3d-arm.js').then(m=>m.createBp3dArm(renderer));
    loading.set(leg,scene.then(model=>{
     if(disposed){model.dispose();return}
+    model.labels=createLimbLabels(model);
     if(leg)knee=model;else elbow=model;
    }).catch(error=>{loading.delete(leg);throw error}));
   }
@@ -954,7 +956,7 @@ export function mountAtlas(canvas,fail){
  return {draw,project(p){
     const pt=v(p).applyQuaternion(root.quaternion).project(cam);
     return [w*(pt.x+1)/2,h*(1-pt.y)/2];
-  },prepareLimb,limbLabel:(leg,kind)=>(leg?knee:elbow)?.label(kind,w,h),elbowState:()=>elbow,armLabel:kind=>elbow?.label(kind,w,h),bloodDots,sections:tubes.map(m=>m.sections.map(s=>[s.name,s.start/(m.pts.length-1),s.end/(m.pts.length-1)])),
+  },prepareLimb,limbLabels:leg=>(leg?knee:elbow)?.labels(w,h),elbowState:()=>elbow,bloodDots,sections:tubes.map(m=>m.sections.map(s=>[s.name,s.start/(m.pts.length-1),s.end/(m.pts.length-1)])),
   pick(x,y){
    if(current.inside||current.id==='muscle')return;
    ray.setFromCamera(new T.Vector2(x*2-1,1-y*2),cam);

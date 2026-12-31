@@ -130,10 +130,11 @@ window.atlasTour=(()=>{
    }
    if(!st.inside&&st.id==='muscle'){
     const names=st.leg?[['うら','back'],['まえ','front']]:[['二頭筋','biceps'],['三頭筋','triceps']];
-    if(!api.limbLabel(st.leg,names[0][1])||st.boneOnly){svg.innerHTML='';return}
+    const points=!st.boneOnly&&api.limbLabels(st.leg);
+    if(!points){svg.innerHTML='';return}
     const W=canvas.clientWidth,H=canvas.clientHeight;
-    svg.innerHTML=names.map(([name,kind])=>[name,...api.limbLabel(st.leg,kind)]).sort((a,b)=>a[1]-b[1]).map(([name,x,y],i)=>{
-      const side=i===0?-1:1;
+    svg.innerHTML=names.filter(([,kind])=>points[kind]).map(([name,kind])=>[name,...points[kind]]).sort((a,b)=>a[1]-b[1]).map(([name,x,y],i)=>{
+      const side=Object.keys(points).length===1?(x<W/2?-1:1):i===0?-1:1;
       if(x<0||x>W||y<0||y>H)return '';
       const tx=side<0?8:W-8,ty=Math.max(45,Math.min(H-20,y+(side<0?-22:22)));
       return '<path d="M'+x+' '+y+'L'+(side<0?tx+48:tx-48)+' '+ty+'" stroke="#d4edf5"/><circle cx="'+x+'" cy="'+y+'" r="3" fill="#ffdf8e"/><text x="'+tx+'" y="'+(ty+4)+'" font-size="13" font-weight="700" fill="white" text-anchor="'+(side<0?'start':'end')+'">'+name+'</text>';

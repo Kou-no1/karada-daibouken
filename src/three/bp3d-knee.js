@@ -96,7 +96,7 @@ export async function createKnee(renderer){
   const m=new T.Mesh(g,mats[p.kind]);m.name='FJ'+p.id;m.frustumCulled=false;(p.kind==='shin'?shin:p.kind==='cap'?cap:rig).add(m);
   if(isMuscle){
    const frames=p.frames;
-   muscles.push({p,m,frames,index});
+   muscles.push({p,m,frames,index,tendon});
    const refGeometry=new T.BufferGeometry();
    refGeometry.setAttribute('position',new T.BufferAttribute(frames[0].slice(),3));
    refGeometry.setAttribute("tendon",new T.BufferAttribute(tendon,1,true));
@@ -155,16 +155,6 @@ export async function createKnee(renderer){
   });
   mask.dispose();
  }
- function label(kind,w,h){
-  const back=kind==='back', sign=back?-1:1;
-  const pos=muscles.find(({p})=>p.id===(back?1395:1433)).m.geometry.attributes.position;
-  let best=-Infinity,index=0;
-  for(let i=0;i<pos.count;i++){
-   const score=sign*pos.getZ(i)-Math.abs(pos.getY(i)-215);
-   if(score>best){best=score;index=i}
-  }
-  const v=new T.Vector3().fromBufferAttribute(pos,index).project(camera);
-  return [(1+v.x)*w/2,(1-v.y)*h/2];
- }
- return {rig,shin,cap,muscles,bones,camera,draw,dispose,label};
+
+ return {rig,shin,cap,muscles,bones,camera,draw,dispose};
 }
