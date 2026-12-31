@@ -62,7 +62,7 @@ export function createBp3dArm(renderer){
   const m=new T.Mesh(g,mats[p.kind]);m.name=p.name;m.frustumCulled=false;(p.kind==='forearm'?fore:root).add(m);
   if(isMuscle){
    const frames=p.frames.map(decode);
-   muscles.push({p,m,frames,index});
+   muscles.push({p,m,frames,index,tendon});
    const refGeometry=new T.BufferGeometry();
    refGeometry.setAttribute('position',new T.BufferAttribute(frames[0].slice(),3));
    refGeometry.setIndex(new T.BufferAttribute(index,1));refGeometry.computeVertexNormals();
@@ -108,16 +108,7 @@ export function createBp3dArm(renderer){
    renderer.setRenderTarget(null);renderer.toneMapping=tone;renderer.toneMappingExposure=exposure;renderer.info.autoReset=reset;
   }
  }
- function label(kind,w,h){
-  // Name labels follow the belly, not a fixed screen location.
-  let x=0,y=0,z=0,n=0;
-  for(const {m,p} of muscles)if(p.kind===kind){
-   const a=m.geometry.attributes.position.array;
-   for(let i=0;i<a.length;i+=3)if(a[i+1]>80&&a[i+1]<195){x+=a[i];y+=a[i+1];z+=a[i+2];n++}
-  }
-  const point=new T.Vector3(x/n,y/n,z/n).project(camera);
-  return [w*(point.x+1)/2,h*(1-point.y)/2];
- }
+
  function dispose(){
   const used=new Set();
   for(const s of [scene,referenceScene,strokeScene])s.traverse(o=>{
@@ -125,5 +116,5 @@ export function createBp3dArm(renderer){
   });
   mask.dispose();
  }
- return {rig,fore,muscles,bones,references,camera,draw,label,dispose,source:d};
+ return {rig,fore,muscles,bones,references,camera,draw,dispose,source:d};
 }

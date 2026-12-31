@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "appId": "karada-daibouken",
-  "version": "v1.1.0-rc.17",
-  "runtimeCount": 169,
-  "precacheCount": 167,
+  "version": "v1.1.0-rc.18",
+  "runtimeCount": 172,
+  "precacheCount": 170,
   "files": [
     {
       "path": ".nojekyll",
@@ -531,6 +531,11 @@
       "sha256": "35ad489c3114dd9bddcc817a4d0a1fd592536f18a6670bc68c1aec91927dc84c"
     },
     {
+      "path": "assets/bp3d-knee/knee.bin",
+      "bytes": 1420395,
+      "sha256": "6b21719eb6ee14d1c4b16a6d66dd32d95d27d9d81ed2714e8d8173fd278caa97"
+    },
+    {
       "path": "assets/icon-192.png",
       "bytes": 15949,
       "sha256": "5568acc0de2b999e46bb96488b2ef40b7d96fe737f24595eea2570231f0da6e1"
@@ -658,7 +663,7 @@
     {
       "path": "index.html",
       "bytes": 1903,
-      "sha256": "fc282907b49a5d4f4cf38067fc6884ea0a85b5867ec03b37f376c3245eb76d29"
+      "sha256": "2da80e8130e0ad65e4f7c295fd9e4493329174d83732d75c40f3b5636c556141"
     },
     {
       "path": "manifest.webmanifest",
@@ -672,8 +677,8 @@
     },
     {
       "path": "src/atlas-tour.js",
-      "bytes": 27331,
-      "sha256": "743d5c348cd312cd44f1dcd9c7c69d09b78ee8f61d0312893fc2865af7a6c261"
+      "bytes": 28982,
+      "sha256": "53b1e8a7d48e52c5c27e13e7c8c2b0e8777e3a1897895cbafbf94ea8f26c0f65"
     },
     {
       "path": "src/content.js",
@@ -697,8 +702,8 @@
     },
     {
       "path": "src/three/atlas-lab.js",
-      "bytes": 50288,
-      "sha256": "d7c2c0f6f42e947c3a9abcded6e2a3fe2251a35e2ac8bfd0433831ff048b8c53"
+      "bytes": 50943,
+      "sha256": "7ede5d19ce2c25f7d793b620931b7528435b39015a4f4335259e758bb5017ce0"
     },
     {
       "path": "src/three/body-model.js",
@@ -722,8 +727,13 @@
     },
     {
       "path": "src/three/bp3d-arm.js",
-      "bytes": 7990,
-      "sha256": "0b0761dd0a6633a258e9ced6146a5bd39f39ffecbc0024cf28dce3738ec746f1"
+      "bytes": 7582,
+      "sha256": "f702b0bca1d6fd60cb260fdcf657af8103fcc92ef6b42c97b91d1783fcec3c75"
+    },
+    {
+      "path": "src/three/bp3d-knee.js",
+      "bytes": 8954,
+      "sha256": "c9e06fa237f52955d4af103fb9ec37ea726e8dcceb97cf709b1ceb7056eeebb2"
     },
     {
       "path": "src/three/elbow-scene.js",
@@ -769,6 +779,11 @@
       "path": "src/three/lesson-ui.js",
       "bytes": 9906,
       "sha256": "b52bf6fef6bdd2554a59b44feca1c88fa88afeda9e3ecf5395188747b7698da2"
+    },
+    {
+      "path": "src/three/limb-labels.js",
+      "bytes": 2969,
+      "sha256": "977e28d62ee9dc045884b46b18d68e878d0805545424763ff3fe096b3fa99b66"
     },
     {
       "path": "src/three/model.js",
@@ -842,13 +857,13 @@
     },
     {
       "path": "style.css",
-      "bytes": 290878,
-      "sha256": "8eac3ac3cef7c7941515c0a5fadee221c9b984d003af9fb005ef59d344fa83b4"
+      "bytes": 291180,
+      "sha256": "6a89864fa92d8bcef9825916027b16ef43b4bb84682572724535c24f145ae8d8"
     },
     {
       "path": "sw.js",
-      "bytes": 31239,
-      "sha256": "321205b23ee964c81372df5798ccac0a09acce25de7782079d79cc6877faa27c"
+      "bytes": 31612,
+      "sha256": "83070ef8eefe0bae60f529b4ecff8870f536e850a95a785cc76696592075faf1"
     }
   ]
 }

@@ -1,5 +1,6 @@
+import {createLimbLabels} from './limb-labels.js';
 import * as T from './vendor/three.module.min.js';
-import {createBp3dArm} from './bp3d-arm.js';
+
 // Positions in this teaching model: subject facing us, y down, z anterior.
 const v=([x,y,z=0])=>new T.Vector3(x,-y,z);
 const pi=Math.PI, tau=2*pi, clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
@@ -743,7 +744,22 @@ export function mountAtlas(canvas,fail){
  eye:[-1,1].map(s=>spline([[s*15,56,39],[s*15,56,28],[s*3,55,10],[s*14,44,-25]]))};
  const bases=new Map(Object.values(groups).flatMap(g=>g.children.map(o=>[o,[o.position.clone(),o.scale.clone()]])));
  const ray=new T.Raycaster();
- let w,h,tunnel=null,lastMode='',current=null,elbow=null;
+ let w,h,tunnel=null,lastMode='',current=null,elbow=null,knee=null,disposed=false;
+ const loading=new Map();
+ // Load only the selected scene. Reuse in-flight requests during rapid switches.
+ function prepareLimb(leg=false){
+  if(!loading.has(leg)){
+   const scene=leg
+    ?import('./bp3d-knee.js').then(m=>m.createKnee(renderer))
+    :import('./bp3d-arm.js').then(m=>m.createBp3dArm(renderer));
+   loading.set(leg,scene.then(model=>{
+    if(disposed){model.dispose();return}
+    model.labels=createLimbLabels(model);
+    if(leg)knee=model;else elbow=model;
+   }).catch(error=>{loading.delete(leg);throw error}));
+  }
+  return loading.get(leg);
+ }
  canvas.addEventListener('webglcontextlost',fail);
  function focusCamera(W,H,center,size,yaw,tilt){
    const span=Math.max(size,size*(size>560?.46:.82)*H/W);
@@ -810,9 +826,10 @@ export function mountAtlas(canvas,fail){
   const selected=cat[id],family=selected[4],whole=id==='all',cross=inside||whole;
   const allMotion=whole&&!inside&&!!st.allMotion,arm=id==='muscle'&&!inside;
   if(arm){
-   if(!elbow)elbow=createBp3dArm(renderer);
+   const limb=st.leg?knee:elbow;
+   if(!limb)return;
    renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
-   elbow.draw(st,w,h);return;
+   limb.draw(st,w,h);return;
   }
   glass.uniforms.density.value=inside?.5:skin;
   const key=[id,inside,blood,st.layer,st.isolate].join();
@@ -939,11 +956,11 @@ export function mountAtlas(canvas,fail){
  return {draw,project(p){
     const pt=v(p).applyQuaternion(root.quaternion).project(cam);
     return [w*(pt.x+1)/2,h*(1-pt.y)/2];
-  },elbowState:()=>elbow,armLabel:kind=>elbow?.label(kind,w,h),bloodDots,sections:tubes.map(m=>m.sections.map(s=>[s.name,s.start/(m.pts.length-1),s.end/(m.pts.length-1)])),
+  },prepareLimb,limbLabels:leg=>(leg?knee:elbow)?.labels(w,h),elbowState:()=>elbow,bloodDots,sections:tubes.map(m=>m.sections.map(s=>[s.name,s.start/(m.pts.length-1),s.end/(m.pts.length-1)])),
   pick(x,y){
    if(current.inside||current.id==='muscle')return;
    ray.setFromCamera(new T.Vector2(x*2-1,1-y*2),cam);
    return ray.intersectObjects(body.pickable,false).find(r=>r.object.parent.visible&&r.object.material.opacity>.22)?.object.userData.part;
-  },dispose(){canvas.removeEventListener('webglcontextlost',fail);disposeScene(scene);elbow?.dispose();if(tunnel){disposeScene(tunnel.scene);tunnel.clean()}renderer.dispose();renderer.forceContextLoss()}
+  },dispose(){canvas.removeEventListener('webglcontextlost',fail);disposeScene(scene);disposed=true;elbow?.dispose();knee?.dispose();if(tunnel){disposeScene(tunnel.scene);tunnel.clean()}renderer.dispose();renderer.forceContextLoss()}
  };
 }
